@@ -1,0 +1,62 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto3";
+
+package com.sdv.google.sample.vsidl_provider;
+
+import "sdv/vsidl/v1/annotations.proto";
+import "google/protobuf/empty.proto";
+import "nested.proto";
+
+enum LocationAndSampleApexType {
+  FRONT_LEFT_PER_BUNDLE = 0;
+  FRONT_RIGHT_PER_BUNDLE = 1;
+  FRONT_LEFT_SHARED = 3;
+  FRONT_RIGHT_SHARED = 4;
+}
+
+enum SampleApexType {
+  PER_BUNDLE = 0;
+  SHARED = 1;
+}
+
+message TirePressure {
+  option (.sdv.vsidl.v1.publication) = {
+    instances_enum: "LocationAndSampleApexType"
+    message_count: 8
+    model: SINGLE_PUB
+  };
+
+  uint32 pressure = 1;
+  NestedMessage nested = 2;
+}
+
+message TirePressureRange {
+  option (.sdv.vsidl.v1.publication) = {
+    instances_enum: "SampleApexType"
+    model: SINGLE_PUB
+    message_count: 8
+  };
+
+  enum Range {
+    OK = 0;
+    LOW = 1;
+    HIGH = 2;
+  }
+
+  Range range = 1;
+}

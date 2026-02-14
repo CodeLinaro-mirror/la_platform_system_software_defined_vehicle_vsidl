@@ -25,56 +25,49 @@ use sdv_status_rs::SdvStatusCode;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::fmt::Display;
-use std::io::Error as IoError;
-use std::string::String;
 use std::time::SystemTime;
-use thiserror::Error;
 use vsidl_v1::{diagnostics_syntax::DiagnosticsDeclaration, someip::SomeIpMapping};
 
-use crate::vsidl_provider_api::{
-    PublicationDescriptor, RpcMethodDescriptor, VsidlConfigProvider, VsidlConfigProviderV1,
-};
+use crate::vsidl_provider_api::{PublicationDescriptor, RpcMethodDescriptor, VsidlConfigProvider};
 
 const VSIDL_CONFIG_DIR: &str = "/etc/vsidl_v1/vsidl_config";
 
-/// Create new instance of VsidlConfigProviderV1 implementation, with access to Diagnostics-related data.
+/// Create new instance of VsidlProvider, with access to Diagnostics-related data.
 ///
 /// To be used from Diagnostics agent.
-pub fn new_for_diagnostics_agent(ctx: ContextRef) -> impl VsidlConfigProviderV1 {
+pub fn new_for_diagnostics_agent(ctx: ContextRef) -> impl VsidlConfigProvider {
     new_for_diagnostics_agent_with_injection(FactoryImpl, ctx)
 }
 
 /// Create new instance of VsidlProvider, with access to data on local VM only.
 ///
 /// To be used from VSIDL provider agent.
-pub fn new_for_vsidl_provider_agent() -> impl VsidlConfigProviderV1 {
+pub fn new_for_vsidl_provider_agent() -> impl VsidlConfigProvider {
     new_for_vsidl_provider_agent_with_injection(FactoryImpl)
 }
 
 /// Create new instance of VsidlProvider, with access to SOME/IP-related data only.
 ///
 /// To be used from SOME/IP broker agent.
-pub fn new_for_someip_broker_agent() -> impl VsidlConfigProviderV1 {
+pub fn new_for_someip_broker_agent() -> impl VsidlConfigProvider {
     new_for_someip_broker_agent_with_injection(FactoryImpl)
 }
 
 /// Create new instance of VsidlProvider, with access to VSIDL schemas data only via the VSIDL provider agent only.
 ///
 /// To be used from Telemetry agent.
-pub fn new_for_telemetry_agent(ctx: ContextRef) -> impl VsidlConfigProviderV1 {
+pub fn new_for_telemetry_agent(ctx: ContextRef) -> impl VsidlConfigProvider {
     new_for_telemetry_agent_with_injection(FactoryImpl, ctx)
 }
 
 /// Create new instance of VsidlProvider, with access to all data via the VSIDL provider agent only.
 ///
 /// To be used from integration test for cross-VM VSIDL provider usage.
-pub fn new_for_integration_test(ctx: ContextRef) -> impl VsidlConfigProviderV1 {
+pub fn new_for_integration_test(ctx: ContextRef) -> impl VsidlConfigProvider {
     new_for_integration_test_with_injection(FactoryImpl, ctx)
 }
 
-fn new_for_vsidl_provider_agent_with_injection(
-    factory: impl Factory,
-) -> impl VsidlConfigProviderV1 {
+fn new_for_vsidl_provider_agent_with_injection(factory: impl Factory) -> impl VsidlConfigProvider {
     let data_types =
         HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]);
 
@@ -99,7 +92,7 @@ fn new_for_vsidl_provider_agent_with_injection(
 fn new_for_diagnostics_agent_with_injection(
     factory: impl Factory,
     ctx: ContextRef,
-) -> impl VsidlConfigProviderV1 {
+) -> impl VsidlConfigProvider {
     let mut providers = HashMap::new();
 
     factory
@@ -121,7 +114,7 @@ fn new_for_diagnostics_agent_with_injection(
     VsidlProviderV1 { data_sources, providers }
 }
 
-fn new_for_someip_broker_agent_with_injection(factory: impl Factory) -> impl VsidlConfigProviderV1 {
+fn new_for_someip_broker_agent_with_injection(factory: impl Factory) -> impl VsidlConfigProvider {
     let mut providers = HashMap::new();
 
     factory
@@ -142,7 +135,7 @@ fn new_for_someip_broker_agent_with_injection(factory: impl Factory) -> impl Vsi
 fn new_for_telemetry_agent_with_injection(
     factory: impl Factory,
     ctx: ContextRef,
-) -> impl VsidlConfigProviderV1 {
+) -> impl VsidlConfigProvider {
     let data_types = HashSet::from([DataType::VsidlSchemas]);
 
     let mut providers = HashMap::new();
@@ -160,7 +153,7 @@ fn new_for_telemetry_agent_with_injection(
 fn new_for_integration_test_with_injection(
     factory: impl Factory,
     ctx: ContextRef,
-) -> impl VsidlConfigProviderV1 {
+) -> impl VsidlConfigProvider {
     let data_types =
         HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]);
 
@@ -176,17 +169,6 @@ fn new_for_integration_test_with_injection(
     data_sources.insert(DataType::SomeIp, vec![DataSource::Agent]);
 
     VsidlProviderV1 { data_sources, providers }
-}
-
-/// Vsidl Provider errors
-#[derive(Error, Debug)]
-pub(crate) enum VsidlProviderErrorV1 {
-    /// Configuration file not found error
-    #[error("Configuration file not found")]
-    ConfigNotFound(#[from] IoError),
-    /// Parsing error while reading configuration file
-    #[error("Configuration file {0} could not be parsed")]
-    ConfigParseError(String),
 }
 
 /// Implementation of VsidlConfigProvider
@@ -216,9 +198,52 @@ impl Display for VsidlProviderV1 {
 
 impl VsidlProviderV1 {
     fn get_data_sources(&self, data_type: DataType) -> SdvResult<&Vec<DataSource>> {
-        self.data_sources.get(&data_type).filter(|sources| !sources.is_empty()).ok_or_else(|| {
-            SdvStatus::with_message(SdvStatusCode::NotFound, "No {data_type} found in data sources")
-        })
+        self.data_sources
+            .get(&data_type)
+            .filter(|sources| !sources.is_empty())
+            .ok_or_else(|| SdvStatus::new(SdvStatusCode::NotFound))
+    }
+
+    async fn get_from_providers<'a, T, F, Fut>(
+        &'a self,
+        data_type: DataType,
+        action: F,
+    ) -> SdvResult<T>
+    where
+        F: Fn(&'a Box<dyn VsidlConfigProvider>) -> Fut,
+        Fut: std::future::Future<Output = SdvResult<T>> + 'a,
+    {
+        let data_sources = self.get_data_sources(data_type)?;
+
+        let mut all_errors = Vec::new();
+        for data_source in data_sources {
+            if let Some(provider) = self.providers.get(data_source) {
+                match action(provider).await {
+                    Ok(result) => return Ok(result),
+                    Err(e) => all_errors.push((data_source, e)),
+                }
+            }
+        }
+
+        let mut iter = all_errors.into_iter();
+        let Some((first_source, first_err)) = iter.next() else {
+            return Err(SdvStatus::with_message(
+                SdvStatusCode::NotFound,
+                "No providers available".to_string(),
+            ));
+        };
+
+        let mut final_err = SdvStatus::with_cause_and_message(
+            first_err.status_code(),
+            first_err,
+            format!("Provider for source {first_source} failed"),
+        );
+        for (source, err) in iter {
+            let msg = format!("Provider for source {source} failed: {err}");
+            final_err = SdvStatus::with_cause_and_message(err.status_code(), final_err, msg);
+        }
+
+        Err(final_err)
     }
 }
 
@@ -229,26 +254,10 @@ impl VsidlConfigProvider for VsidlProviderV1 {
         &self,
         source_fqin: &ServiceFqin,
     ) -> SdvResult<Vec<SomeIpMapping>> {
-        let data_sources = self.get_data_sources(DataType::SomeIp)?;
-
-        let mut all_errors = Vec::new();
-        for data_source in data_sources {
-            if let Some(provider) = self.providers.get(data_source).as_ref() {
-                match provider.get_someip_mappings(source_fqin).await {
-                    Ok(result) => {
-                        return Ok(result);
-                    }
-                    Err(e) => {
-                        all_errors.push((data_source, e));
-                    }
-                }
-            }
-        }
-
-        Err(SdvStatus::with_message(
-            SdvStatusCode::NotFound,
-            format!("No Some/IP mappings found for fqin {source_fqin}. All errors (and data sources): {all_errors:?}"),
-        ))
+        self.get_from_providers(DataType::SomeIp, |provider| {
+            provider.get_someip_mappings(source_fqin)
+        })
+        .await
     }
 
     #[tracing::instrument(skip_all, fields(fqin = fqin.get_service_bundle_name()))]
@@ -256,28 +265,10 @@ impl VsidlConfigProvider for VsidlProviderV1 {
         &self,
         fqin: &ServiceFqin,
     ) -> SdvResult<DiagnosticsDeclaration> {
-        let data_sources = self.get_data_sources(DataType::Diagnostics)?;
-
-        let mut all_errors = Vec::new();
-        for data_source in data_sources {
-            if let Some(provider) = self.providers.get(data_source).as_ref() {
-                match provider.get_diagnostics_declaration(fqin).await {
-                    Ok(result) => {
-                        return Ok(result);
-                    }
-                    Err(e) => {
-                        all_errors.push((data_source, e));
-                    }
-                }
-            }
-        }
-
-        Err(SdvStatus::with_message(
-            SdvStatusCode::NotFound,
-            format!(
-                "No Diagnostics Declarations found for fqin {fqin}. All errors (and data sources): {all_errors:?}"
-            ),
-        ))
+        self.get_from_providers(DataType::Diagnostics, |provider| {
+            provider.get_diagnostics_declaration(fqin)
+        })
+        .await
     }
 
     #[tracing::instrument(skip_all, fields(
@@ -292,26 +283,10 @@ impl VsidlConfigProvider for VsidlProviderV1 {
         source_fqin: &ServiceFqin,
         unit_type: &UnitType,
     ) -> SdvResult<PublicationDescriptor> {
-        let data_sources = self.get_data_sources(DataType::VsidlSchemas)?;
-
-        let mut all_errors = Vec::new();
-        for data_source in data_sources {
-            if let Some(provider) = self.providers.get(data_source).as_ref() {
-                match provider.get_publication_descriptor(source_fqin, unit_type).await {
-                    Ok(result) => {
-                        return Ok(result);
-                    }
-                    Err(e) => {
-                        all_errors.push((data_source, e));
-                    }
-                }
-            }
-        }
-
-        Err(SdvStatus::with_message(
-            SdvStatusCode::NotFound,
-            format!("No publication descriptor found for fqin {source_fqin} and unit_type {unit_type}. All errors (and data sources): {all_errors:?}"),
-        ))
+        self.get_from_providers(DataType::VsidlSchemas, |provider| {
+            provider.get_publication_descriptor(source_fqin, unit_type)
+        })
+        .await
     }
 
     #[tracing::instrument(skip_all, fields(unit_type_name = unit_type.get_unit_type_name(), vm_name = source_fqin.get_sdv_vm_name()))]
@@ -321,27 +296,10 @@ impl VsidlConfigProvider for VsidlProviderV1 {
         unit_type: &UnitType,
         method_name: &str,
     ) -> SdvResult<RpcMethodDescriptor> {
-        let data_sources = self.get_data_sources(DataType::VsidlSchemas)?;
-
-        let mut all_errors = Vec::new();
-        for data_source in data_sources {
-            if let Some(provider) = self.providers.get(data_source).as_ref() {
-                match provider.get_rpc_method_descriptor(source_fqin, unit_type, method_name).await
-                {
-                    Ok(result) => {
-                        return Ok(result);
-                    }
-                    Err(e) => {
-                        all_errors.push((data_source, e));
-                    }
-                }
-            }
-        }
-
-        Err(SdvStatus::with_message(
-            SdvStatusCode::NotFound,
-            format!("No rpc method descriptor found for fqin {source_fqin}, unit_type {unit_type} and method_name {method_name}. All errors (and data sources): {all_errors:?}"),
-        ))
+        self.get_from_providers(DataType::VsidlSchemas, |provider| {
+            provider.get_rpc_method_descriptor(source_fqin, unit_type, method_name)
+        })
+        .await
     }
 
     #[tracing::instrument(skip(self, source_fqin), fields(vm_name = source_fqin.get_sdv_vm_name()))]
@@ -350,26 +308,10 @@ impl VsidlConfigProvider for VsidlProviderV1 {
         source_fqin: &ServiceFqin,
         message: &str,
     ) -> SdvResult<MessageDescriptor> {
-        let data_sources = self.get_data_sources(DataType::VsidlSchemas)?;
-
-        let mut all_errors = Vec::new();
-        for data_source in data_sources {
-            if let Some(provider) = self.providers.get(data_source).as_ref() {
-                match provider.get_message_descriptor(source_fqin, message).await {
-                    Ok(result) => {
-                        return Ok(result);
-                    }
-                    Err(e) => {
-                        all_errors.push((data_source, e));
-                    }
-                }
-            }
-        }
-
-        Err(SdvStatus::with_message(
-            SdvStatusCode::NotFound,
-            format!("No message descriptor found for fqin {source_fqin} and message {message}. All errors (and data sources): {all_errors:?}"),
-        ))
+        self.get_from_providers(DataType::VsidlSchemas, |provider| {
+            provider.get_message_descriptor(source_fqin, message)
+        })
+        .await
     }
 }
 
@@ -390,7 +332,10 @@ mod test {
     use crate::proto_schemas_data::ProtoSchemasData;
     use crate::types::DataType;
     use crate::vsidl_provider::VSIDL_CONFIG_DIR;
-    use crate::vsidl_provider_api::*;
+    use crate::vsidl_provider_api::{
+        MockVsidlConfigProvider, PublicationDescriptor, RpcMethodDescriptor, SizeMetadata,
+        VsidlConfigProvider,
+    };
 
     use mockall::predicate::eq as mock_eq;
     use mockall::Predicate;
@@ -398,7 +343,7 @@ mod test {
     use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
 
     use googletest::assert_that;
-    use googletest::prelude::eq;
+    use googletest::prelude::{eq, ok};
 
     fn fqin(test_name: &str) -> ServiceFqin {
         let fqin_str =
@@ -693,13 +638,20 @@ mod test {
             None,
         );
 
-        let vsidl_provider = super::new_for_vsidl_provider_agent_with_injection(mock_factory);
+        let vsidl_provider: Box<dyn VsidlConfigProvider> =
+            Box::new(super::new_for_vsidl_provider_agent_with_injection(mock_factory));
 
-        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, eq(&None));
-        assert_that!(vsidl_provider.get_diagnostics_declaration(&fqin).await, eq(&None));
+        assert_that!(
+            vsidl_provider.get_someip_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::Internal)
+        );
+        assert_that!(
+            vsidl_provider.get_diagnostics_declaration(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::Internal)
+        );
         assert_that!(
             vsidl_provider.get_publication_descriptor(&fqin, &Default::default()).await,
-            eq(&Some(PublicationDescriptor {
+            ok(eq(&PublicationDescriptor {
                 message_descriptor: MessageDescriptor::for_type::<Empty>(),
                 size_metadata: SizeMetadata::default()
             }))
@@ -708,11 +660,11 @@ mod test {
             vsidl_provider
                 .get_rpc_method_descriptor(&fqin, &Default::default(), "test_method")
                 .await,
-            eq(&Some(RpcMethodDescriptor::default()))
+            ok(eq(&RpcMethodDescriptor::default()))
         );
         assert_that!(
             vsidl_provider.get_message_descriptor(&fqin, "test_message").await,
-            eq(&Some(MessageDescriptor::for_type::<Empty>()))
+            ok(eq(&MessageDescriptor::for_type::<Empty>()))
         );
     }
 
@@ -731,16 +683,17 @@ mod test {
             None,
         );
 
-        let vsidl_provider = super::new_for_vsidl_provider_agent_with_injection(mock_factory);
+        let vsidl_provider: Box<dyn VsidlConfigProvider> =
+            Box::new(super::new_for_vsidl_provider_agent_with_injection(mock_factory));
 
-        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, eq(&Some(vec![])));
+        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, ok(eq(&vec![])));
         assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await,
-            eq(&Some(DiagnosticsDeclaration::default()))
+            ok(eq(&DiagnosticsDeclaration::default()))
         );
         assert_that!(
             vsidl_provider.get_publication_descriptor(&fqin, &Default::default()).await,
-            eq(&Some(PublicationDescriptor {
+            ok(eq(&PublicationDescriptor {
                 message_descriptor: MessageDescriptor::for_type::<Empty>(),
                 size_metadata: SizeMetadata::default()
             }))
@@ -749,11 +702,11 @@ mod test {
             vsidl_provider
                 .get_rpc_method_descriptor(&fqin, &Default::default(), "test_method")
                 .await,
-            eq(&Some(RpcMethodDescriptor::default()))
+            ok(eq(&RpcMethodDescriptor::default()))
         );
         assert_that!(
             vsidl_provider.get_message_descriptor(&fqin, "test_message").await,
-            eq(&Some(MessageDescriptor::for_type::<Empty>()))
+            ok(eq(&MessageDescriptor::for_type::<Empty>()))
         );
     }
 
@@ -781,16 +734,20 @@ mod test {
             }),
         );
 
-        let vsidl_provider = super::new_for_diagnostics_agent_with_injection(mock_factory, ctx);
+        let vsidl_provider: Box<dyn VsidlConfigProvider> =
+            Box::new(super::new_for_diagnostics_agent_with_injection(mock_factory, ctx));
 
-        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, eq(&None));
+        assert_that!(
+            vsidl_provider.get_someip_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
         assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await,
-            eq(&Some(DiagnosticsDeclaration::default()))
+            ok(eq(&DiagnosticsDeclaration::default()))
         );
         assert_that!(
             vsidl_provider.get_publication_descriptor(&fqin, &Default::default()).await,
-            eq(&Some(PublicationDescriptor {
+            ok(eq(&PublicationDescriptor {
                 message_descriptor: MessageDescriptor::for_type::<Empty>(),
                 size_metadata: SizeMetadata::default()
             }))
@@ -799,11 +756,11 @@ mod test {
             vsidl_provider
                 .get_rpc_method_descriptor(&fqin, &Default::default(), "test_method")
                 .await,
-            eq(&Some(RpcMethodDescriptor::default()))
+            ok(eq(&RpcMethodDescriptor::default()))
         );
         assert_that!(
             vsidl_provider.get_message_descriptor(&fqin, "test_message").await,
-            eq(&Some(MessageDescriptor::for_type::<Empty>()))
+            ok(eq(&MessageDescriptor::for_type::<Empty>()))
         );
     }
 
@@ -835,16 +792,20 @@ mod test {
             }),
         );
 
-        let vsidl_provider = super::new_for_diagnostics_agent_with_injection(mock_factory, ctx);
+        let vsidl_provider: Box<dyn VsidlConfigProvider> =
+            Box::new(super::new_for_diagnostics_agent_with_injection(mock_factory, ctx));
 
-        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, eq(&None));
+        assert_that!(
+            vsidl_provider.get_someip_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
         assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await,
-            eq(&Some(DiagnosticsDeclaration::default()))
+            ok(eq(&DiagnosticsDeclaration::default()))
         );
         assert_that!(
             vsidl_provider.get_publication_descriptor(&fqin, &Default::default()).await,
-            eq(&Some(PublicationDescriptor {
+            ok(eq(&PublicationDescriptor {
                 message_descriptor: MessageDescriptor::for_type::<Empty>(),
                 size_metadata: SizeMetadata::default()
             }))
@@ -853,11 +814,11 @@ mod test {
             vsidl_provider
                 .get_rpc_method_descriptor(&fqin, &Default::default(), "test_method")
                 .await,
-            eq(&Some(RpcMethodDescriptor::default()))
+            ok(eq(&RpcMethodDescriptor::default()))
         );
         assert_that!(
             vsidl_provider.get_message_descriptor(&fqin, "test_message").await,
-            eq(&Some(MessageDescriptor::for_type::<Empty>()))
+            ok(eq(&MessageDescriptor::for_type::<Empty>()))
         );
     }
 
@@ -884,13 +845,17 @@ mod test {
             None,
         );
 
-        let vsidl_provider = super::new_for_someip_broker_agent_with_injection(mock_factory);
+        let vsidl_provider: Box<dyn VsidlConfigProvider> =
+            Box::new(super::new_for_someip_broker_agent_with_injection(mock_factory));
 
-        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, eq(&Some(vec![])));
-        assert_that!(vsidl_provider.get_diagnostics_declaration(&fqin).await, eq(&None));
+        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, ok(eq(&vec![])));
+        assert_that!(
+            vsidl_provider.get_diagnostics_declaration(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
         assert_that!(
             vsidl_provider.get_publication_descriptor(&fqin, &Default::default()).await,
-            eq(&Some(PublicationDescriptor {
+            ok(eq(&PublicationDescriptor {
                 message_descriptor: MessageDescriptor::for_type::<Empty>(),
                 size_metadata: SizeMetadata::default()
             }))
@@ -899,11 +864,11 @@ mod test {
             vsidl_provider
                 .get_rpc_method_descriptor(&fqin, &Default::default(), "test_method")
                 .await,
-            eq(&Some(RpcMethodDescriptor::default()))
+            ok(eq(&RpcMethodDescriptor::default()))
         );
         assert_that!(
             vsidl_provider.get_message_descriptor(&fqin, "test_message").await,
-            eq(&Some(MessageDescriptor::for_type::<Empty>()))
+            ok(eq(&MessageDescriptor::for_type::<Empty>()))
         );
     }
 
@@ -927,13 +892,20 @@ mod test {
             None,
         );
 
-        let vsidl_provider = super::new_for_telemetry_agent_with_injection(mock_factory, ctx);
+        let vsidl_provider: Box<dyn VsidlConfigProvider> =
+            Box::new(super::new_for_telemetry_agent_with_injection(mock_factory, ctx));
 
-        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, eq(&None));
-        assert_that!(vsidl_provider.get_diagnostics_declaration(&fqin).await, eq(&None));
+        assert_that!(
+            vsidl_provider.get_someip_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
+        assert_that!(
+            vsidl_provider.get_diagnostics_declaration(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
         assert_that!(
             vsidl_provider.get_publication_descriptor(&fqin, &Default::default()).await,
-            eq(&Some(PublicationDescriptor {
+            ok(eq(&PublicationDescriptor {
                 message_descriptor: MessageDescriptor::for_type::<Empty>(),
                 size_metadata: SizeMetadata::default()
             }))
@@ -942,11 +914,11 @@ mod test {
             vsidl_provider
                 .get_rpc_method_descriptor(&fqin, &Default::default(), "test_method")
                 .await,
-            eq(&Some(RpcMethodDescriptor::default()))
+            ok(eq(&RpcMethodDescriptor::default()))
         );
         assert_that!(
             vsidl_provider.get_message_descriptor(&fqin, "test_message").await,
-            eq(&Some(MessageDescriptor::for_type::<Empty>()))
+            ok(eq(&MessageDescriptor::for_type::<Empty>()))
         );
     }
 
@@ -970,16 +942,17 @@ mod test {
             None,
         );
 
-        let vsidl_provider = super::new_for_integration_test_with_injection(mock_factory, ctx);
+        let vsidl_provider: Box<dyn VsidlConfigProvider> =
+            Box::new(super::new_for_integration_test_with_injection(mock_factory, ctx));
 
-        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, eq(&Some(vec![])));
+        assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, ok(eq(&vec![])));
         assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await,
-            eq(&Some(DiagnosticsDeclaration::default()))
+            ok(eq(&DiagnosticsDeclaration::default()))
         );
         assert_that!(
             vsidl_provider.get_publication_descriptor(&fqin, &Default::default()).await,
-            eq(&Some(PublicationDescriptor {
+            ok(eq(&PublicationDescriptor {
                 message_descriptor: MessageDescriptor::for_type::<Empty>(),
                 size_metadata: SizeMetadata::default()
             }))
@@ -988,11 +961,11 @@ mod test {
             vsidl_provider
                 .get_rpc_method_descriptor(&fqin, &Default::default(), "test_method")
                 .await,
-            eq(&Some(RpcMethodDescriptor::default()))
+            ok(eq(&RpcMethodDescriptor::default()))
         );
         assert_that!(
             vsidl_provider.get_message_descriptor(&fqin, "test_message").await,
-            eq(&Some(MessageDescriptor::for_type::<Empty>()))
+            ok(eq(&MessageDescriptor::for_type::<Empty>()))
         );
     }
 }

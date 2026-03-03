@@ -462,6 +462,35 @@ impl VsidlConfigProvider for ProviderFromAgent {
         })
         .await
     }
+
+    async fn subscribe_availability_change_by_vm(
+        &self,
+        vm_name: &str,
+    ) -> SdvResult<AvailabilityStream> {
+        let args = UnitNameDiscoveryArgs::new_builder()
+            .set_sdv_vm_name(vm_name)
+            .set_sdv_package_name(api::PACKAGE_NAME)
+            .set_service_bundle_name(api::BUNDLE_NAME)
+            .set_service_unit_name(api::SERVICE_UNIT_NAME)
+            .build()?;
+
+        let stream = ServiceDiscoveryManager::new(self.ctx)
+            .subscribe_service_unit_change_by_name(&args)
+            .await?
+            .filter_map(|event| async move {
+                match event {
+                    ServiceUnitChangeEvent::Registered(_) => {
+                        Some(AvailabilityChangeEvent::Available)
+                    }
+                    ServiceUnitChangeEvent::Unregistered(_) => {
+                        Some(AvailabilityChangeEvent::Unavailable)
+                    }
+                    ServiceUnitChangeEvent::Changed(_) => None,
+                }
+            });
+
+        Ok(Box::pin(stream))
+    }
 }
 
 #[cfg(test)]
@@ -499,7 +528,7 @@ mod tests {
             data_types,
         );
 
-        let fqin1 = ServiceFqin::from_str("instance1:com.sdv.google.vsidl_provider.Agent/default")
+        let fqin1 = ServiceFqin::from_str("instance1:com.android.sdv.vsidl_provider.Agent/default")
             .expect("Valid FQIN");
 
         // do not create a cache entry if we are on the same vm
@@ -510,7 +539,7 @@ mod tests {
             .await;
         assert!(res.is_err());
 
-        let fqin2 = ServiceFqin::from_str("instance2:com.sdv.google.vsidl_provider.Agent/default")
+        let fqin2 = ServiceFqin::from_str("instance2:com.android.sdv.vsidl_provider.Agent/default")
             .expect("Valid FQIN");
 
         // the passed closure should not be called because:
@@ -550,7 +579,7 @@ mod tests {
             data_types,
         );
 
-        let fqin1 = ServiceFqin::from_str("instance1:com.sdv.google.vsidl_provider.Agent/default")
+        let fqin1 = ServiceFqin::from_str("instance1:com.android.sdv.vsidl_provider.Agent/default")
             .expect("Valid FQIN");
 
         // creates a cache entry, even if we are on the same vm
@@ -559,7 +588,7 @@ mod tests {
             .await;
         assert!(res.is_ok());
 
-        let fqin2 = ServiceFqin::from_str("instance2:com.sdv.google.vsidl_provider.Agent/default")
+        let fqin2 = ServiceFqin::from_str("instance2:com.android.sdv.vsidl_provider.Agent/default")
             .expect("Valid FQIN");
 
         // the passed closure should not be called because:

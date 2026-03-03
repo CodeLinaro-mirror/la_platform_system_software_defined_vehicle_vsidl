@@ -69,11 +69,11 @@ pub mod publisher {
         }
     }
     impl Channel<sdv_vsidlc_goldens_catalog::tire::TireTemperature> {
-        /// Publication channel 'tire_temperature_rear_left' of 'sdv.golden.TireTemperature'
+        /// Publication channel 'tire-temperature-rear-left' of 'sdv.golden.TireTemperature'
         pub const TIRE_TEMPERATURE_REAR_LEFT: &Self = &Self {
             _proto: std::marker::PhantomData,
-            name: "tire_temperature_rear_left",
-            service_unit: "tire-temperature-rear-left",
+            name: "tire-temperature-rear-left",
+            service_unit: "sdv-golden-tire-temperature-tire-temperature-rear-left",
             capacity: 8,
         };
         /// List of all publication channels of 'sdv.golden.TireTemperature' available to the service bundle

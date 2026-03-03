@@ -408,6 +408,13 @@ impl VsidlConfigProvider for LocalProviderFromApexes {
             })
         })
     }
+
+    async fn subscribe_availability_change_by_vm(
+        &self,
+        _vm_name: &str,
+    ) -> SdvResult<AvailabilityStream> {
+        Ok(Box::pin(futures::stream::once(async { AvailabilityChangeEvent::Available })))
+    }
 }
 
 #[cfg(test)]
@@ -418,6 +425,7 @@ mod test {
     use std::future::Future;
     use std::sync::Arc;
 
+    use crate::test_utils::test_fixture_subscribe_availability_change_by_vm;
     use crate::test_utils::test_fixture_vsidl_init_succeeds;
     use crate::test_utils::test_fixture_vsidl_provider_api_fails;
     use crate::test_utils::test_fixture_vsidl_provider_diagnostics_api_succeeds;
@@ -498,6 +506,11 @@ mod test {
     }
 
     #[tokio::test]
+    async fn test_subscribe_availability_change_by_vm() {
+        run_test(test_fixture_subscribe_availability_change_by_vm).await;
+    }
+
+    #[tokio::test]
     async fn test_arc_reference_count_succeeds() {
         let data_types_combinations: Vec<HashSet<DataType>> = vec![
             HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]),
@@ -510,7 +523,7 @@ mod test {
 
             // THEN the Arc reference counts for proto_schemas are correct.
             for subpackage in Subpackage::all() {
-                let package_name = format!("com.sdv.google.sample.vsidl_provider.{subpackage}");
+                let package_name = format!("com.android.sdv.sample.vsidl_provider.{subpackage}");
 
                 let relevant_metadata: Vec<_> = provider
                     .bundle_metadata

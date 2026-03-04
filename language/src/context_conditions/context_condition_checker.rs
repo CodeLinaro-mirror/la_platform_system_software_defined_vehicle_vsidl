@@ -298,10 +298,6 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(VsidlUnnecessaryFullyQualifiedName::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(VsidlRedundantExplicitChannelListing::default()),
         );
     }
 
@@ -309,7 +305,7 @@ impl ContextConditionChecker {
     pub fn enable_latest(&mut self) {
         self.add_context_condition(
             SymbolTableState::NotCreated,
-            Box::new(ChannelNameSnakeCase::default()),
+            Box::new(TopicNameKebabCase::default()),
         )
         .add_context_condition(SymbolTableState::NotCreated, Box::new(PublisherCapacity::default()))
         .add_context_condition(
@@ -318,15 +314,31 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
-            Box::new(PublisherChannelMandatory::default()),
+            Box::new(PublisherTopicMandatory::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(RpcChannelMandatory::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(RpcChannelNamingConvention::default()),
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(ServiceUnitNameTooLong::default()),
         )
         .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(UserDefinedNamesOnlyOneTopic::default()), // Checks user_defined_name usage
+        )
+        .add_context_condition(
             SymbolTableState::CreatedNotLinked,
-            Box::new(ChannelNameUnique::default()),
+            Box::new(RpcChannelUniquePerService::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(TopicNameUnique::default()),
         )
         .add_context_condition(
             SymbolTableState::CreatedNotLinked,
@@ -338,11 +350,19 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::Linked,
+            Box::new(NoUserDefinedNamesForMultiChannelPublishers::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
             Box::new(ProtoMessageExceedsMaxSize::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(ProtoMessageRequireAnnotationType::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(RpcClientChannelRequiresServerChannel::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,
@@ -354,12 +374,23 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::Linked,
+            Box::new(SubscriberChannelsRedeclaration::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
             Box::new(SubscriberRequiresPublisher::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(UniqueUserDefinedServiceUnitNamesPerType::default()),
         );
+
+        if self.print_warnings {
+            self.add_context_condition(
+                SymbolTableState::Linked,
+                Box::new(VsidlRedundantExplicitTopicListing::default()),
+            );
+        }
     }
 
     /// Enables CoCos for PDK29.
@@ -372,6 +403,10 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(pdk29::SdvPublication::default()), // Checks proto options
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(pdk29::UserDefinedNamesOnlyOneChannel::default()), // Checks user_defined_name usage
         );
 
         // CreatedNotLinked
@@ -403,6 +438,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::Linked,
+            Box::new(pdk29::NoUserDefinedNamesForMultiChannelPublishers::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
             Box::new(pdk29::ProtoMessageRequireAnnotationType::default()),
         )
         .add_context_condition(
@@ -416,6 +455,10 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(pdk29::SubscriberRequiresPublisher::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(pdk29::SubscriberChannelsRedeclaration::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,
@@ -491,10 +534,6 @@ impl Default for ContextConditionChecker {
             )
             .add_context_condition(
                 SymbolTableState::NotCreated,
-                Box::new(UserDefinedNamesOnlyOneChannel::default()), // Checks user_defined_name usage
-            )
-            .add_context_condition(
-                SymbolTableState::NotCreated,
                 Box::new(UserDefinedTargetNameConvention::default()), // Checks rust_library naming convention
             )
             .add_context_condition(SymbolTableState::NotCreated, Box::new(RpcStreaming::default()))
@@ -514,15 +553,6 @@ impl Default for ContextConditionChecker {
             .add_context_condition(
                 SymbolTableState::CreatedNotLinked,
                 Box::new(RpcServerType::default()),
-            )
-            // Conditions requiring a linked symbol table
-            .add_context_condition(
-                SymbolTableState::Linked,
-                Box::new(NoUserDefinedNamesForMultiChannelPublishers::default()),
-            )
-            .add_context_condition(
-                SymbolTableState::Linked,
-                Box::new(SubscriberChannelsRedeclaration::default()),
             );
         checker
     }
@@ -549,10 +579,6 @@ mod tests {
             .context_conditions
             .iter()
             .any(|(state, _)| *state == SymbolTableState::CreatedNotLinked));
-        assert!(checker
-            .context_conditions
-            .iter()
-            .any(|(state, _)| *state == SymbolTableState::Linked));
     }
 
     #[test]

@@ -62,11 +62,11 @@ pub mod publisher {
     impl Channel<
         sdv_vsidlc_goldens_two_folders_one_bp_folder_b_catalog::speed_b::VehicleSpeedB,
     > {
-        /// Publication channel 'vehicle_speed_b' of 'sdv.golden.VehicleSpeedB'
+        /// Publication channel 'vehicle-speed-b' of 'sdv.golden.VehicleSpeedB'
         pub const VEHICLE_SPEED_B: &Self = &Self {
             _proto: std::marker::PhantomData,
-            name: "vehicle_speed_b",
-            service_unit: "vehicle-speed-b",
+            name: "vehicle-speed-b",
+            service_unit: "sdv-golden-vehicle-speed-b-vehicle-speed-b",
             capacity: 8,
         };
         /// List of all publication channels of 'sdv.golden.VehicleSpeedB' available to the service bundle

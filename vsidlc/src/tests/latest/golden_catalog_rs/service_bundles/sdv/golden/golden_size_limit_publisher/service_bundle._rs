@@ -56,11 +56,11 @@ pub mod publisher {
         }
     }
     impl Channel<sdv_vsidlc_goldens_catalog::size_limit::MessageWithSizeLimit> {
-        /// Publication channel 'message_with_size_limit' of 'sdv.golden.size_limit.MessageWithSizeLimit'
+        /// Publication channel 'message-with-size-limit' of 'sdv.golden.size_limit.MessageWithSizeLimit'
         pub const MESSAGE_WITH_SIZE_LIMIT: &Self = &Self {
             _proto: std::marker::PhantomData,
-            name: "message_with_size_limit",
-            service_unit: "message-with-size-limit",
+            name: "message-with-size-limit",
+            service_unit: "sdv-golden-size-limit-message-with-size-limit-message-with-size-limit",
             capacity: 8,
         };
         /// List of all publication channels of 'sdv.golden.size_limit.MessageWithSizeLimit' available to the service bundle

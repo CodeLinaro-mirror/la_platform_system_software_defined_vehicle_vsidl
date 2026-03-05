@@ -58,10 +58,12 @@ impl ProtoSchemasData {
         let mut vsidl_runtime_config = VsidlRuntimeConfig::default();
 
         for input_file in input_files {
-            let config = read_config_file::<VsidlRuntimeConfig, _>(&input_file);
-            let Ok(mut config) = config else {
-                warn!("Unable to read config file {input_file:?}: {config:?}");
-                continue;
+            let mut config = match read_config_file::<VsidlRuntimeConfig, _>(&input_file) {
+                Ok(config) => config,
+                Err(e) => {
+                    warn!("Unable to read config file {input_file:?}: {e:?}");
+                    continue;
+                }
             };
 
             vsidl_runtime_config.unit_type_mapping.append(&mut config.unit_type_mapping);
@@ -176,17 +178,21 @@ impl ProtoSchemasData {
             // don't immediately return error, could be a well-known type
             WELLKNOWN_TYPES_TO_DESCRIPTOR
                 .get(message)
-                .ok_or(SdvStatus::with_message(
-                    SdvStatusCode::NotFound,
-                    format!("Could not find message {message:?} in well known types"),
-                ))?
+                .ok_or_else(|| {
+                    SdvStatus::with_message(
+                        SdvStatusCode::NotFound,
+                        format!("Could not find message {message:?} in well known types"),
+                    )
+                })?
                 .clone()
         };
 
-        file_descriptor.message_by_full_name(message).ok_or(SdvStatus::with_message(
-            SdvStatusCode::NotFound,
-            format!("Could not find message {message:?} in file descriptor"),
-        ))
+        file_descriptor.message_by_full_name(message).ok_or_else(|| {
+            SdvStatus::with_message(
+                SdvStatusCode::NotFound,
+                format!("Could not find message {message:?} in file descriptor"),
+            )
+        })
     }
 
     /// Gets a file descriptor for the given file_name, or creates if it does not exist in the cache.

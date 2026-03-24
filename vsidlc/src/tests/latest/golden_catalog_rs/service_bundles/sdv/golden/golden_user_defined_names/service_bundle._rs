@@ -23,25 +23,27 @@ pub mod publisher {
     #[derive(Debug)]
     pub struct Channel<Proto: ::protobuf::Message> {
         _proto: std::marker::PhantomData<Proto>,
-        /// Unique id of a channel
-        pub id: i32,
+        /// Unique name of a channel
+        pub name: &'static str,
         service_unit: &'static str,
+        capacity: u32,
     }
     impl<Proto: ::protobuf::Message> sdv::mw::clientlib::channel::publisher::Identity
     for Channel<Proto> {
         type ProtoMessage = Proto;
-        fn get_id(&self) -> i32 {
-            self.id
+        fn get_name(&self) -> &str {
+            self.name
         }
         fn get_service_unit_name(&self) -> &str {
             self.service_unit
+        }
+        fn get_capacity(&self) -> u32 {
+            self.capacity
         }
     }
     impl sdv::mw::clientlib::channel::publisher::Metadata
     for Channel<sdv_vsidlc_goldens_catalog::tire::TireTemperature> {
         const MESSAGE_SIZE: u32 = 6;
-        const MESSAGE_COUNT: u32 = 8;
-        const IS_MULTIPUB: bool = false;
     }
     impl sdv::mw::clientlib::ToTypeName
     for Channel<sdv_vsidlc_goldens_catalog::tire::TireTemperature> {
@@ -53,29 +55,29 @@ pub mod publisher {
         }
     }
     impl Channel<sdv_vsidlc_goldens_catalog::tire::TireTemperature> {
-        /// Publication channel 'FRONT_LEFT' of 'sdv.golden.TireTemperature'
-        pub const FRONT_LEFT: &Self = &Self {
+        /// Publication channel 'tire-temperature-front-left' of 'sdv.golden.TireTemperature'
+        pub const TIRE_TEMPERATURE_FRONT_LEFT: &Self = &Self {
             _proto: std::marker::PhantomData,
-            id: sdv_vsidlc_goldens_catalog::tire::Location::FRONT_LEFT as i32,
+            name: "tire-temperature-front-left",
             service_unit: "my-temperature-left",
+            capacity: 8,
         };
-        /// Publication channel 'REAR_RIGHT' of 'sdv.golden.TireTemperature'
-        pub const REAR_RIGHT: &Self = &Self {
+        /// Publication channel 'tire-temperature-rear-right' of 'sdv.golden.TireTemperature'
+        pub const TIRE_TEMPERATURE_REAR_RIGHT: &Self = &Self {
             _proto: std::marker::PhantomData,
-            id: sdv_vsidlc_goldens_catalog::tire::Location::REAR_RIGHT as i32,
+            name: "tire-temperature-rear-right",
             service_unit: "my-temperature-right",
+            capacity: 8,
         };
         /// List of all publication channels of 'sdv.golden.TireTemperature' available to the service bundle
         pub const ALL_VARIANTS: &'static [&'static Self] = &[
-            Self::FRONT_LEFT,
-            Self::REAR_RIGHT,
+            Self::TIRE_TEMPERATURE_FRONT_LEFT,
+            Self::TIRE_TEMPERATURE_REAR_RIGHT,
         ];
     }
     impl sdv::mw::clientlib::channel::publisher::Metadata
     for Channel<sdv_vsidlc_goldens_catalog::tire::TireSpeed> {
         const MESSAGE_SIZE: u32 = 5;
-        const MESSAGE_COUNT: u32 = 8;
-        const IS_MULTIPUB: bool = true;
     }
     impl sdv::mw::clientlib::ToTypeName
     for Channel<sdv_vsidlc_goldens_catalog::tire::TireSpeed> {
@@ -87,14 +89,15 @@ pub mod publisher {
         }
     }
     impl Channel<sdv_vsidlc_goldens_catalog::tire::TireSpeed> {
-        /// Publication channel 'UNIQUE' of 'sdv.golden.TireSpeed'
-        pub const UNIQUE: &Self = &Self {
+        /// Publication channel 'tire-speed-unique' of 'sdv.golden.TireSpeed'
+        pub const TIRE_SPEED_UNIQUE: &Self = &Self {
             _proto: std::marker::PhantomData,
-            id: vsidl_v1_stdlib::annotations::UniqueInstance::UNIQUE as i32,
+            name: "tire-speed-unique",
             service_unit: "my-multipub-tire-speed",
+            capacity: 8,
         };
         /// List of all publication channels of 'sdv.golden.TireSpeed' available to the service bundle
-        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::UNIQUE];
+        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::TIRE_SPEED_UNIQUE];
     }
 }
 /// Provides access to subscriptions available to the service bundle
@@ -107,31 +110,15 @@ pub mod subscriber {
     #[derive(Debug)]
     pub struct Channel<Proto: ::protobuf::Message> {
         _proto: std::marker::PhantomData<Proto>,
-        /// Unique id of a channel
-        pub id: i32,
-        service_bundle_package: &'static str,
-        service_bundle_name: &'static str,
-        service_unit: &'static str,
+        /// Unique name of a channel
+        pub name: &'static str,
     }
     impl<Proto: ::protobuf::Message> sdv::mw::clientlib::channel::subscriber::Identity
     for Channel<Proto> {
         type ProtoMessage = Proto;
-        fn get_id(&self) -> i32 {
-            self.id
+        fn get_name(&self) -> &str {
+            self.name
         }
-        fn get_service_unit_name(&self) -> &str {
-            self.service_unit
-        }
-        fn get_service_bundle_package(&self) -> &str {
-            self.service_bundle_package
-        }
-        fn get_service_bundle_name(&self) -> &str {
-            self.service_bundle_name
-        }
-    }
-    impl sdv::mw::clientlib::channel::subscriber::Metadata
-    for Channel<sdv_vsidlc_goldens_catalog::tire::TireTemperature> {
-        const IS_MULTIPUB: bool = false;
     }
     impl sdv::mw::clientlib::ToTypeName
     for Channel<sdv_vsidlc_goldens_catalog::tire::TireTemperature> {
@@ -144,26 +131,20 @@ pub mod subscriber {
         }
     }
     impl Channel<sdv_vsidlc_goldens_catalog::tire::TireTemperature> {
-        /// Enables access to subscription channel 'FRONT_LEFT' of 'sdv.golden.TireTemperature'
-        pub const FRONT_LEFT: &Self = &Self {
+        /// Enables access to subscription channel 'tire-temperature-front-left' of 'sdv.golden.TireTemperature'
+        pub const TIRE_TEMPERATURE_FRONT_LEFT: &Self = &Self {
             _proto: std::marker::PhantomData,
-            id: sdv_vsidlc_goldens_catalog::tire::Location::FRONT_LEFT as i32,
-            service_bundle_package: "sdv.golden",
-            service_bundle_name: "GoldenUserDefinedNames",
-            service_unit: "my-temperature-left",
+            name: "tire-temperature-front-left",
         };
-        /// Enables access to subscription channel 'REAR_RIGHT' of 'sdv.golden.TireTemperature'
-        pub const REAR_RIGHT: &Self = &Self {
+        /// Enables access to subscription channel 'tire-temperature-rear-right' of 'sdv.golden.TireTemperature'
+        pub const TIRE_TEMPERATURE_REAR_RIGHT: &Self = &Self {
             _proto: std::marker::PhantomData,
-            id: sdv_vsidlc_goldens_catalog::tire::Location::REAR_RIGHT as i32,
-            service_bundle_package: "sdv.golden",
-            service_bundle_name: "GoldenUserDefinedNames",
-            service_unit: "my-temperature-right",
+            name: "tire-temperature-rear-right",
         };
         /// List of all subscription channels of 'sdv.golden.TireTemperature' available to the service bundle
         pub const ALL_VARIANTS: &'static [&'static Self] = &[
-            Self::FRONT_LEFT,
-            Self::REAR_RIGHT,
+            Self::TIRE_TEMPERATURE_FRONT_LEFT,
+            Self::TIRE_TEMPERATURE_REAR_RIGHT,
         ];
     }
 }
@@ -171,7 +152,7 @@ pub mod subscriber {
 pub struct GoldenUserDefinedNames {
     _comms: std::sync::Arc<dyn sdv::mw::Communicate>,
     publishers: std::collections::HashMap<
-        (std::any::TypeId, i32),
+        (std::any::TypeId, String),
         Box<dyn std::any::Any + Send + Sync>,
     >,
     servers: std::vec::Vec<std::sync::Arc<dyn sdv::mw::ServerTransport>>,
@@ -233,7 +214,7 @@ impl GoldenUserDefinedNames {
     ) -> Option<sdv::mw::Publisher<M>> {
         let guarded_publisher = *self
             .publishers
-            .remove(&(std::any::TypeId::of::<M>(), channel.id))?
+            .remove(&(std::any::TypeId::of::<M>(), channel.name.to_string()))?
             .downcast::<std::sync::Mutex<sdv::mw::Publisher<M>>>()
             .unwrap();
         Some(guarded_publisher.into_inner().unwrap())

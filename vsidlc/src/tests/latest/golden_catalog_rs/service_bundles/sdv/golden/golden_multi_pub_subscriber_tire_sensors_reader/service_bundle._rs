@@ -24,31 +24,15 @@ pub mod subscriber {
     #[derive(Debug)]
     pub struct Channel<Proto: ::protobuf::Message> {
         _proto: std::marker::PhantomData<Proto>,
-        /// Unique id of a channel
-        pub id: i32,
-        service_bundle_package: &'static str,
-        service_bundle_name: &'static str,
-        service_unit: &'static str,
+        /// Unique name of a channel
+        pub name: &'static str,
     }
     impl<Proto: ::protobuf::Message> sdv::mw::clientlib::channel::subscriber::Identity
     for Channel<Proto> {
         type ProtoMessage = Proto;
-        fn get_id(&self) -> i32 {
-            self.id
+        fn get_name(&self) -> &str {
+            self.name
         }
-        fn get_service_unit_name(&self) -> &str {
-            self.service_unit
-        }
-        fn get_service_bundle_package(&self) -> &str {
-            self.service_bundle_package
-        }
-        fn get_service_bundle_name(&self) -> &str {
-            self.service_bundle_name
-        }
-    }
-    impl sdv::mw::clientlib::channel::subscriber::Metadata
-    for Channel<sdv_vsidlc_goldens_catalog::tire::TireSpeed> {
-        const IS_MULTIPUB: bool = true;
     }
     impl sdv::mw::clientlib::ToTypeName
     for Channel<sdv_vsidlc_goldens_catalog::tire::TireSpeed> {
@@ -61,16 +45,13 @@ pub mod subscriber {
         }
     }
     impl Channel<sdv_vsidlc_goldens_catalog::tire::TireSpeed> {
-        /// Enables access to subscription channel 'UNIQUE' of 'sdv.golden.TireSpeed'
-        pub const UNIQUE: &Self = &Self {
+        /// Enables access to subscription channel 'tire-speed-unique' of 'sdv.golden.TireSpeed'
+        pub const TIRE_SPEED_UNIQUE: &Self = &Self {
             _proto: std::marker::PhantomData,
-            id: vsidl_v1_stdlib::annotations::UniqueInstance::UNIQUE as i32,
-            service_bundle_package: "multipub",
-            service_bundle_name: "Multipub",
-            service_unit: "multipub",
+            name: "tire-speed-unique",
         };
         /// List of all subscription channels of 'sdv.golden.TireSpeed' available to the service bundle
-        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::UNIQUE];
+        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::TIRE_SPEED_UNIQUE];
     }
 }
 /// Service bundle

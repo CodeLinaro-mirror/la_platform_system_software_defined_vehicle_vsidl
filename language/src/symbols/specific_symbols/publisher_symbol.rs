@@ -15,14 +15,17 @@
  */
 
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+    implement_ast_node_deref, implement_symbol_deref, proto_message_symbol::ProtoMessageSymbol,
+    SymbolCommon, SymbolId, SymbolTable,
 };
+use heck::ToKebabCase;
 use vsidl_v1::syntax::service_bundle::Publisher;
 use vsidl_v1::syntax::Span;
 use vsidl_v1_common::{constants::UNIQUE_CHANNEL, format_service_unit_name};
 
 use super::{
     proto_publication_symbol::ProtoPublicationSymbol, service_bundle_symbol::ServiceBundleSymbol,
+    topic_symbol::TopicSymbol,
 };
 
 /// Symbol representing a VSIDL Publisher definition within a service bundle.
@@ -37,8 +40,14 @@ pub struct PublisherSymbol {
     pub ast_node: Publisher,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,
-    /// Symbol ID of the [ProtoPublicationSymbol] published by this publisher. Requires the symbol table to be linked.
+    /// The number of messages the channel queue can hold.
+    pub capacity: u32,
+    /// Symbol ID of the [ProtoMessageSymbol] published by this publisher. Requires the symbol table to be linked.
+    pub(crate) message: Option<SymbolId>,
+    /// (PDK29 only) Symbol ID of the [ProtoPublicationSymbol] published by this publisher. Requires the symbol table to be linked.
     pub(crate) publication: Option<SymbolId>,
+    /// Symbol IDs of the [TopicSymbol]s this publisher publishes to. Requires the symbol table to be linked.
+    pub(crate) topics: Vec<SymbolId>,
     /// Symbol ID of the [ServiceBundleSymbol] that owns this publisher. Requires the symbol table to be linked.
     pub(crate) owning_service_bundle: Option<SymbolId>,
 }
@@ -48,6 +57,24 @@ implement_ast_node_deref!(PublisherSymbol, Publisher);
 impl PublisherSymbol {
     // This macro implements accessors for SymbolCommon, allowing access to its fields directly.
     implement_symbol_deref!();
+
+    /// Returns the [ProtoMessageSymbol] associated with this publisher.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the message ID.
+    ///
+    /// # Returns
+    ///
+    /// The [ProtoMessageSymbol] that this publisher publishes.
+    ///
+    /// # Panics
+    ///
+    /// * If the symbol table is not linked.
+    pub fn message<'a>(&self, symbol_table: &'a SymbolTable) -> &'a ProtoMessageSymbol {
+        symbol_table.panic_if_not_linked();
+        symbol_table.get_proto_message_symbol(&self.message.clone().unwrap()).unwrap()
+    }
 
     /// Returns the [ProtoPublicationSymbol] associated with this publisher.
     ///
@@ -112,16 +139,16 @@ impl PublisherSymbol {
         !self.service_unit_name.is_empty()
     }
 
-    /// Returns the service unit name for this publisher and a specific channel it publishes.
+    /// Returns the service unit name for this publisher and a specific channel / topic it publishes.
     ///
     /// If the publisher has a user-defined `service_unit_name` in the VSIDL, that name is returned.
     /// Otherwise, a service unit name is generated based on the publication's fully qualified name
-    /// and the provided `channel_name`. The generated name follows the kebab-case convention.
+    /// and the provided `channel_or_topic`. The generated name follows the kebab-case convention.
     ///
     /// # Parameters
     ///
     /// * `symbol_table` - The linked symbol table required for resolving names and channels.
-    /// * `channel_name` - The specific channel for which the service unit name is requested.
+    /// * `channel_or_topic` - The specific channel or topic for which the service unit name is requested.
     ///
     /// # Returns
     ///
@@ -131,22 +158,34 @@ impl PublisherSymbol {
     ///
     /// * If the symbol table is not linked.
     /// * If the provided `channel_name` is not one of the channels published by this publisher (see [channels]).
-    pub fn service_unit_name(&self, symbol_table: &SymbolTable, channel_name: &str) -> String {
+    pub fn service_unit_name(&self, symbol_table: &SymbolTable, channel_or_topic: &str) -> String {
         // Verify that requested channel exists
         symbol_table.panic_if_not_linked();
-        if !self.channels(symbol_table).contains(&channel_name.to_string()) {
-            panic!("service_unit_name: Channel '{channel_name}' not found for publisher '{}'. Available channels: {:?}",
+        if symbol_table.uses_pdk29()
+            && !self.channels(symbol_table).contains(&channel_or_topic.to_string())
+        {
+            panic!("service_unit_name: Channel '{channel_or_topic}' not found for publisher '{}'. Available channels: {:?}",
                 self.full_name(symbol_table),
                 self.channels(symbol_table)
+            );
+        } else if !symbol_table.uses_pdk29()
+            && !self.topics(symbol_table).contains(&channel_or_topic.to_string())
+        {
+            panic!("service_unit_name: Topic '{channel_or_topic}' not found for publisher '{}'. Available topics: {:?}",
+                self.full_name(symbol_table),
+                self.topics(symbol_table)
             );
         }
 
         // Return service unit name
         if self.has_user_defined_name() {
             self.service_unit_name.clone()
-        } else {
+        } else if symbol_table.uses_pdk29() {
             let publication_fqn = self.publication(symbol_table).full_name(symbol_table);
-            format_service_unit_name(publication_fqn, channel_name.to_string())
+            format_service_unit_name(publication_fqn, channel_or_topic.to_string())
+        } else {
+            let message_fqn = self.message(symbol_table).full_name(symbol_table);
+            format_service_unit_name(message_fqn, channel_or_topic.to_string().to_kebab_case())
         }
     }
 
@@ -170,24 +209,17 @@ impl PublisherSymbol {
 
     /// Returns the list of channel names published by this publisher.
     ///
-    /// The logic for determining the channels is as follows:
-    /// 1. If the publisher explicitly defines channels in the `channel` field of the VSIDL, those are returned.
-    /// 2. If the publisher does not define explicit channels, but the associated [ProtoPublicationSymbol] does (via `channels_enum`), all channels from the publication are returned.
-    /// 3. If neither the publisher nor the publication defines channels, a single channel named [UNIQUE_CHANNEL] is returned.
-    ///
     /// # Parameters
     ///
-    /// * `symbol_table` - The linked symbol table required for resolving the publication and its channels.
+    /// * `symbol_table` - The linked symbol table required for resolving the channels.
     ///
     /// # Returns
     ///
     /// A `Vec<String>` containing the names of the channels published.
-    ///
-    /// # Panics
-    ///
-    /// * If the symbol table is not linked.
     pub fn channels(&self, symbol_table: &SymbolTable) -> Vec<String> {
         symbol_table.panic_if_not_linked();
+        assert!(symbol_table.uses_pdk29());
+
         // Case 1: Publisher defines explicit channels
         let mut channels = self.channel.clone();
         // Case 2: Publisher defines no channels, but publication has channels => use all
@@ -199,6 +231,47 @@ impl PublisherSymbol {
             channels.push(UNIQUE_CHANNEL.to_string());
         }
         channels
+    }
+
+    /// Returns the list of topic names published by this publisher.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table required for resolving the topics.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<String>` containing the names of the topics published.
+    pub fn topics(&self, symbol_table: &SymbolTable) -> Vec<String> {
+        symbol_table.panic_if_not_linked();
+        assert!(!symbol_table.uses_pdk29());
+
+        self.topic_symbols(symbol_table).into_iter().map(|topic| topic.name()).collect()
+    }
+
+    /// Returns the [TopicSymbol]s associated with this publisher.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the topic IDs.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<&TopicSymbol>` containing the topics for this publisher.
+    pub fn topic_symbols<'a>(&self, symbol_table: &'a SymbolTable) -> Vec<&'a TopicSymbol> {
+        symbol_table.panic_if_not_linked();
+        assert!(!symbol_table.uses_pdk29());
+
+        let mut topic_symbols: Vec<_> = self
+            .topics
+            .iter()
+            .map(|topic_id| symbol_table.get_topic_symbol(topic_id).unwrap())
+            .collect();
+
+        // Sorts the topics by name; necessary for a stable order in generated files
+        topic_symbols.sort_by_key(|topic| topic.name());
+
+        topic_symbols
     }
 }
 
@@ -214,7 +287,7 @@ mod tests {
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 
-    fn setup_test() -> (SymbolTable, PublisherSymbol) {
+    fn setup_test_pdk29() -> (SymbolTable, PublisherSymbol) {
         // Given: A valid catalog
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
@@ -240,10 +313,49 @@ mod tests {
         )
     }
 
+    fn setup_test() -> (SymbolTable, PublisherSymbol) {
+        // Given: A valid catalog
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO_NO_ANNOTATIONS.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO_NO_ANNOTATIONS.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
+        ]);
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
+        let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(crate::TargetApi::Latest);
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        (
+            linker.symbol_table().clone(),
+            linker
+                .symbol_table()
+                .resolve_publisher_fqn("sdv.test.Pressure")
+                .into_iter()
+                .find(|symbol| symbol.topic[0] == "one")
+                .unwrap()
+                .clone(),
+        )
+    }
+
+    #[test]
+    fn test_message() {
+        // GIVEN a valid symbol table
+        let (symbol_table, publisher_symbol) = setup_test_pdk29();
+
+        // WHEN getting the message
+        let message = publisher_symbol.message(&symbol_table);
+
+        // THEN the message should be found
+        assert_eq!(message.full_name(&symbol_table), "sdv.test.Pressure");
+    }
+
     #[test]
     fn test_publication() {
         // GIVEN a valid symbol table
-        let (symbol_table, publisher_symbol) = setup_test();
+        let (symbol_table, publisher_symbol) = setup_test_pdk29();
 
         // WHEN getting the publication
         let publication = publisher_symbol.publication(&symbol_table);
@@ -255,7 +367,7 @@ mod tests {
     #[test]
     fn test_owning_service_bundle() {
         // GIVEN a valid symbol table
-        let (symbol_table, publisher_symbol) = setup_test();
+        let (symbol_table, publisher_symbol) = setup_test_pdk29();
 
         // WHEN getting the service bundle
         let bundle = publisher_symbol.owning_service_bundle(&symbol_table);
@@ -267,7 +379,7 @@ mod tests {
     #[test]
     fn test_is_single_pub() {
         // GIVEN a valid symbol table
-        let (symbol_table, publisher_symbol) = setup_test();
+        let (symbol_table, publisher_symbol) = setup_test_pdk29();
 
         // WHEN requesting is_single_pub
         let result = publisher_symbol.is_single_pub(&symbol_table);
@@ -279,7 +391,7 @@ mod tests {
     #[test]
     fn test_is_multi_pub() {
         // GIVEN a valid symbol table
-        let (symbol_table, publisher_symbol) = setup_test();
+        let (symbol_table, publisher_symbol) = setup_test_pdk29();
 
         // WHEN requesting is_multi_pub
         let result = publisher_symbol.is_multi_pub(&symbol_table);
@@ -315,7 +427,7 @@ mod tests {
     #[test]
     fn test_service_unit_name_user_defined_name() {
         // GIVEN a valid symbol table
-        let (symbol_table, publisher_symbol) = setup_test();
+        let (symbol_table, publisher_symbol) = setup_test_pdk29();
 
         // WHEN requesting service unit name
         let result = publisher_symbol.service_unit_name(&symbol_table, "ONE");
@@ -328,7 +440,7 @@ mod tests {
     #[should_panic]
     fn test_service_unit_name_non_existing_channel() {
         // GIVEN a valid symbol table
-        let (symbol_table, publisher_symbol) = setup_test();
+        let (symbol_table, publisher_symbol) = setup_test_pdk29();
 
         // WHEN requesting service unit name
         let _result = publisher_symbol.service_unit_name(&symbol_table, "UNIQUE");
@@ -339,13 +451,25 @@ mod tests {
     #[test]
     fn test_channels_explicit() {
         // GIVEN a valid symbol table
-        let (symbol_table, publisher_symbol) = setup_test();
+        let (symbol_table, publisher_symbol) = setup_test_pdk29();
 
         // WHEN requesting channels
         let result = publisher_symbol.channels(&symbol_table);
 
         // THEN channels should be ONE
         assert_eq!(result, vec!["ONE"]);
+    }
+
+    #[test]
+    fn test_topics_explicit() {
+        // GIVEN a non-PDK29 symbol table
+        let (symbol_table, publisher_symbol) = setup_test();
+
+        // WHEN requesting channels
+        let result = publisher_symbol.topics(&symbol_table);
+
+        // THEN channels should be ONE
+        assert_eq!(result, vec!["one"]);
     }
 
     #[test]
@@ -362,7 +486,7 @@ mod tests {
         linker.execute();
         let symbol_table = linker.symbol_table().clone();
         let publisher_symbol =
-            linker.symbol_table().resolve_publisher_fqn("sdv.test.Pressure")[0].clone();
+            linker.symbol_table().resolve_publisher_fqn("sdv.test.Pressure")[1].clone();
 
         // WHEN requesting channels
         let result = publisher_symbol.channels(&symbol_table);

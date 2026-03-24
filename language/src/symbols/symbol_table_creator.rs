@@ -24,16 +24,17 @@ use vsidl_v1::syntax::{
 };
 
 use super::specific_symbols::rpc_client_symbol::RpcClientSymbol;
-use super::symbol_table::SymbolTableState;
 use super::symbol_table::GLOBAL_SCOPE_ID;
+use super::symbol_table::{SymbolTableState, TargetApi};
 use super::{
     scope::ScopeId,
     specific_symbols::{
         proto_enum_symbol::ProtoEnumSymbol, proto_message_symbol::ProtoMessageSymbol,
         proto_publication_symbol::ProtoPublicationSymbol,
         proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
-        rpc_server_symbol::RpcServerSymbol, service_bundle_symbol::ServiceBundleSymbol,
-        subscriber_symbol::SubscriberSymbol,
+        rpc_channel_symbol::RpcChannelSymbol, rpc_server_symbol::RpcServerSymbol,
+        service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
+        topic_symbol::TopicSymbol,
     },
     symbol::{SymbolId, SymbolKind},
     symbol_table::SymbolTable,
@@ -43,7 +44,7 @@ use crate::service_bundle_symbol::ServiceBundleSource;
 use pest::iterators::Pair;
 use pest::Parser;
 use protobuf::descriptor::{DescriptorProto, EnumDescriptorProto, ServiceDescriptorProto};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use vsidl_v1_common::message_size::{MessageSize, MessageSizeMetadataSet};
 use vsidl_v1_common::{
     get_proto_dependencies, message_size, DiagnosticsContext, DiagnosticsInfo, DiskFileProvider,
@@ -109,8 +110,14 @@ pub struct SymbolTableCreator<F: FileProvider = DiskFileProvider> {
     diagnostics_context: Option<DiagnosticsContext>,
     /// Flag indicating if the current file should be processed (for incremental updates).
     should_process_current_file: bool,
+    /// Already created channels in the symbol table.
+    created_channels: HashSet<String>,
+    /// Already created RPC channels in the symbol table.
+    created_rpc_channels: HashSet<String>,
     /// Optional path to a specific file to process. If set, only this file is processed.
     target_file: Option<PathBuf>,
+    /// The target API level for code generation.
+    target_api: TargetApi,
     /// The file provider for reading files.
     file_provider: F,
 }
@@ -155,7 +162,10 @@ impl<F: FileProvider> SymbolTableCreator<F> {
             proto_comes_from_catalog: false,
             diagnostics_context: None,
             should_process_current_file: true,
+            created_channels: HashSet::new(),
+            created_rpc_channels: HashSet::new(),
             target_file: None,
+            target_api: TargetApi::default(),
             file_provider,
         }
     }
@@ -171,6 +181,11 @@ impl<F: FileProvider> SymbolTableCreator<F> {
     /// Only symbols originating from this file will be created.
     pub fn restrict_to_file(&mut self, file: PathBuf) {
         self.target_file = Some(file);
+    }
+
+    /// Sets the target API level for code generation.
+    pub fn set_target_api(&mut self, target_api: TargetApi) {
+        self.target_api = target_api;
     }
 
     /// Returns an immutable reference to the symbol table being built.
@@ -278,11 +293,16 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         self.catalog = catalog.clone();
         if self.symbol_table.get_state() == SymbolTableState::NotCreated {
             self.symbol_table = SymbolTable::default();
+            self.symbol_table.set_target_api(self.target_api.clone());
             self.global_scope = Some(self.symbol_table.create_scope("".to_string()));
         } else {
             // Reuse existing symbol table
             self.global_scope = Some(GLOBAL_SCOPE_ID);
         }
+        self.created_channels =
+            self.symbol_table.get_all_topic_symbols().iter().map(|s| s.name()).collect();
+        self.created_rpc_channels =
+            self.symbol_table.get_all_rpc_channel_symbols().iter().map(|s| s.name()).collect();
         self.current_scope_id = self.global_scope.clone();
         self.total_files = catalog.catalog_vsidl_files.len() + catalog.proto_descriptors.len();
         self.printer = ProgressPrinter::new(self.total_files);
@@ -403,6 +423,14 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         let new_scope_id = self.symbol_table.create_scope(message_name.clone());
         self.symbol_table.add_subscope(&current_scope_id, &new_scope_id);
 
+        let message_fqn = format!("{}.{}", self.package, message_name);
+        let max_size: Option<MessageSize> = message_size::compute_message_size(
+            &message_fqn,
+            &mut self.messages_computed_sizes,
+            &self.message_size_metadata,
+        )
+        .ok();
+
         // Add symbol for proto message
         let symbol = ProtoMessageSymbol {
             ast_node: node.clone(),
@@ -412,6 +440,12 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
                 .get(&("message".to_string(), message_name.clone()))
                 .cloned()
                 .unwrap_or_default(),
+            proto_dependencies: self
+                .proto_dependencies
+                .get(&self.proto_metadata.filename)
+                .cloned()
+                .unwrap_or_else(Vec::new),
+            max_size,
             ..Default::default()
         };
         let span = self.current_proto_spans.get(&("message".to_string(), message_name.clone()));
@@ -456,7 +490,7 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
             &mut self.messages_computed_sizes,
             &self.message_size_metadata,
         )
-        .unwrap();
+        .unwrap_or_default();
 
         let symbol = ProtoPublicationSymbol {
             ast_node: node.clone(),
@@ -517,7 +551,7 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
             &mut self.messages_computed_sizes,
             &self.message_size_metadata,
         )
-        .unwrap();
+        .unwrap_or_default();
 
         let symbol = ProtoPublicationSymbol {
             ast_node: node.clone(),
@@ -722,12 +756,20 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
 
         // Diagnostics
         // Pass the cached context!
-        let diagnostics_info = DiagnosticsInfo::from(
+        let diagnostics_info = match DiagnosticsInfo::from(
             self.diagnostics_context.as_mut().expect("Diagnostics context must be initialized"),
             &self.package,
             node,
-        )
-        .expect("Could not extract diagnostics info");
+        ) {
+            Ok(info) => info,
+            Err(e) => {
+                eprintln!(
+                    "Warning: Failed to extract diagnostics info for bundle '{}': {}",
+                    node.name, e
+                );
+                None
+            }
+        };
 
         // Add scope for service bundle (anonymous, i.e., without name, because service bundles place all their members in their package)
         let new_scope_id = self.symbol_table.create_scope("".to_string());
@@ -769,6 +811,7 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         // Add symbol for publisher
         let symbol = PublisherSymbol {
             ast_node: node.clone(),
+            capacity: node.capacity as u32,
             owning_service_bundle: self.current_service_bundle_symbol_id.clone(),
             ..Default::default()
         };
@@ -777,6 +820,22 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
             node.span.as_ref().cloned(),
             SymbolKind::Publisher(symbol),
         );
+
+        // Create channel symbols if defined inline
+        for (i, topic_name) in node.topic.iter().enumerate() {
+            if !self.created_channels.contains(topic_name) {
+                let topic_symbol = TopicSymbol { ast_node: node.clone(), ..Default::default() };
+                let span = node.channel_span.get(i).cloned();
+                let id = self.symbol_table.create_symbol(
+                    topic_name.clone(),
+                    span,
+                    SymbolKind::Topic(topic_symbol),
+                );
+                // Add to global scope
+                self.symbol_table.add_symbol_to_scope(&GLOBAL_SCOPE_ID, &id);
+                self.created_channels.insert(topic_name.clone());
+            };
+        }
 
         // Connect symbol and scope
         self.symbol_table.add_symbol_to_scope(&current_scope_id, &symbol_id);
@@ -814,6 +873,23 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
             SymbolKind::Subscriber(symbol),
         );
 
+        // Create channel symbols if defined inline
+        for (i, topic_name) in node.topic.iter().enumerate() {
+            if !self.created_channels.contains(topic_name) {
+                let topic_symbol =
+                    TopicSymbol { ast_node: Publisher::default(), ..Default::default() };
+                let span = node.channel_span.get(i).cloned();
+                let id = self.symbol_table.create_symbol(
+                    topic_name.clone(),
+                    span,
+                    SymbolKind::Topic(topic_symbol),
+                );
+                // Add to global scope
+                self.symbol_table.add_symbol_to_scope(&GLOBAL_SCOPE_ID, &id);
+                self.created_channels.insert(topic_name.clone());
+            };
+        }
+
         // Connect symbol and scope
         self.symbol_table.add_symbol_to_scope(&current_scope_id, &symbol_id);
 
@@ -837,6 +913,20 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         let service_name = &node.service;
         let current_scope_id =
             self.current_scope_id.clone().expect("Service bundle scope must be set");
+
+        // Create RPC channel symbol if it doesn't exist
+        let channel_name = node.channel.clone();
+        if !channel_name.is_empty() && !self.created_rpc_channels.contains(&channel_name) {
+            let rpc_channel_symbol = RpcChannelSymbol { ..Default::default() };
+            let id = self.symbol_table.create_symbol(
+                channel_name.clone(),
+                node.channel_span.clone().into_option(),
+                SymbolKind::RpcChannel(rpc_channel_symbol),
+            );
+            // Add to global scope
+            self.symbol_table.add_symbol_to_scope(&GLOBAL_SCOPE_ID, &id);
+            self.created_rpc_channels.insert(channel_name);
+        }
 
         // Add symbol for RPC server
         let symbol = RpcServerSymbol {
@@ -873,6 +963,20 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         let service_name = &node.service;
         let current_scope_id =
             self.current_scope_id.clone().expect("Service bundle scope must be set");
+
+        // Create RPC channel symbol if it doesn't exist
+        let channel_name = node.channel.clone();
+        if !channel_name.is_empty() && !self.created_rpc_channels.contains(&channel_name) {
+            let rpc_channel_symbol = RpcChannelSymbol { ..Default::default() };
+            let id = self.symbol_table.create_symbol(
+                channel_name.clone(),
+                node.channel_span.clone().into_option(),
+                SymbolKind::RpcChannel(rpc_channel_symbol),
+            );
+            // Add to global scope
+            self.symbol_table.add_symbol_to_scope(&GLOBAL_SCOPE_ID, &id);
+            self.created_rpc_channels.insert(channel_name);
+        }
 
         // Add symbol for RPC client
         let symbol = RpcClientSymbol {

@@ -90,6 +90,12 @@ macro_rules! finding_ids {
             E20B: (0x20B, ServiceBundleNamingConventionContinueChar),
             /// Service bundle names must not use reserved names such as Rust, Java, or C++ keywords as their name
             E20C: (0x20C, ServiceBundleNamingConventionForbiddenName),
+            /// Topics must be in snake case
+            E20D: (0x20D, TopicNameKebabCase),
+            /// RPC channels must be in lowercase kebab case
+            E20E: (0x20E, RpcChannelNamingConvention),
+            /// Topics must not exceed 127 characters.
+            E20F: (0x20F, TopicNameTooLong),
             // -- Uniqueness / Name Conflicts --
             /// Multiple publishers are defined for the same multipub type in the same service bundle.
             E300: (0x300, MultiplePublishersSameMultipubTopic),
@@ -119,6 +125,8 @@ macro_rules! finding_ids {
             E312: (0x312, RpcDuplicateMethodName),
             /// Proto message or service has a duplicate fully qualified name
             E313: (0x313, ProtoFqnDuplicate),
+            /// Topics must be globally unique across all publishers
+            E314: (0x314, TopicNameUnique),
             // -- Structural Errors --
             /// SdvPublication annotation must include a positive message_count
             E401: (0x401, SdvPublicationMessageCountPositive),
@@ -130,6 +138,18 @@ macro_rules! finding_ids {
             E404: (0x404, OwnedUnitTypeProtoRpcServiceHasMultipleOwners),
             /// A service bundle may not own unit types from a different package
             E405: (0x405, UnitTypeOwnershipFromDifferentPackage),
+            /// Publisher capacity must be at least 2 and an even number
+            E406: (0x406, PublisherCapacity),
+            /// Publisher capacity is mandatory in latest VSIDL syntax
+            E407: (0x407, PublisherCapacityMandatory),
+            /// Topic is mandatory for publishers and subscribers in latest VSIDL syntax
+            E408: (0x408, TopicMandatory),
+            /// RPC channel is mandatory in latest VSIDL syntax
+            E409: (0x409, RpcChannelMandatory),
+            /// RPC client channel maps to an existing server-side channel definition
+            E40A: (0x40A, RpcClientChannelRequiresServerChannel),
+            /// RPC channel must only be used by one service
+            E40B: (0x40B, RpcChannelUniquePerService),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

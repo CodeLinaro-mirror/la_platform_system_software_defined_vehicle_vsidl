@@ -192,7 +192,7 @@ impl EventInfo {
     fn from(context: &mut DiagnosticsContext, event_proto: &Event) -> anyhow::Result<Self> {
         let publisher_unit_name = if event_proto.service_unit_name.is_empty() {
             format!(
-                "com-sdv-google-diagnostics-event-event-{}",
+                "com-android-sdv-diagnostics-event-event-{}",
                 event_proto.id.replace('.', "-").to_kebab_case()
             )
         } else {
@@ -317,7 +317,7 @@ impl DiagnosticsContext {
             proto_message: self
                 .messages
                 .get(full_message_name)
-                .unwrap_or_else(|| panic!("Message {full_message_name} not found"))
+                .ok_or_else(|| anyhow::anyhow!("Message {full_message_name} not found"))?
                 .clone(),
             message_size: message_size::compute_message_size(
                 full_message_name,

@@ -23,35 +23,45 @@ service_bundle {
     # single pub
     publisher {
         message: "TireTemperature"
-        channel: "FRONT_LEFT"
+        channel: "TIRE_TEMPERATURE_FRONT_LEFT"
+        topic: "tire-temperature-front-left"
         service_unit_name: "my-temperature-left"
+        capacity: 8
     }
 
     publisher {
         message: "TireTemperature"
-        channel: "REAR_RIGHT"
+        channel: "TIRE_TEMPERATURE_REAR_RIGHT"
+        topic: "tire-temperature-rear-right"
         service_unit_name: "my-temperature-right"
+        capacity: 8
     }
 
     subscriber {
         message: "TireTemperature"
-        channel: "FRONT_LEFT"
+        channel: "TIRE_TEMPERATURE_FRONT_LEFT"
+        topic: "tire-temperature-front-left"
     }
 
     subscriber {
         message: "TireTemperature"
-        channel: "REAR_RIGHT"
+        channel: "TIRE_TEMPERATURE_REAR_RIGHT"
+        topic: "tire-temperature-rear-right"
     }
 
     # multi pub
     publisher {
         message: "TireSpeed"
+        channel: "UNIQUE"
+        topic: "tire-speed-unique"
         service_unit_name: "my-multipub-tire-speed"
+        capacity: 8
     }
 
     # RPC server
     server {
         service: "sdv.golden.rpc.TireStatus"
+        channel: "sdv-golden-rpc-tire-status"
         service_unit_name: "my-status"
     }
 }

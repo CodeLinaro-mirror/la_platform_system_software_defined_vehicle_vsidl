@@ -28,11 +28,11 @@
 # limitations under the License.
 #
 # See <https://source.android.com/docs/security/features/selinux/concepts#security_contexts>
-# proto-file: //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/acl_policy.proto
-# proto-message: AclPolicy
+# proto-file: //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
+# proto-message: AuthzPolicy
 
 # ---------------------- Publications ----------------------
-{{#each acls.publication_unit_types}}
+{{#each acls.message_unit_types}}
 # ACL for all publishers of the {{this.name}} topic.
 acls {
     name: "{{this.acl_name}}"
@@ -48,7 +48,7 @@ unit_types {
 }
 {{/each}}
 
-{{#each acls.publication_service_units}}
+{{#each acls.message_service_units}}
 # ACL for subscribers of the {{this.name}} service unit.
 acls {
     name: "{{this.acl_name}}"

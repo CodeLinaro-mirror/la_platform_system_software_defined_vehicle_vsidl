@@ -152,7 +152,7 @@ impl Context {
             // because unit type ownership is deprecated
             rpc_libs: Vec::new(),
             generate_service_bundle_target: !skip_codegen,
-            genrule: cli.genrule,
+            genrule: cli.genrule(),
             catalog_module_name: main_genrule_name,
             service_bundle_file_path: {
                 let service_name_snake_case = service_bundle.name.to_snake_case();
@@ -289,7 +289,7 @@ impl RpcContext {
     ) -> Self {
         RpcContext {
             year: crate::rust::generator::get_current_year(),
-            genrule: cli.genrule,
+            genrule: cli.genrule(),
             catalog_module_name: main_genrule_name,
             rpc_libs: vec![RpcLib::from(rpc_service, symbol_table)],
         }

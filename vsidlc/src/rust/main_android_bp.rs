@@ -30,7 +30,7 @@ fn list_of_vsidlc_arguments_to_forward(cli: &Cli) -> Vec<String> {
     //                               This flag is always set to pretty-please directly in the generate_zip_catalog.sh.
     // --purge [do not fwd] - This will clean up a folder in a Soong sandbox, it's not strictly required.
     // --explain [do not fwd] - N/A this does not generate anything.
-    // --genrule [do not fwd] - This will avoid having rust code even in the genrule sandbox.
+    // --no-genrule [always fwd] - This will ensure having rust code generated in the genrule sandbox.
     // --apex [do not fwd] - This will generate others Android.bp and configuration which will
     //                       remain in the output Soong folder and never be referenced.
     // --services [do not fwd] - This will generate other Android.bp and configuration which will

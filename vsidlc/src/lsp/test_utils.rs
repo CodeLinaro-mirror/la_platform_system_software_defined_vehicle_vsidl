@@ -105,6 +105,7 @@ pub(crate) fn setup_mock_cli(temp_dir: &TempDir) -> Cli {
         textproto_formatter: TextprotoFormat::None,
         explain: None,
         genrule: false,
+        no_genrule: true,
         apex: false,
         services: false,
         target_api: "pdk29".to_string(),

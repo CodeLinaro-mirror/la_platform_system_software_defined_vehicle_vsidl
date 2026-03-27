@@ -127,7 +127,7 @@ echo "Output Directory: $GEN_DIR"
 echo "Running: $VSIDLC_PATH -c $CATALOG_DIR -o $GEN_DIR --rust-formatter pretty-please ${DEP_FLAGS[@]} $VSIDLC_ARGS"
 
 # Run the VSIDL compiler
-"$VSIDLC_PATH" -c "$CATALOG_DIR" -o "$GEN_DIR" --rust-formatter pretty-please "${DEP_FLAGS[@]}" $VSIDLC_ARGS
+"$VSIDLC_PATH" -c "$CATALOG_DIR" -o "$GEN_DIR" --no-genrule --rust-formatter pretty-please "${DEP_FLAGS[@]}" $VSIDLC_ARGS
 
 echo "--- Zipping Generated Files ---"
 # Zip the results

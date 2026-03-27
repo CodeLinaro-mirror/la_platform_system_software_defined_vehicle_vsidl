@@ -87,6 +87,7 @@ impl From<Cli> for VsidlcCommonCli {
             ignore: cli.ignore,
             dependency_catalog_path: cli.dependency_catalog_path,
             target_api: cli.target_api,
+            genrule: false,
             ..Default::default()
         }
     }
@@ -236,5 +237,6 @@ mod tests {
             vec![PathBuf::from("dep1"), PathBuf::from("dep2")]
         );
         assert_eq!(common_cli.ignore, vec!["ignore1".to_string(), "ignore2".to_string()]);
+        assert!(!common_cli.genrule);
     }
 }

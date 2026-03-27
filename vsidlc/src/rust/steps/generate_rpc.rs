@@ -66,7 +66,7 @@ impl GeneratorStepExecution for GenerateRpc {
                 rpc_output_dir.push(android_bp::get_rpc_lib_folder_name(proto_rpc_service.clone()));
                 fs::create_dir_all(&rpc_output_dir)?;
 
-                if !cli.genrule {
+                if !cli.genrule() {
                     write_rust_file(
                         &rpc_service::render(proto_rpc_service, symbol_table, handlebars),
                         &rpc_output_dir.join("lib.rs"),

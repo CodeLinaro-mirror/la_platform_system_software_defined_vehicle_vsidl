@@ -281,8 +281,13 @@ mod test {
     fn test_run_golden_tests() {
         // GIVEN all golden tests
         for (catalog, dep, golden_dir) in CATALOG_LIST {
-            let result =
-                run_golden_test(catalog, dep, golden_dir, GOLDEN_TEST_RUST_OUTPUT_DIR, &[]);
+            let result = run_golden_test(
+                catalog,
+                dep,
+                golden_dir,
+                GOLDEN_TEST_RUST_OUTPUT_DIR,
+                &["--no-genrule"],
+            );
             assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
         }
     }
@@ -294,13 +299,8 @@ mod test {
             [("./src/tests/catalogs/catalog", "", "./src/tests/latest/genrule_golden/catalog")];
 
         for (catalog, dep, golden_dir) in catalog_list {
-            let result = run_golden_test(
-                catalog,
-                dep,
-                golden_dir,
-                GOLDEN_TEST_GENRULE_OUTPUT_DIR,
-                &["--genrule"],
-            );
+            let result =
+                run_golden_test(catalog, dep, golden_dir, GOLDEN_TEST_GENRULE_OUTPUT_DIR, &[]);
             assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
         }
     }
@@ -318,6 +318,7 @@ mod test {
             "none",
             "--target-api",
             "latest",
+            "--no-genrule",
         ];
 
         // WHEN executing vsidlc

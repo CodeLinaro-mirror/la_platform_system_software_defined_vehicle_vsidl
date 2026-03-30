@@ -18,8 +18,8 @@ use crate::{
     implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
 };
 use heck::ToKebabCase;
+use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Server;
-use vsidl_v1::syntax::Span;
 
 use super::{
     proto_rpc_service_symbol::ProtoRpcServiceSymbol, rpc_channel_symbol::RpcChannelSymbol,
@@ -85,6 +85,7 @@ impl RpcServerSymbol {
     /// * If the symbol table is not linked.
     pub fn channel<'a>(&self, symbol_table: &'a SymbolTable) -> &'a RpcChannelSymbol {
         symbol_table.panic_if_not_linked();
+        assert!(!symbol_table.uses_pdk29());
         symbol_table.get_rpc_channel_symbol(&self.channel.clone().unwrap()).unwrap()
     }
 

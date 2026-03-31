@@ -16,7 +16,7 @@
 
 use super::{
     symbol::SymbolKind,
-    symbol_table::{SymbolTable, SymbolTableState},
+    symbol_table::{SymbolTable, SymbolTableState, GLOBAL_SCOPE_ID},
     symbol_table_creator::SymbolTableCreator,
 };
 use std::collections::HashSet;
@@ -64,10 +64,19 @@ impl SymbolTableLinker {
     /// the symbol table's state is set to [SymbolTableState::Linked].
     pub fn execute(&mut self) {
         self.link_servers_to_rpc_services();
-        self.link_publishers_to_publications();
-        self.link_publications_to_channels_enum();
-        self.link_subscribers_to_publications();
+        if self.symbol_table.uses_pdk29() {
+            self.link_publishers_to_publications();
+            self.link_publications_to_channels_enum();
+            self.link_subscribers_to_publications();
+        }
+        self.link_publishers_to_messages();
+        self.link_subscribers_to_messages();
         self.link_clients_to_rpc_services();
+        self.link_rpc_servers_to_channels();
+        self.link_rpc_clients_to_channels();
+        self.link_publishers_to_topics();
+        self.link_topics_to_proto_messages();
+        self.link_subscribers_to_topics();
         self.symbol_table.set_state(SymbolTableState::Linked)
     }
 
@@ -171,6 +180,88 @@ impl SymbolTableLinker {
         }
     }
 
+    /// Links [RpcServerSymbol]s to the [RpcChannelSymbol] they use.
+    fn link_rpc_servers_to_channels(&mut self) {
+        let mut server_links = HashSet::new();
+
+        // 1. Collect links for Servers
+        for rpc_server_symbol in self.symbol_table.get_all_rpc_server_symbols() {
+            let channel_name = rpc_server_symbol.ast_node.channel.clone();
+
+            if channel_name.is_empty() {
+                continue;
+            }
+
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(&GLOBAL_SCOPE_ID, &channel_name, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::RpcChannel(_)))
+                .collect();
+
+            if !resolved_symbols.is_empty() {
+                server_links
+                    .insert((rpc_server_symbol.id().clone(), resolved_symbols[0].id().clone()));
+            }
+        }
+
+        // 2. Apply links for Servers
+        for (server_id, channel_id) in server_links {
+            if let Some(SymbolKind::RpcServer(server_symbol)) =
+                self.symbol_table.get_symbol_mut(&server_id)
+            {
+                server_symbol.channel = Some(channel_id.clone());
+            }
+            if let Some(channel_symbol) = self.symbol_table.get_rpc_channel_symbol_mut(&channel_id)
+            {
+                if !channel_symbol.servers.contains(&server_id) {
+                    channel_symbol.servers.push(server_id);
+                }
+            }
+        }
+    }
+
+    /// Links [RpcClientSymbol]s to the [RpcChannelSymbol] they use.
+    fn link_rpc_clients_to_channels(&mut self) {
+        let mut client_links = HashSet::new();
+
+        // 1. Collect links for Clients
+        for rpc_client_symbol in self.symbol_table.get_all_rpc_client_symbols() {
+            let channel_name = rpc_client_symbol.ast_node.channel.clone();
+
+            if channel_name.is_empty() {
+                continue;
+            }
+
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(&GLOBAL_SCOPE_ID, &channel_name, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::RpcChannel(_)))
+                .collect();
+
+            if !resolved_symbols.is_empty() {
+                client_links
+                    .insert((rpc_client_symbol.id().clone(), resolved_symbols[0].id().clone()));
+            }
+        }
+
+        // 2. Apply links for Clients
+        for (client_id, channel_id) in client_links {
+            if let Some(SymbolKind::RpcClient(client_symbol)) =
+                self.symbol_table.get_symbol_mut(&client_id)
+            {
+                client_symbol.channel = Some(channel_id.clone());
+            }
+            if let Some(channel_symbol) = self.symbol_table.get_rpc_channel_symbol_mut(&channel_id)
+            {
+                if !channel_symbol.clients.contains(&client_id) {
+                    channel_symbol.clients.push(client_id);
+                }
+            }
+        }
+    }
+
     /// Links [PublisherSymbol]s to the corresponding [ProtoPublicationSymbol]s they publish.
     ///
     /// It iterates through all publisher symbols, resolves the `message` name to a
@@ -190,7 +281,7 @@ impl SymbolTableLinker {
             .into_iter()
             .filter(|s| unlinked.contains(&s.id()))
         {
-            let publication_type = &publisher.message;
+            let publication_type = &publisher.ast_node.message;
             let enclosing_scope_id = &publisher.symbol.enclosing_scope;
 
             // Resolve the publication name
@@ -259,7 +350,7 @@ impl SymbolTableLinker {
                         .filter(|symbol| matches!(symbol, SymbolKind::ProtoEnum(_)))
                         .collect();
                     if !resolved_symbols.is_empty() {
-                        // In well-defined Proto files, there can only be one channels enum per publication
+                        // In well-defined Proto files, there can only be one topics enum per publication
                         links.insert((
                             proto_publication_symbol.id().clone(),
                             resolved_symbols[0].id().clone(),
@@ -299,7 +390,7 @@ impl SymbolTableLinker {
             .into_iter()
             .filter(|s| unlinked.contains(&s.id()))
         {
-            let publication_type = &subscriber.message;
+            let publication_type = &subscriber.ast_node.message;
             let enclosing_scope_id = &subscriber.symbol.enclosing_scope;
 
             // Resolve the publication name
@@ -310,22 +401,251 @@ impl SymbolTableLinker {
                 .filter(|symbol| matches!(symbol, SymbolKind::ProtoPublication(_)))
                 .collect();
 
-            links.insert((subscriber.id().clone(), resolved_symbols[0].id().clone()));
+            if !resolved_symbols.is_empty() {
+                links.insert((subscriber.id().clone(), resolved_symbols[0].id().clone()));
+            }
         }
 
         // Create links
-        for (vsidl_subscriber_id, proto_publication_id) in links {
-            let vsidl_subscriber_symbol = self.symbol_table.get_symbol_mut(&vsidl_subscriber_id);
-            if let SymbolKind::Subscriber(vsidl_subscriber_symbol) =
-                &mut vsidl_subscriber_symbol.unwrap()
+        for (vsidl_subscriber, proto_publication) in links {
+            if let Some(vsidl_subscriber_symbol) =
+                self.symbol_table.get_subscriber_symbol_mut(&vsidl_subscriber)
             {
-                vsidl_subscriber_symbol.publication = Some(proto_publication_id.clone());
+                vsidl_subscriber_symbol.publication = Some(proto_publication.clone());
             }
-            let proto_publication_symbol = self.symbol_table.get_symbol_mut(&proto_publication_id);
-            if let SymbolKind::ProtoPublication(proto_publication_symbol) =
-                &mut proto_publication_symbol.unwrap()
+            if let Some(proto_publication_symbol) =
+                self.symbol_table.get_proto_publication_symbol_mut(&proto_publication)
             {
-                proto_publication_symbol.subscribers.push(vsidl_subscriber_id);
+                proto_publication_symbol.subscribers.push(vsidl_subscriber);
+            }
+        }
+    }
+
+    /// Links [PublisherSymbol]s to the corresponding [ProtoMessageSymbol]s they publish.
+    ///
+    /// It iterates through all publisher symbols, resolves the `message` name to a
+    /// Protobuf message symbol, and establishes a bi-directional link between them.
+    ///
+    /// # Panics
+    ///
+    /// * If the type name cannot be resolved to exactly one [ProtoMessageSymbol].
+    ///   (This case should ideally be caught by context conditions before linking).
+    fn link_publishers_to_messages(&mut self) {
+        // Find links
+        let mut links = HashSet::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for publisher in self
+            .symbol_table
+            .get_all_publisher_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let message_type = &publisher.ast_node.message;
+            let enclosing_scope_id = &publisher.symbol.enclosing_scope;
+
+            // Resolve the message name
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, message_type, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                .collect();
+
+            links.insert((publisher.id().clone(), resolved_symbols[0].id().clone()));
+        }
+
+        // Create links
+        for (vsidl_publisher, proto_message) in links {
+            let vsidl_publisher_symbol = self.symbol_table.get_symbol_mut(&vsidl_publisher);
+            if let SymbolKind::Publisher(vsidl_publisher_symbol) =
+                &mut vsidl_publisher_symbol.unwrap()
+            {
+                vsidl_publisher_symbol.message = Some(proto_message.clone());
+            }
+        }
+    }
+
+    /// Links [SubscriberSymbol]s to the corresponding [ProtoMessageSymbol]s they subscribe to.
+    ///
+    /// It iterates through all subscriber symbols, resolves the `message` name to a
+    /// Protobuf message symbol, and establishes a bi-directional link between them.
+    ///
+    /// # Panics
+    ///
+    /// * If the type name cannot be resolved to exactly one [ProtoMessageSymbol].
+    ///   (This case should ideally be caught by context conditions before linking).
+    fn link_subscribers_to_messages(&mut self) {
+        // Find links
+        let mut links = HashSet::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for subscriber in self
+            .symbol_table
+            .get_all_subscriber_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let message_type = &subscriber.ast_node.message;
+            let enclosing_scope_id = &subscriber.symbol.enclosing_scope;
+
+            // Resolve the message name
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, message_type, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                .collect();
+
+            if !resolved_symbols.is_empty() {
+                links.insert((subscriber.id().clone(), resolved_symbols[0].id().clone()));
+            }
+        }
+
+        // Create links
+        for (vsidl_subscriber, proto_message) in links {
+            if let Some(vsidl_subscriber_symbol) =
+                self.symbol_table.get_subscriber_symbol_mut(&vsidl_subscriber)
+            {
+                vsidl_subscriber_symbol.message = Some(proto_message.clone());
+            }
+        }
+    }
+
+    /// Links [PublisherSymbol]s to the [TopicSymbol]s they publish to.
+    fn link_publishers_to_topics(&mut self) {
+        // Find links
+        let mut links = HashSet::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for publisher in self
+            .symbol_table
+            .get_all_publisher_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            for topic_name in &publisher.ast_node.topic {
+                // Resolve the topic name in global scope
+                let resolved_symbols: Vec<_> = self
+                    .symbol_table
+                    .resolve(&GLOBAL_SCOPE_ID, topic_name, false)
+                    .into_iter()
+                    .filter(|symbol| matches!(symbol, SymbolKind::Topic(_)))
+                    .collect();
+
+                if !resolved_symbols.is_empty() {
+                    links.insert((publisher.id().clone(), resolved_symbols[0].id().clone()));
+                }
+            }
+        }
+
+        // Create links
+        for (publisher_id, topic_id) in links {
+            if let Some(SymbolKind::Publisher(publisher_symbol)) =
+                self.symbol_table.get_symbol_mut(&publisher_id)
+            {
+                if !publisher_symbol.topics.contains(&topic_id) {
+                    publisher_symbol.topics.push(topic_id.clone());
+                }
+            }
+            if let Some(topic_symbol) = self.symbol_table.get_topic_symbol_mut(&topic_id) {
+                if !topic_symbol.publishers.contains(&publisher_id) {
+                    topic_symbol.publishers.push(publisher_id.clone());
+                }
+            }
+        }
+    }
+
+    /// Links [TopicSymbol]s to the [ProtoMessageSymbol] they carry.
+    fn link_topics_to_proto_messages(&mut self) {
+        let mut message_to_topics = HashSet::new();
+
+        // Iterate through all publishers to find all message-topic associations
+        for publisher in self.symbol_table.get_all_publisher_symbols() {
+            if let Some(message_id) = &publisher.message {
+                for topic_id in &publisher.topics {
+                    message_to_topics.insert((message_id.clone(), topic_id.clone()));
+                }
+            }
+        }
+
+        // Create links
+        for (proto_message_id, topic_id) in message_to_topics {
+            // Link Topic to Message
+            if let Some(topic_symbol) = self.symbol_table.get_topic_symbol_mut(&topic_id) {
+                if topic_symbol.message.is_none() {
+                    topic_symbol.message = Some(proto_message_id.clone());
+                } else if topic_symbol.message != Some(proto_message_id.clone()) {
+                    // This scenario, where the same topic name is used for different message types,
+                    // should ideally be caught by another context condition.
+                    eprintln!(
+                        "Warning: TopicSymbol {:?} ({}) is already linked to message {:?}, ignoring link to {:?}",
+                        topic_id,
+                        topic_symbol.name(),
+                        topic_symbol.message,
+                        proto_message_id
+                    );
+                }
+            }
+
+            // Link Message to Topic
+            if let Some(message_symbol) =
+                self.symbol_table.get_proto_message_symbol_mut(&proto_message_id)
+            {
+                if !message_symbol.topics.contains(&topic_id) {
+                    message_symbol.topics.push(topic_id);
+                }
+            }
+        }
+    }
+
+    /// Links [SubscriberSymbol]s to the [TopicSymbol]s they subscribe to.
+    ///
+    /// This function re-evaluates all subscriber symbols, not just unlinked ones.
+    /// This is necessary because TopicSymbols are implicitly generated from Publishers
+    /// in VSIDL files. Unlike symbols derived from .proto files, TopicSymbols
+    /// can be removed and recreated with new IDs during incremental file processing.
+    /// Therefore, existing subscribers may have stale Topic IDs that need to be updated.
+    fn link_subscribers_to_topics(&mut self) {
+        let mut links = HashSet::new();
+        // Iterate through ALL subscribers, as existing ones might need relinking to new TopicSymbol instances.
+        for subscriber in self.symbol_table.get_all_subscriber_symbols().into_iter() {
+            for topic_name in &subscriber.topic {
+                // Resolve the topic name in global scope
+                let resolved_symbols: Vec<_> = self
+                    .symbol_table
+                    .resolve(&GLOBAL_SCOPE_ID, topic_name, false)
+                    .into_iter()
+                    .filter(|symbol| matches!(symbol, SymbolKind::Topic(_)))
+                    .collect();
+
+                if !resolved_symbols.is_empty() {
+                    links.insert((subscriber.id().clone(), resolved_symbols[0].id().clone()));
+                }
+            }
+        }
+
+        // Clear old topic links for all subscribers involved in the new links.
+        // This is crucial to remove stale IDs from topics that might have been recreated.
+        let subscriber_ids_to_update: HashSet<_> = links.iter().map(|(s, _)| s).collect();
+        for subscriber_id in subscriber_ids_to_update {
+            if let Some(subscriber_symbol) =
+                self.symbol_table.get_subscriber_symbol_mut(subscriber_id)
+            {
+                subscriber_symbol.topics.clear();
+            }
+        }
+
+        // Create links
+        for (subscriber_id, topic_id) in links {
+            if let Some(subscriber_symbol) =
+                self.symbol_table.get_subscriber_symbol_mut(&subscriber_id)
+            {
+                if !subscriber_symbol.topics.contains(&topic_id) {
+                    subscriber_symbol.topics.push(topic_id.clone());
+                }
+            }
+            if let Some(topic_symbol) = self.symbol_table.get_topic_symbol_mut(&topic_id) {
+                if !topic_symbol.subscribers.contains(&subscriber_id) {
+                    topic_symbol.subscribers.push(subscriber_id.clone());
+                }
             }
         }
     }
@@ -433,7 +753,7 @@ mod tests {
                 &symbol_table.get_symbol(&publisher_symbol.publication.clone().unwrap()).unwrap()
             {
                 assert_eq!(
-                    publisher_symbol.message,
+                    publisher_symbol.ast_node.message,
                     proto_publication_symbol.name.clone().expect("Publication should have a name")
                 );
             }
@@ -503,15 +823,84 @@ mod tests {
                 &symbol_table.get_symbol(&subscriber_symbol.publication.clone().unwrap()).unwrap()
             {
                 assert_eq!(
-                    subscriber_symbol.message,
+                    subscriber_symbol.ast_node.message,
                     proto_publication_symbol.name.clone().expect("Publication should have a name")
                 );
                 assert!(proto_publication_symbol.subscribers.contains(&subscriber_symbol.id()));
             } else {
                 panic!(
                     "No proto publication symbol found for subscriber '{}'",
-                    subscriber_symbol.message
+                    subscriber_symbol.ast_node.message
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn test_link_topics_to_proto_messages() {
+        // GIVEN a symbol table from catalog
+        let creator = setup();
+
+        // WHEN linking (VSIDL) topics to (Proto) messages
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.link_publishers_to_messages(); // This is required before linking topics
+        linker.link_topics_to_proto_messages();
+        let symbol_table = linker.symbol_table;
+
+        // THEN each topic used in a publisher or subscriber shall have a corresponding message
+        let all_topic_symbols = symbol_table.get_all_topic_symbols();
+        assert!(!all_topic_symbols.is_empty());
+
+        let mut pubsub_topic_ids = std::collections::HashSet::new();
+        for pub_symbol in symbol_table.get_all_publisher_symbols() {
+            pubsub_topic_ids.extend(pub_symbol.topics.iter());
+        }
+        for sub_symbol in symbol_table.get_all_subscriber_symbols() {
+            pubsub_topic_ids.extend(sub_symbol.topics.iter());
+        }
+
+        for topic_symbol in all_topic_symbols {
+            if pubsub_topic_ids.contains(&topic_symbol.id()) {
+                assert!(
+                    topic_symbol.message.is_some(),
+                    "Topic {:?} linked to Pub/Sub should have a message",
+                    topic_symbol.id()
+                );
+                if let SymbolKind::ProtoMessage(proto_message_symbol) =
+                    &symbol_table.get_symbol(&topic_symbol.message.clone().unwrap()).unwrap()
+                {
+                    assert_eq!(
+                        proto_message_symbol.name.clone().expect("Message should have a name"),
+                        "Pressure"
+                    );
+                } else {
+                    panic!("topic_symbol.message is not a ProtoMessage");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_link_subscribers_to_topics() {
+        // GIVEN a symbol table from catalog
+        let creator = setup();
+
+        // WHEN linking (VSIDL) subscribers to (VSIDL) topics
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.link_subscribers_to_topics();
+        let symbol_table = linker.symbol_table;
+
+        // THEN each subscriber shall have a corresponding topic
+        let all_subscriber_symbols = symbol_table.get_all_subscriber_symbols();
+        assert!(!all_subscriber_symbols.is_empty());
+        for subscriber_symbol in all_subscriber_symbols {
+            // ServiceBundleTwo subscribes to topic "two" of "Pressure"
+            if subscriber_symbol.ast_node.message == "Pressure" {
+                assert!(!subscriber_symbol.topics.is_empty());
+                let topic_id = &subscriber_symbol.topics[0];
+                let topic_symbol = symbol_table.get_topic_symbol(topic_id).unwrap();
+                assert_eq!(topic_symbol.name(), "two");
+                assert!(topic_symbol.subscribers.contains(&subscriber_symbol.id()));
             }
         }
     }
@@ -581,6 +970,20 @@ mod tests {
         assert!(proto_publication_symbol_from_subscriber
             .subscribers
             .contains(&vsidl_subscriber_symbol.id()));
+
+        // THEN Check Topic to Publication link
+        let topic_one_symbol =
+            symbol_table.get_all_topic_symbols().into_iter().find(|s| s.name() == "one").unwrap();
+        assert_eq!(
+            topic_one_symbol.message.as_ref().unwrap(),
+            vsidl_subscriber_symbol.message.as_ref().unwrap()
+        );
+
+        // THEN Check Subscriber to Topic link
+        let topic_two_symbol =
+            symbol_table.get_all_topic_symbols().into_iter().find(|s| s.name() == "two").unwrap();
+        assert!(vsidl_subscriber_symbol.topics.contains(&topic_two_symbol.id()));
+        assert!(topic_two_symbol.subscribers.contains(&vsidl_subscriber_symbol.id()));
     }
 
     #[test]
@@ -603,6 +1006,26 @@ mod tests {
         // WHEN linking the symbol table
         let mut linker = SymbolTableLinker::from(creator);
         linker.execute();
+
+        // THEN Check Topic to Message link
+        let symbol_table = linker.symbol_table.clone();
+        let proto_message_symbol_from_subscriber =
+            symbol_table.resolve_proto_message_fqn("sdv.test.Pressure")[0].clone();
+        let vsidl_subscriber_symbol =
+            symbol_table.resolve_subscriber_fqn("sdv.test.Pressure")[0].clone();
+
+        let topic_one_symbol =
+            symbol_table.get_all_topic_symbols().into_iter().find(|s| s.name() == "one").unwrap();
+        assert_eq!(
+            topic_one_symbol.message.as_ref().unwrap(),
+            &proto_message_symbol_from_subscriber.id()
+        );
+
+        // THEN Check Subscriber to Topic link
+        let topic_two_symbol =
+            symbol_table.get_all_topic_symbols().into_iter().find(|s| s.name() == "two").unwrap();
+        assert!(vsidl_subscriber_symbol.topics.contains(&topic_two_symbol.id()));
+        assert!(topic_two_symbol.subscribers.contains(&vsidl_subscriber_symbol.id()));
 
         // WHEN removing a file from the symbol table
         let file_to_reprocess = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone().0;
@@ -678,5 +1101,19 @@ mod tests {
         assert!(proto_publication_symbol_from_subscriber
             .subscribers
             .contains(&vsidl_subscriber_symbol.id()));
+
+        // THEN Check Topic to Message link
+        let topic_one_symbol =
+            symbol_table.get_all_topic_symbols().into_iter().find(|s| s.name() == "one").unwrap();
+        assert_eq!(
+            topic_one_symbol.message.as_ref().unwrap(),
+            vsidl_subscriber_symbol.message.as_ref().unwrap()
+        );
+
+        // THEN Check Subscriber to Topic link
+        let topic_two_symbol =
+            symbol_table.get_all_topic_symbols().into_iter().find(|s| s.name() == "two").unwrap();
+        assert!(vsidl_subscriber_symbol.topics.contains(&topic_two_symbol.id()));
+        assert!(topic_two_symbol.subscribers.contains(&vsidl_subscriber_symbol.id()));
     }
 }

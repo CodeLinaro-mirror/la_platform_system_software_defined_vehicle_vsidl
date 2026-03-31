@@ -24,33 +24,15 @@ pub mod subscriber {
     #[derive(Debug)]
     pub struct Channel<Proto: ::protobuf::Message> {
         _proto: std::marker::PhantomData<Proto>,
-        /// Unique id of a channel
-        pub id: i32,
-        service_bundle_package: &'static str,
-        service_bundle_name: &'static str,
-        service_unit: &'static str,
+        /// Unique name of a channel
+        pub name: &'static str,
     }
     impl<Proto: ::protobuf::Message> sdv::mw::clientlib::channel::subscriber::Identity
     for Channel<Proto> {
         type ProtoMessage = Proto;
-        fn get_id(&self) -> i32 {
-            self.id
+        fn get_name(&self) -> &str {
+            self.name
         }
-        fn get_service_unit_name(&self) -> &str {
-            self.service_unit
-        }
-        fn get_service_bundle_package(&self) -> &str {
-            self.service_bundle_package
-        }
-        fn get_service_bundle_name(&self) -> &str {
-            self.service_bundle_name
-        }
-    }
-    impl sdv::mw::clientlib::channel::subscriber::Metadata
-    for Channel<
-        sdv_vsidlc_goldens_two_folders_one_bp_folder_a_catalog::speed_a::VehicleSpeedA,
-    > {
-        const IS_MULTIPUB: bool = false;
     }
     impl sdv::mw::clientlib::ToTypeName
     for Channel<
@@ -67,22 +49,13 @@ pub mod subscriber {
     impl Channel<
         sdv_vsidlc_goldens_two_folders_one_bp_folder_a_catalog::speed_a::VehicleSpeedA,
     > {
-        /// Enables access to subscription channel 'UNIQUE' of 'sdv.golden.VehicleSpeedA'
-        pub const UNIQUE: &Self = &Self {
+        /// Enables access to subscription channel 'vehicle-speed-a' of 'sdv.golden.VehicleSpeedA'
+        pub const VEHICLE_SPEED_A: &Self = &Self {
             _proto: std::marker::PhantomData,
-            id: vsidl_v1_stdlib::annotations::UniqueInstance::UNIQUE as i32,
-            service_bundle_package: "sdv.golden",
-            service_bundle_name: "GoldenTwoFoldersServerPublisher",
-            service_unit: "sdv-golden-vehicle-speed-a-unique",
+            name: "vehicle-speed-a",
         };
         /// List of all subscription channels of 'sdv.golden.VehicleSpeedA' available to the service bundle
-        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::UNIQUE];
-    }
-    impl sdv::mw::clientlib::channel::subscriber::Metadata
-    for Channel<
-        sdv_vsidlc_goldens_two_folders_one_bp_folder_b_catalog::speed_b::VehicleSpeedB,
-    > {
-        const IS_MULTIPUB: bool = false;
+        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::VEHICLE_SPEED_A];
     }
     impl sdv::mw::clientlib::ToTypeName
     for Channel<
@@ -99,16 +72,13 @@ pub mod subscriber {
     impl Channel<
         sdv_vsidlc_goldens_two_folders_one_bp_folder_b_catalog::speed_b::VehicleSpeedB,
     > {
-        /// Enables access to subscription channel 'UNIQUE' of 'sdv.golden.VehicleSpeedB'
-        pub const UNIQUE: &Self = &Self {
+        /// Enables access to subscription channel 'vehicle-speed-b' of 'sdv.golden.VehicleSpeedB'
+        pub const VEHICLE_SPEED_B: &Self = &Self {
             _proto: std::marker::PhantomData,
-            id: vsidl_v1_stdlib::annotations::UniqueInstance::UNIQUE as i32,
-            service_bundle_package: "sdv.golden",
-            service_bundle_name: "GoldenTwoFoldersPublisher",
-            service_unit: "sdv-golden-vehicle-speed-b-unique",
+            name: "vehicle-speed-b",
         };
         /// List of all subscription channels of 'sdv.golden.VehicleSpeedB' available to the service bundle
-        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::UNIQUE];
+        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::VEHICLE_SPEED_B];
     }
 }
 /// Service bundle

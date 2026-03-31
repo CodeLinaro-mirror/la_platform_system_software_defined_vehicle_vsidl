@@ -18,8 +18,9 @@ use crate::{
     proto_enum_symbol::ProtoEnumSymbol, proto_message_symbol::ProtoMessageSymbol,
     proto_publication_symbol::ProtoPublicationSymbol,
     proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
-    rpc_client_symbol::RpcClientSymbol, rpc_server_symbol::RpcServerSymbol,
-    subscriber_symbol::SubscriberSymbol, SymbolCommon,
+    rpc_channel_symbol::RpcChannelSymbol, rpc_client_symbol::RpcClientSymbol,
+    rpc_server_symbol::RpcServerSymbol, subscriber_symbol::SubscriberSymbol,
+    topic_symbol::TopicSymbol, SymbolCommon,
 };
 
 use super::{
@@ -52,6 +53,16 @@ pub enum SymbolTableState {
     Linked,
 }
 
+/// Represents the target API level for code generation.
+#[derive(Default, Clone, Eq, PartialEq, Hash, Debug)]
+pub enum TargetApi {
+    /// Target PDK29.
+    #[default]
+    Pdk29,
+    /// Target the latest API version.
+    Latest,
+}
+
 /// The fixed [ScopeId] for the global scope, which is the root of the scope hierarchy.
 pub(crate) const GLOBAL_SCOPE_ID: ScopeId = ScopeId(0);
 
@@ -81,6 +92,8 @@ pub struct SymbolTable {
     next_symbol_id: usize,
     /// The current construction state of the symbol table. See [SymbolTableState].
     state: SymbolTableState,
+    /// The target API level for code generation.
+    pub(crate) target_api: TargetApi,
 }
 
 /// Macro to generate a function that retrieves all symbols of a specific kind.
@@ -159,7 +172,7 @@ macro_rules! get_symbol {
 /// # Parameters
 ///
 /// * `$func_name`: The identifier for the generated function.
-/// * `$symbol_kind`: The [SymbolKind] channel to filter the resolved symbols by.
+/// * `$symbol_kind`: The [SymbolKind] to filter the resolved symbols by.
 /// * `$symbol_type`: The specific symbol struct type to return in the resulting vector.
 macro_rules! implement_fqn_resolver {
     ($func_name:ident, $symbol_kind:path, $symbol_type:ty) => {
@@ -213,6 +226,11 @@ impl SymbolTable {
         self.state.clone()
     }
 
+    /// Sets the target API level for code generation.
+    pub fn set_target_api(&mut self, target_api: TargetApi) {
+        self.target_api = target_api;
+    }
+
     /// Returns the symbols of the symbol table that still need to be linked.
     ///
     /// # Returns
@@ -234,6 +252,38 @@ impl SymbolTable {
         if self.state != SymbolTableState::Linked {
             panic!("Symbol table is used without being linked.");
         }
+    }
+
+    /// True if this symbol table was created from a catalog using PDK29 syntax
+    ///
+    /// PDK29 uses Protobuf annotations for creating channels.
+    /// Example:
+    /// ```protobuf
+    /// message TirePressure {
+    ///   option (.sdv.vsidl.v1.publication) = {
+    ///     instances_enum: "Location"
+    ///     message_count: 8
+    ///     model: SINGLE_PUB
+    ///   };
+    ///
+    ///   uint32 pressure = 1;
+    /// }
+    /// ```
+    ///
+    /// Releases after PDK29 define topics inline in publishers by setting metadata.
+    /// Example:
+    /// ```vsidl
+    /// service_bundle {
+    ///   name: "Monitor"
+    ///   publisher {
+    ///     message: "TirePressure"
+    ///     topic: "my-channel"
+    ///     capacity: 8
+    ///   }
+    /// }
+    /// ```
+    pub fn uses_pdk29(&self) -> bool {
+        self.target_api == TargetApi::Pdk29
     }
 
     /// Creates a new, empty scope with the given name and adds it to the table.
@@ -304,10 +354,12 @@ impl SymbolTable {
         // Clone the kind and embed the common symbol data into the specific symbol struct
         match &mut kind {
             SymbolKind::PlaceholderForTests(_) => kind = SymbolKind::PlaceholderForTests(symbol), // Special case for tests
+            SymbolKind::Topic(topic_symbol) => topic_symbol.symbol = symbol,
             SymbolKind::ServiceBundle(service_bundle_symbol) => {
                 service_bundle_symbol.symbol = symbol
             }
             SymbolKind::Publisher(publisher_symbol) => publisher_symbol.symbol = symbol,
+            SymbolKind::RpcChannel(rpc_channel_symbol) => rpc_channel_symbol.symbol = symbol,
             SymbolKind::Subscriber(subscriber_symbol) => subscriber_symbol.symbol = symbol,
             SymbolKind::RpcServer(rpc_server_symbol) => rpc_server_symbol.symbol = symbol,
             SymbolKind::RpcClient(rpc_client_symbol) => rpc_client_symbol.symbol = symbol,
@@ -616,6 +668,15 @@ impl SymbolTable {
     fn cleanup_references(&mut self, deleted_ids: &HashSet<SymbolId>) {
         for symbol in self.symbols.values_mut() {
             match symbol {
+                SymbolKind::Topic(s) => {
+                    if let Some(id) = &s.message {
+                        if deleted_ids.contains(id) {
+                            s.message = None;
+                        }
+                    }
+                    s.publishers.retain(|id| !deleted_ids.contains(id));
+                    s.subscribers.retain(|id| !deleted_ids.contains(id));
+                }
                 SymbolKind::ServiceBundle(s) => {
                     s.publishers.retain(|id| !deleted_ids.contains(id));
                     s.subscribers.retain(|id| !deleted_ids.contains(id));
@@ -633,6 +694,16 @@ impl SymbolTable {
                             s.publication = None;
                         }
                     }
+                    if let Some(id) = &s.message {
+                        if deleted_ids.contains(id) {
+                            s.message = None;
+                        }
+                    }
+                    s.topics.retain(|id| !deleted_ids.contains(id));
+                }
+                SymbolKind::RpcChannel(s) => {
+                    s.servers.retain(|id| !deleted_ids.contains(id));
+                    s.clients.retain(|id| !deleted_ids.contains(id));
                 }
                 SymbolKind::Subscriber(s) => {
                     if let Some(id) = &s.owning_service_bundle {
@@ -645,6 +716,12 @@ impl SymbolTable {
                             s.publication = None;
                         }
                     }
+                    if let Some(id) = &s.message {
+                        if deleted_ids.contains(id) {
+                            s.message = None;
+                        }
+                    }
+                    s.topics.retain(|id| !deleted_ids.contains(id));
                 }
                 SymbolKind::RpcServer(s) => {
                     if let Some(id) = &s.owning_service_bundle {
@@ -657,6 +734,11 @@ impl SymbolTable {
                             s.provided_service = None;
                         }
                     }
+                    if let Some(id) = &s.channel {
+                        if deleted_ids.contains(id) {
+                            s.channel = None;
+                        }
+                    }
                 }
                 SymbolKind::RpcClient(s) => {
                     if let Some(id) = &s.owning_service_bundle {
@@ -667,6 +749,11 @@ impl SymbolTable {
                     if let Some(id) = &s.requested_service {
                         if deleted_ids.contains(id) {
                             s.requested_service = None;
+                        }
+                    }
+                    if let Some(id) = &s.channel {
+                        if deleted_ids.contains(id) {
+                            s.channel = None;
                         }
                     }
                 }
@@ -689,12 +776,14 @@ impl SymbolTable {
     }
 
     // --- Functions generated by get_all_symbols! macro ---
+    get_all_symbols!(get_all_topic_symbols, SymbolKind::Topic, TopicSymbol);
     get_all_symbols!(
         get_all_service_bundle_symbols,
         SymbolKind::ServiceBundle,
         ServiceBundleSymbol
     );
     get_all_symbols!(get_all_publisher_symbols, SymbolKind::Publisher, PublisherSymbol);
+    get_all_symbols!(get_all_rpc_channel_symbols, SymbolKind::RpcChannel, RpcChannelSymbol);
     get_all_symbols!(get_all_subscriber_symbols, SymbolKind::Subscriber, SubscriberSymbol);
     get_all_symbols!(get_all_rpc_server_symbols, SymbolKind::RpcServer, RpcServerSymbol);
     get_all_symbols!(get_all_rpc_client_symbols, SymbolKind::RpcClient, RpcClientSymbol);
@@ -712,8 +801,10 @@ impl SymbolTable {
     );
 
     // --- Functions generated by get_symbol! macro ---
+    get_symbol!(get_topic_symbol, SymbolKind::Topic, TopicSymbol);
     get_symbol!(get_service_bundle_symbol, SymbolKind::ServiceBundle, ServiceBundleSymbol);
     get_symbol!(get_publisher_symbol, SymbolKind::Publisher, PublisherSymbol);
+    get_symbol!(get_rpc_channel_symbol, SymbolKind::RpcChannel, RpcChannelSymbol);
     get_symbol!(get_subscriber_symbol, SymbolKind::Subscriber, SubscriberSymbol);
     get_symbol!(get_rpc_server_symbol, SymbolKind::RpcServer, RpcServerSymbol);
     get_symbol!(get_rpc_client_symbol, SymbolKind::RpcClient, RpcClientSymbol);
@@ -721,6 +812,107 @@ impl SymbolTable {
     get_symbol!(get_proto_enum_symbol, SymbolKind::ProtoEnum, ProtoEnumSymbol);
     get_symbol!(get_proto_publication_symbol, SymbolKind::ProtoPublication, ProtoPublicationSymbol);
     get_symbol!(get_proto_rpc_service_symbol, SymbolKind::ProtoRpcService, ProtoRpcServiceSymbol);
+
+    /// Returns a mutable reference to the [TopicSymbol] with the given ID.
+    ///
+    /// Intended for internal use, primarily during symbol table construction and linking.
+    ///
+    /// # Parameters
+    ///
+    /// * `id`: The [SymbolId] of the channel symbol to retrieve.
+    ///
+    /// # Returns
+    ///
+    /// An `Option` containing a mutable reference to the [TopicSymbol] if found
+    /// and is of the correct type, otherwise `None`.
+    pub(super) fn get_topic_symbol_mut(&mut self, id: &SymbolId) -> Option<&mut TopicSymbol> {
+        if let Some(SymbolKind::Topic(topic_symbol)) = self.symbols.get_mut(id) {
+            return Some(topic_symbol);
+        }
+        None
+    }
+
+    /// Returns a mutable reference to the [RpcChannelSymbol] with the given ID.
+    ///
+    /// # Parameters
+    ///
+    /// * `id`: The [SymbolId] of the RPC channel symbol to retrieve.
+    ///
+    /// # Returns
+    ///
+    /// An `Option` containing a mutable reference to the [RpcChannelSymbol] if found
+    /// and is of the correct type, otherwise `None`.
+    pub(super) fn get_rpc_channel_symbol_mut(
+        &mut self,
+        id: &SymbolId,
+    ) -> Option<&mut RpcChannelSymbol> {
+        if let Some(SymbolKind::RpcChannel(rpc_channel_symbol)) = self.symbols.get_mut(id) {
+            return Some(rpc_channel_symbol);
+        }
+        None
+    }
+
+    /// Returns a mutable reference to the [SubscriberSymbol] with the given ID.
+    ///
+    /// # Parameters
+    ///
+    /// * `id`: The [SymbolId] of the subscriber symbol to retrieve.
+    ///
+    /// # Returns
+    ///
+    /// An `Option` containing a mutable reference to the [SubscriberSymbol] if found
+    /// and is of the correct type, otherwise `None`.
+    pub(super) fn get_subscriber_symbol_mut(
+        &mut self,
+        id: &SymbolId,
+    ) -> Option<&mut SubscriberSymbol> {
+        if let Some(SymbolKind::Subscriber(subscriber_symbol)) = self.symbols.get_mut(id) {
+            return Some(subscriber_symbol);
+        }
+        None
+    }
+
+    /// Returns a mutable reference to the [ProtoPublicationSymbol] with the given ID.
+    ///
+    /// # Parameters
+    ///
+    /// * `id`: The [SymbolId] of the proto publication symbol to retrieve.
+    ///
+    /// # Returns
+    ///
+    /// An `Option` containing a mutable reference to the [ProtoPublicationSymbol] if found
+    /// and is of the correct type, otherwise `None`.
+    pub(super) fn get_proto_publication_symbol_mut(
+        &mut self,
+        id: &SymbolId,
+    ) -> Option<&mut ProtoPublicationSymbol> {
+        if let Some(SymbolKind::ProtoPublication(proto_publication_symbol)) =
+            self.symbols.get_mut(id)
+        {
+            return Some(proto_publication_symbol);
+        }
+        None
+    }
+
+    /// Returns a mutable reference to the [ProtoMessageSymbol] with the given ID.
+    ///
+    /// # Parameters
+    ///
+    /// * `id`: The [SymbolId] of the proto publication symbol to retrieve.
+    ///
+    /// # Returns
+    ///
+    /// An `Option` containing a mutable reference to the [ProtoMessageSymbol] if found
+    /// and is of the correct type, otherwise `None`.
+    pub(super) fn get_proto_message_symbol_mut(
+        &mut self,
+        id: &SymbolId,
+    ) -> Option<&mut ProtoMessageSymbol> {
+        if let Some(SymbolKind::ProtoMessage(proto_message_symbol)) = self.symbols.get_mut(id) {
+            return Some(proto_message_symbol);
+        }
+        None
+    }
 
     /// Returns a mutable reference to the [ServiceBundleSymbol] with the given ID.
     ///
@@ -745,12 +937,14 @@ impl SymbolTable {
     }
 
     // --- Functions generated by implement_fqn_resolver! macro ---
+    implement_fqn_resolver!(resolve_topic_fqn, SymbolKind::Topic, TopicSymbol);
     implement_fqn_resolver!(
         resolve_service_bundle_fqn,
         SymbolKind::ServiceBundle,
         ServiceBundleSymbol
     );
     implement_fqn_resolver!(resolve_publisher_fqn, SymbolKind::Publisher, PublisherSymbol);
+    implement_fqn_resolver!(resolve_rpc_channel_fqn, SymbolKind::RpcChannel, RpcChannelSymbol);
     implement_fqn_resolver!(resolve_subscriber_fqn, SymbolKind::Subscriber, SubscriberSymbol);
     implement_fqn_resolver!(resolve_rpc_server_fqn, SymbolKind::RpcServer, RpcServerSymbol);
     implement_fqn_resolver!(resolve_rpc_client_fqn, SymbolKind::RpcClient, RpcClientSymbol);
@@ -988,10 +1182,12 @@ impl SymbolTable {
             match symbol {
                 SymbolKind::PlaceholderForTests(_) => { /* Intentionally skip checks for test placeholders */
                 }
+                SymbolKind::Topic(channel) => checker.check_channel(self, channel),
                 SymbolKind::ServiceBundle(service_bundle) => {
                     checker.check_service_bundle(self, service_bundle)
                 }
                 SymbolKind::Publisher(publisher) => checker.check_publisher(self, publisher),
+                SymbolKind::RpcChannel(rpc_channel) => checker.check_rpc_channel(self, rpc_channel),
                 SymbolKind::Subscriber(subscriber) => checker.check_subscriber(self, subscriber),
                 SymbolKind::RpcServer(rpc_server) => checker.check_rpc_server(self, rpc_server),
                 SymbolKind::RpcClient(rpc_client) => checker.check_rpc_client(self, rpc_client),

@@ -19,9 +19,8 @@ use crate::impl_context_condition_symtab;
 use heck::ToKebabCase;
 use std::collections::{HashMap, HashSet};
 use vsidl_v1::syntax::Span;
-use vsidl_v1_common::constants::UNIQUE_CHANNEL;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
-use vsidl_v1_symbols::specific_symbols::proto_publication_symbol::ProtoPublicationSymbol;
+use vsidl_v1_symbols::specific_symbols::proto_message_symbol::ProtoMessageSymbol;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
 
 const IS_PUBLISHER: bool = true;
@@ -83,7 +82,7 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
             let service_unit_name = if event.service_unit_name.is_empty() {
                 // Check generated name
                 format!(
-                    "com-sdv-google-diagnostics-event-event-{}",
+                    "com-android-sdv-diagnostics-event-event-{}",
                     event.id.replace('.', "-").to_kebab_case()
                 )
             } else {
@@ -108,10 +107,10 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
         let service_bundle_name =
             publisher.owning_service_bundle(symbol_table).full_name(symbol_table);
 
-        // Get publication symbol
+        // Get message symbol
         // The context condition is only executed if the symbol table was successfully linked,
         // so the symbol can be looked up directly, instead of resolving the name.
-        let proto_publication_symbol: &ProtoPublicationSymbol = publisher.publication(symbol_table);
+        let proto_message_symbol: &ProtoMessageSymbol = publisher.message(symbol_table);
 
         // User-defined service unit name
         if !publisher.service_unit_name.is_empty() {
@@ -122,26 +121,13 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
                 publisher.span.clone().into_option(),
             );
             return;
-        } else if publisher.is_multi_pub(symbol_table) {
-            // for multi pub, we only evaluate user-defined service unit names
-            return;
         }
 
         // Generated service unit names
-
-        // Case 1: Publisher defines explicit channels
-        let mut channels = publisher.channel.clone();
-        // Case 2: Publisher defines no channels, but publication has channels => use all
-        if channels.is_empty() {
-            channels = proto_publication_symbol.channels(symbol_table).clone();
-        }
-        // Case 3: Publisher defines no channels and publication has no channels => use UNIQUE
-        if channels.is_empty() {
-            channels.push(UNIQUE_CHANNEL.to_string());
-        }
+        let channels = publisher.channel.clone();
 
         // Validate generated name
-        let fqn = proto_publication_symbol.full_name(symbol_table);
+        let fqn = proto_message_symbol.full_name(symbol_table);
         for channel in channels {
             let service_unit_name =
                 format!("{}-{}", fqn.replace('.', "-"), channel).to_kebab_case();
@@ -163,6 +149,7 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
         let service_bundle_name =
             rpc_server.owning_service_bundle(symbol_table).full_name(symbol_table);
 
+        // 1. Check service unit name
         let service_unit_name = if rpc_server.service_unit_name.is_empty() {
             // Validate generated name
             format!("{}.{}", rpc_server.package(symbol_table), rpc_server.service)
@@ -174,10 +161,20 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
         };
         self.check(
             service_unit_name,
-            service_bundle_name,
+            service_bundle_name.clone(),
             !IS_PUBLISHER,
             rpc_server.span.clone().into_option(),
         );
+
+        // 2. Check channel name (it's also stored as service_unit_name in SD)
+        if !rpc_server.channel.is_empty() {
+            self.check(
+                rpc_server.channel.clone(),
+                service_bundle_name,
+                !IS_PUBLISHER,
+                rpc_server.span.clone().into_option(),
+            );
+        }
     }
 }
 
@@ -190,6 +187,7 @@ mod tests {
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
     use vsidl_v1_symbols::symbol_table_linker::SymbolTableLinker;
+    use vsidl_v1_symbols::TargetApi;
 
     #[test]
     fn test_service_unit_name_conflict_pubsub_within_service_bundle() {
@@ -210,7 +208,7 @@ mod tests {
         let mut check = ServiceUnitNameDuplicate::default();
         check.check_linked_symbol_table(linker.symbol_table());
 
-        // THEN Should not have found any errors
+        // THEN Should have found any errors
         assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
@@ -239,7 +237,7 @@ mod tests {
         let mut check = ServiceUnitNameDuplicate::default();
         check.check_linked_symbol_table(linker.symbol_table());
 
-        // THEN Should not have found any errors
+        // THEN Should have found any errors
         assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
@@ -272,7 +270,7 @@ mod tests {
         assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
-            "com-sdv-google-diagnostics-event-event-name"
+            "com-android-sdv-diagnostics-event-event-name"
         ));
     }
 
@@ -364,13 +362,25 @@ mod tests {
         // GIVEN A valid catalog
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
-            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO_NO_ANNOTATIONS.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO_NO_ANNOTATIONS.clone(),
             vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
-        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.1.clone();
+        // Set mandatory channels
+        vsidl_entry.service_bundle[0].client[0].channel = "client-chan-1".to_string();
+        vsidl_entry.service_bundle[0].client[1].channel = "client-chan-2".to_string();
+        vsidl_entry.service_bundle[1].server[0].channel = "server-chan-1".to_string();
+        vsidl_entry.service_bundle[1].server[1].channel = "server-chan-2".to_string();
+
+        catalog
+            .catalog_vsidl_files
+            .push((vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.0.clone(), vsidl_entry));
+
         let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(TargetApi::Latest);
         catalog.accept(&mut creator);
         let mut linker = SymbolTableLinker::from(creator);
         linker.execute();
@@ -381,6 +391,98 @@ mod tests {
 
         // THEN Should not have found any errors
         assert!(check.is_ok());
+    }
+
+    #[test]
+    fn test_should_reject_conflicting_channel_names() {
+        // GIVEN a catalog where two servers share the same channel name
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO_NO_ANNOTATIONS.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO_NO_ANNOTATIONS.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
+        ]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.1.clone();
+        // Set mandatory channels for clients
+        vsidl_entry.service_bundle[0].client[0].channel = "client-chan-1".to_string();
+        vsidl_entry.service_bundle[0].client[1].channel = "client-chan-2".to_string();
+
+        // Server 1 uses channel "main"
+        vsidl_entry.service_bundle[1].server[0].channel = "main".to_string();
+        // Server 2 also uses channel "main" -> conflict
+        vsidl_entry.service_bundle[1].server[1].channel = "main".to_string();
+
+        catalog
+            .catalog_vsidl_files
+            .push((vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.0.clone(), vsidl_entry));
+
+        let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(TargetApi::Latest);
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        // WHEN Executing context condition
+        let mut check = ServiceUnitNameDuplicate::default();
+        check.check_linked_symbol_table(linker.symbol_table());
+
+        // THEN Should have found errors
+        assert!(check.is_err());
+        assert!(check.any_finding_contains(
+            FindingSeverity::Error,
+            "Service unit name 'main' is used multiple times in service bundle 'sdv.test.ServiceBundleTwo'"
+        ));
+    }
+
+    #[test]
+    fn test_should_reject_conflicting_channel_and_service_unit_name() {
+        // GIVEN a catalog where a channel name conflicts with a publisher's service_unit_name
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO_NO_ANNOTATIONS.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO_NO_ANNOTATIONS.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
+        ]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.1.clone();
+
+        // Bundle 1: Publisher has service_unit_name "shared-name"
+        vsidl_entry.service_bundle[0].publisher[0].service_unit_name = "shared-name".to_string();
+        // Bundle 1: Client needs a channel
+        vsidl_entry.service_bundle[0].client[0].channel = "client-chan".to_string();
+
+        // Bundle 2: Server has channel "shared-name"
+        vsidl_entry.service_bundle[1].server[0].channel = "shared-name".to_string();
+        // Conflict if they were in the same bundle, but here they are in different bundles, which is OK.
+        // Let's move them to the same bundle for the test.
+        let mut bundle = vsidl_entry.service_bundle[0].clone();
+        bundle.server.push(vsidl_entry.service_bundle[1].server[0].clone());
+        // Now bundle 0 has both.
+        vsidl_entry.service_bundle[0] = bundle;
+
+        catalog
+            .catalog_vsidl_files
+            .push((vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.0.clone(), vsidl_entry));
+
+        let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(TargetApi::Latest);
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        // WHEN Executing context condition
+        let mut check = ServiceUnitNameDuplicate::default();
+        check.check_linked_symbol_table(linker.symbol_table());
+
+        // THEN Should have found errors
+        assert!(check.is_err());
+        assert!(check.any_finding_contains(
+            FindingSeverity::Error,
+            "Service unit name 'shared-name' is used multiple times in service bundle 'sdv.test.ServiceBundleOne'"
+        ));
     }
 
     #[test]

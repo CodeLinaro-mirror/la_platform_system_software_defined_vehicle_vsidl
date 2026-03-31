@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-use super::{FindingCollector, FindingId};
 use crate::impl_context_condition_symtab;
+use crate::{FindingCollector, FindingId};
 use std::collections::{HashMap, HashSet};
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
@@ -145,7 +145,7 @@ impl SymbolTableChecker for VsidlRedundantExplicitChannelListing {
 #[cfg(test)]
 mod test {
     use crate::context_condition::ContextCondition;
-    use crate::vsidl_redundant_explicit_channel_listing::VsidlRedundantExplicitChannelListing;
+    use crate::pdk29::VsidlRedundantExplicitChannelListing;
     use crate::FindingSeverity;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;

@@ -165,10 +165,20 @@ pub fn convert_to_publisher(pair: Pair<Rule>, file_path: &str) -> Publisher {
                 publisher.message = unquote(inner.as_str());
                 publisher.message_span = proto_span(inner, file_path);
             }
+            Rule::publisher_topic => {
+                let inner = get_inner_pair(item);
+                publisher.topic.push(unquote(inner.as_str()));
+                publisher.topic_span.push(proto_span(inner, file_path).unwrap());
+            }
             Rule::publisher_channel => {
                 let inner = get_inner_pair(item);
                 publisher.channel.push(unquote(inner.as_str()));
                 publisher.channel_span.push(proto_span(inner, file_path).unwrap());
+            }
+            Rule::publisher_capacity => {
+                let inner = get_inner_pair(item.clone());
+                publisher.capacity = parse_string::<i64>(get_inner_str(item)).unwrap();
+                publisher.capacity_span = proto_span(inner, file_path);
             }
             Rule::publisher_service_unit_name => {
                 let inner = get_inner_pair(item);
@@ -195,6 +205,11 @@ pub fn convert_to_subscriber(pair: Pair<Rule>, file_path: &str) -> Subscriber {
                 let inner = get_inner_pair(item);
                 subscriber.message = unquote(inner.as_str());
                 subscriber.message_span = proto_span(inner, file_path);
+            }
+            Rule::subscriber_topic => {
+                let inner = get_inner_pair(item);
+                subscriber.topic.push(unquote(inner.as_str()));
+                subscriber.topic_span.push(proto_span(inner, file_path).unwrap());
             }
             Rule::subscriber_channel => {
                 let inner = get_inner_pair(item);
@@ -227,6 +242,11 @@ pub fn convert_to_server(pair: Pair<Rule>, file_path: &str) -> Server {
                 server.service_unit_name = unquote(inner.as_str());
                 server.service_unit_name_span = proto_span(inner, file_path);
             }
+            Rule::server_channel => {
+                let inner = get_inner_pair(item);
+                server.channel = unquote(inner.as_str());
+                server.channel_span = proto_span(inner, file_path);
+            }
             _ => (),
         }
     }
@@ -247,6 +267,11 @@ pub fn convert_to_client(pair: Pair<Rule>, file_path: &str) -> Client {
                 let inner = get_inner_pair(item);
                 client.service = unquote(inner.as_str());
                 client.service_span = proto_span(inner, file_path);
+            }
+            Rule::client_channel => {
+                let inner = get_inner_pair(item);
+                client.channel = unquote(inner.as_str());
+                client.channel_span = proto_span(inner, file_path);
             }
             _ => (),
         }
@@ -1371,13 +1396,16 @@ mod test {
         // THEN the publishers are correct
         assert_eq!(service_bundle.publisher.len(), 2);
         assert_eq!(service_bundle.publisher[0].message, "Pressure");
+        assert_eq!(service_bundle.publisher[0].topic, vec!["one"]);
         assert_eq!(service_bundle.publisher[0].channel, vec!["ONE"]);
         assert_eq!(service_bundle.publisher[1].message, "Pressure");
+        assert_eq!(service_bundle.publisher[1].topic, vec!["two"]);
         assert_eq!(service_bundle.publisher[1].channel, vec!["TWO"]);
 
         // THEN the subscribers are correct
         assert_eq!(service_bundle.subscriber.len(), 1);
         assert_eq!(service_bundle.subscriber[0].message, "Pressure");
+        assert_eq!(service_bundle.subscriber[0].topic, vec!["two"]);
         assert_eq!(service_bundle.subscriber[0].channel, vec!["TWO"]);
 
         // THEN the servers are correct

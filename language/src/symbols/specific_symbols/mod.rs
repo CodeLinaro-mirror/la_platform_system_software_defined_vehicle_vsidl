@@ -17,6 +17,8 @@
 // VSIDL
 /// Module containing the [PublisherSymbol].
 pub mod publisher_symbol;
+/// Module containing the [RpcChannelSymbol].
+pub mod rpc_channel_symbol;
 /// Module containing the [RpcClientSymbol].
 pub mod rpc_client_symbol;
 /// Module containing the [RpcServerSymbol].
@@ -25,6 +27,8 @@ pub mod rpc_server_symbol;
 pub mod service_bundle_symbol;
 /// Module containing the [SubscriberSymbol].
 pub mod subscriber_symbol;
+/// Module containing the [TopicSymbol].
+pub mod topic_symbol;
 
 // PROTO
 /// Module containing the [ProtoEnumSymbol].

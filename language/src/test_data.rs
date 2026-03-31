@@ -205,6 +205,11 @@ vsidl_file!(
 );
 vsidl_file!(VSIDL_GENERATED_NAME_TOO_LONG, "tests_vsidl_v1/vsidl", "generated_name_too_long.vsidl");
 vsidl_file!(
+    VSIDL_GENERATED_NAME_TOO_LONG_PDK29,
+    "tests_vsidl_v1/vsidl",
+    "generated_name_too_long_pdk29.vsidl"
+);
+vsidl_file!(
     VSIDL_GENERATED_NAME_TOO_LONG_WITH_SHORT_USER_DEFINED_NAME,
     "tests_vsidl_v1/vsidl",
     "generated_name_too_long_with_short_user_defined_name.vsidl"
@@ -305,6 +310,11 @@ vsidl_file!(
     "publisher_without_channel.vsidl"
 );
 vsidl_file!(
+    VSIDL_PUBLISHER_WITHOUT_CHANNEL_PDK29,
+    "tests_vsidl_v1/vsidl",
+    "publisher_without_channel_pdk29.vsidl"
+);
+vsidl_file!(
     VSIDL_SUBSCRIBER_WITHOUT_CHANNEL,
     "tests_vsidl_v1/vsidl",
     "subscriber_without_channel.vsidl"
@@ -350,6 +360,11 @@ vsidl_file!(
     "nonexisting_subscriber_channel.vsidl"
 );
 vsidl_file!(
+    VSIDL_NON_EXISTING_SUBSCRIBER_TOPIC,
+    "tests_vsidl_v1/vsidl",
+    "nonexisting_subscriber_topic.vsidl"
+);
+vsidl_file!(
     VSIDL_PUBLICATION_AS_RPC_SERVER_SERVICE,
     "tests_vsidl_v1/vsidl",
     "publication_as_rpc_server_service.vsidl"
@@ -368,6 +383,11 @@ vsidl_file!(
     VSIDL_SUBSCRIBER_WITHOUT_PUBLISHER,
     "tests_vsidl_v1/vsidl",
     "subscriber_without_publisher.vsidl"
+);
+vsidl_file!(
+    VSIDL_SUBSCRIBER_WITHOUT_PUBLISHER_FOR_TOPIC_ONE,
+    "tests_vsidl_v1/vsidl",
+    "subscriber_without_publisher_for_topic_one.vsidl"
 );
 vsidl_file!(
     VSIDL_SUBSCRIBER_WITHOUT_PUBLISHER_FOR_ONE_CHANNEL,
@@ -420,14 +440,34 @@ vsidl_file!(
     "pubsub_explicit_channel_listing_separate.vsidl"
 );
 vsidl_file!(
+    VSIDL_EXPLICIT_TOPIC_LISTING,
+    "tests_vsidl_v1/vsidl",
+    "pubsub_explicit_topic_listing.vsidl"
+);
+vsidl_file!(
+    VSIDL_EXPLICIT_TOPIC_LISTING_SEPARATE,
+    "tests_vsidl_v1/vsidl",
+    "pubsub_explicit_topic_listing_separate.vsidl"
+);
+vsidl_file!(
     VSIDL_IMPLICIT_CHANNEL_LISTING,
     "tests_vsidl_v1/vsidl",
     "pubsub_implicit_channel_listing.vsidl"
 );
 vsidl_file!(
+    VSIDL_IMPLICIT_TOPIC_LISTING,
+    "tests_vsidl_v1/vsidl",
+    "pubsub_implicit_topic_listing.vsidl"
+);
+vsidl_file!(
     VSIDL_EXPLICIT_CHANNEL_LISTING_OK,
     "tests_vsidl_v1/vsidl",
     "pubsub_explicit_channel_listing_ok.vsidl"
+);
+vsidl_file!(
+    VSIDL_EXPLICIT_TOPIC_LISTING_OK,
+    "tests_vsidl_v1/vsidl",
+    "pubsub_explicit_topic_listing_ok.vsidl"
 );
 vsidl_file!(
     VSIDL_SUBSCRIBER_CHANNELS_REDECLARATION,
@@ -440,12 +480,36 @@ vsidl_file!(
     "subscriber_channels_redeclaration_separate.vsidl"
 );
 vsidl_file!(
+    VSIDL_SUBSCRIBER_TOPICS_REDECLARATION,
+    "tests_vsidl_v1/vsidl",
+    "subscriber_topics_redeclaration.vsidl"
+);
+vsidl_file!(
+    VSIDL_SUBSCRIBER_TOPICS_REDECLARATION_SEPARATE,
+    "tests_vsidl_v1/vsidl",
+    "subscriber_topics_redeclaration_separate.vsidl"
+);
+vsidl_file!(
     VSIDL_PUBLICATION_MULTIPUB_MISUSE,
     "tests_vsidl_v1/vsidl",
     "publication_multipub_misuse.vsidl"
 );
 vsidl_file!(VSIDL_PUBLICATION_MULTIPUB, "tests_vsidl_v1/vsidl", "publication_multipub.vsidl");
 vsidl_file!(VSIDL_DEPRECATED_KEYWORDS, "tests_vsidl_v1/vsidl", "deprecated_keywords.vsidl");
+vsidl_file!(VSIDL_TIRE_PRESSURE_PUBLISHER, "tests_vsidl_v1/vsidl", "tire_pressure_topic.vsidl");
+vsidl_file!(VSIDL_TOPIC_NAME_CONFLICT, "tests_vsidl_v1/vsidl", "topic_name_conflict.vsidl");
+vsidl_file!(VSIDL_CHANNEL_NAME_CONFLICT, "tests_vsidl_v1/vsidl", "channel_name_conflict.vsidl");
+vsidl_file!(VSIDL_DESCRIPTOR_MESSAGE_LOOP, "tests_vsidl_v1/vsidl", "proto_message_loop.vsidl");
+vsidl_file!(
+    VSIDL_DESCRIPTOR_MESSAGE_WITH_ANNOTATION,
+    "tests_vsidl_v1/vsidl",
+    "proto_message_with_annotation.vsidl"
+);
+vsidl_file!(
+    VSIDL_DESCRIPTOR_MESSAGE_WITHOUT_ANNOTATION,
+    "tests_vsidl_v1/vsidl",
+    "proto_message_without_annotation.vsidl"
+);
 
 /*
     PROTOBUF FILE DESCRIPTORS
@@ -455,10 +519,20 @@ vsidl_file!(VSIDL_DEPRECATED_KEYWORDS, "tests_vsidl_v1/vsidl", "deprecated_keywo
 
 proto_file!(ALL_AST_NODE_TYPES_PROTO, sdv_vsidl_v1_test_protos_rs, all_ast_node_types);
 proto_file!(DESCRIPTOR_MESSAGE_PROTO, sdv_vsidl_v1_test_protos_rs, messages);
+proto_file!(
+    DESCRIPTOR_MESSAGE_PROTO_NO_ANNOTATIONS,
+    sdv_vsidl_v1_test_protos_rs,
+    messages_no_annotations
+);
 proto_file!(DESCRIPTOR_UNKNOWN_OPTIONS, sdv_vsidl_v1_test_protos_rs, unknown_options);
 proto_file!(DESCRIPTOR_NAME_TOO_LONG_PROTO, sdv_vsidl_v1_test_protos_rs, name_too_long);
 proto_file!(DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO, sdv_vsidl_v1_test_protos_rs, another_dummy_rpc);
 proto_file!(DESCRIPTOR_DUMMY_RPC_PROTO, sdv_vsidl_v1_test_protos_rs, dummy_rpc);
+proto_file!(
+    DESCRIPTOR_DUMMY_RPC_PROTO_NO_ANNOTATIONS,
+    sdv_vsidl_v1_test_protos_rs,
+    dummy_rpc_no_annotations
+);
 proto_file!(
     DESCRIPTOR_DUMMY_RPC_WITH_DEPENDENCY_PROTO,
     sdv_vsidl_v1_test_protos_rs,

@@ -13,6 +13,6 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 --}}
-impl sdv::mw::clientlib::channel::subscriber::Metadata for Channel<{{this.0.unit_type.crate_name}}::{{this.0.unit_type.proto_filename}}::{{this.0.unit_type.proto_type_name}}> {
-    const IS_MULTIPUB: bool = {{this.0.is_multipub}};
+fn get_name(&self) -> &str {
+    self.name
 }

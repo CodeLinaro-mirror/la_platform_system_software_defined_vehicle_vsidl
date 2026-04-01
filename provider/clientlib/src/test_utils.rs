@@ -171,19 +171,19 @@ pub async fn test_fixture_vsidl_provider_diagnostics_api_succeeds<
             eq(&DiagnosticsDeclaration {
                 data_item: vec![DataItem {
                     id: "data_item".to_string(),
-                    message_name: "com.sdv.google.sample.vsidl_provider.DataItem".to_string(),
+                    message_name: "com.android.sdv.sample.vsidl_provider.DataItem".to_string(),
                     ..Default::default()
                 }],
                 routine: vec![Routine {
                     id: "routine".to_string(),
                     start: MessageField::some(Method {
-                        request: "com.sdv.google.sample.vsidl_provider.DataItem".to_string(),
+                        request: "com.android.sdv.sample.vsidl_provider.DataItem".to_string(),
                         response: "google.protobuf.Timestamp".to_string(),
                         ..Default::default()
                     }),
                     stop: MessageField::some(Method {
                         request: "google.protobuf.Empty".to_string(),
-                        response: "com.sdv.google.sample.vsidl_provider.TirePressure".to_string(),
+                        response: "com.android.sdv.sample.vsidl_provider.TirePressure".to_string(),
                         ..Default::default()
                     }),
                     result: MessageField::some(Method {
@@ -209,7 +209,7 @@ pub async fn test_fixture_vsidl_provider_pubsub_metadata_api_succeeds<
     let topic_metadata = provider
         .get_publication_descriptor(
             &source_fqin_monitor_service(ctx),
-            &UnitType::from_str("com.sdv.google.sample.vsidl_provider.Monitor#TirePressureRange")
+            &UnitType::from_str("com.android.sdv.sample.vsidl_provider.Monitor#TirePressureRange")
                 .unwrap(),
         )
         .await;
@@ -218,7 +218,7 @@ pub async fn test_fixture_vsidl_provider_pubsub_metadata_api_succeeds<
         assert!(topic_metadata.is_ok());
         assert_eq!(
             topic_metadata.unwrap().message_descriptor.full_name(),
-            "com.sdv.google.sample.vsidl_provider.TirePressureRange"
+            "com.android.sdv.sample.vsidl_provider.TirePressureRange"
         );
     } else {
         assert_status_one_of(
@@ -238,8 +238,10 @@ pub async fn test_fixture_vsidl_provider_rpc_descriptor_api_succeeds<
     let rpc_data_result = provider
         .get_rpc_method_descriptor(
             &source_fqin_hello_service(ctx),
-            &UnitType::from_str("com.sdv.google.sample.vsidl_provider.HelloService#HelloInterface")
-                .unwrap(),
+            &UnitType::from_str(
+                "com.android.sdv.sample.vsidl_provider.HelloService#HelloInterface",
+            )
+            .unwrap(),
             "SayHello",
         )
         .await;
@@ -250,11 +252,11 @@ pub async fn test_fixture_vsidl_provider_rpc_descriptor_api_succeeds<
         let rpc_data = rpc_data_result.unwrap();
         assert_eq!(
             rpc_data.request_message.unwrap().full_name(),
-            "com.sdv.google.sample.vsidl_provider.HelloMessageRequest"
+            "com.android.sdv.sample.vsidl_provider.HelloMessageRequest"
         );
         assert_eq!(
             rpc_data.response_message.unwrap().full_name(),
-            "com.sdv.google.sample.vsidl_provider.HelloMessageResponse"
+            "com.android.sdv.sample.vsidl_provider.HelloMessageResponse"
         );
     } else {
         assert_status_one_of(
@@ -292,7 +294,7 @@ pub async fn test_fixture_vsidl_provider_with_import_catalog_dependencies_succee
     let topic_metadata = provider
         .get_publication_descriptor(
             &source_fqin_manager_service(ctx),
-            &UnitType::from_str("com.sdv.google.sample.vsidl_provider.Manager#TirePressure")
+            &UnitType::from_str("com.android.sdv.sample.vsidl_provider.Manager#TirePressure")
                 .unwrap(),
         )
         .await;
@@ -301,7 +303,7 @@ pub async fn test_fixture_vsidl_provider_with_import_catalog_dependencies_succee
         assert!(topic_metadata.is_ok());
         assert_eq!(
             topic_metadata.unwrap().message_descriptor.full_name(),
-            "com.sdv.google.sample.vsidl_provider.TirePressure"
+            "com.android.sdv.sample.vsidl_provider.TirePressure"
         );
     } else {
         assert_status_one_of(
@@ -321,8 +323,10 @@ pub async fn test_fixture_vsidl_provider_with_import_well_known_dependencies_suc
     let rpc_data_result = provider
         .get_rpc_method_descriptor(
             &source_fqin_hello_service(ctx),
-            &UnitType::from_str("com.sdv.google.sample.vsidl_provider.HelloService#HelloInterface")
-                .unwrap(),
+            &UnitType::from_str(
+                "com.android.sdv.sample.vsidl_provider.HelloService#HelloInterface",
+            )
+            .unwrap(),
             "Foo",
         )
         .await;
@@ -351,7 +355,7 @@ pub async fn test_fixture_vsidl_provider_message_descriptor_api_succeeds<
     let message_descriptor = provider
         .get_message_descriptor(
             &source_fqin_manager_service(ctx),
-            "com.sdv.google.sample.vsidl_provider.TirePressure",
+            "com.android.sdv.sample.vsidl_provider.TirePressure",
         )
         .await;
 
@@ -359,7 +363,7 @@ pub async fn test_fixture_vsidl_provider_message_descriptor_api_succeeds<
         assert!(message_descriptor.is_ok());
         assert_eq!(
             message_descriptor.unwrap().full_name(),
-            "com.sdv.google.sample.vsidl_provider.TirePressure"
+            "com.android.sdv.sample.vsidl_provider.TirePressure"
         );
     } else {
         assert_status_one_of(
@@ -379,7 +383,7 @@ pub async fn test_fixture_vsidl_provider_message_descriptor_api_fails<
     let message_descriptor = provider
         .get_message_descriptor(
             &source_fqin_manager_service(ctx),
-            "com.sdv.google.sample.vsidl_provider.NonExistent",
+            "com.android.sdv.sample.vsidl_provider.NonExistent",
         )
         .await;
     assert_status_one_of(

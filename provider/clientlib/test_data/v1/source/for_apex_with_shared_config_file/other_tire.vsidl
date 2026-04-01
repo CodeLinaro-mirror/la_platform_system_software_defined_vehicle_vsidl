@@ -20,7 +20,7 @@ service_bundle {
     name: "OtherManager"
 
     publisher {
-        message: "com.sdv.google.sample.vsidl_provider.OtherTirePressure"
+        message: "com.android.sdv.sample.vsidl_provider.OtherTirePressure"
         channel: "FRONT_LEFT_SHARED"
         channel: "FRONT_RIGHT_SHARED"
     }
@@ -30,13 +30,13 @@ service_bundle {
     name: "OtherMonitor"
 
     subscriber {
-        message: "com.sdv.google.sample.vsidl_provider.OtherTirePressure"
+        message: "com.android.sdv.sample.vsidl_provider.OtherTirePressure"
         channel: "FRONT_LEFT_SHARED"
         channel: "FRONT_RIGHT_SHARED"
     }
 
     publisher {
-        message: "com.sdv.google.sample.vsidl_provider.OtherTirePressureRange"
+        message: "com.android.sdv.sample.vsidl_provider.OtherTirePressureRange"
         channel: "SHARED"
     }
 }

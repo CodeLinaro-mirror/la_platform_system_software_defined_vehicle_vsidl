@@ -61,6 +61,9 @@ def list_files_in(directory):
 def rename_files(directory):
     """Renames files in a directory (and subdirectories), changing the extension."""
     for file in list_files_in(directory):
+        if file.suffix in [".avbpubkey", ".pem"]:
+            file.unlink()
+            continue
         if file.suffix == ".bp":
             file.rename(file.with_suffix("._bp"))
         if file.suffix == ".rs":
@@ -81,7 +84,7 @@ def process_directory(catalog_path, dependencies=None, output_dir=VSIDLC_OUTPUT_
     cmd = [
         "vsidlc", "--catalog-path", catalog_path, "--output-path", output_dir,
         "--rust-formatter", "pretty-please", "--android-bp-formatter", "none",
-        "--textproto-formatter", "none", "--purge", "--target-api", "latest"
+        "--textproto-formatter", "none", "--purge", "--no-warn", "--target-api", "latest"
     ]
 
     if dependencies:
@@ -91,46 +94,69 @@ def process_directory(catalog_path, dependencies=None, output_dir=VSIDLC_OUTPUT_
     if not genrule:
         cmd.append("--no-genrule")
 
+    if "--apex" in cmd:
+        pass # already added if we call with extra args, but this script doesn't take them easily
+
+    # Let's adjust cmd to allow extra args
+    return cmd
+
+def run_vsidlc(cmd):
     try:
         subprocess.run(cmd, check=True, capture_output=True, text=True)
     except subprocess.CalledProcessError as e:
-        print(f"Error: vsidlc command failed for catalog '{catalog_path}'. Check paths and dependencies.")
+        print(f"Error: vsidlc command failed. Check paths and dependencies.")
         print(f"vsidlc stdout:\n{e.stdout}")
         print(f"vsidlc stderr:\n{e.stderr}")
         return 1
-
-    rename_files(output_dir)
     return 0
 
 if __name__ == "__main__":
     for item in os.listdir(VSIDLC_CATALOGS_DIR):
         path = os.path.join(VSIDLC_CATALOGS_DIR, item)
-        if os.path.isdir(path) and item.startswith("catalog"):
+        if not os.path.isdir(path):
+            continue
+
+        if item.startswith("catalog"):
             dependencies = None
             if item == "catalog_without_androidbp":
                 # this catalog is different because is not self-contained and does not have Android.bp
                 # catalog_without_androidbp relies on messages defined in the ./catalog folder
                 # therefore we need to add ./catalog as dependency for this catalog to properly build.
                 dependencies = [os.path.join(VSIDLC_CATALOGS_DIR, 'catalog')]
-            if process_directory(path, dependencies=dependencies) != 0:
+
+            cmd = process_directory(path, dependencies=dependencies)
+            if run_vsidlc(cmd) != 0:
                 exit(1)
 
+            rename_files(VSIDLC_OUTPUT_DIR)
             output_rs_dir = os.path.join(VSIDLC_GOLDEN_DIR, f"golden_{item}_rs")
             if os.path.exists(output_rs_dir):
                 shutil.rmtree(output_rs_dir)
             shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated_rs"), output_rs_dir)
             shutil.rmtree(VSIDLC_OUTPUT_DIR)
 
-            # execute vsidlc with --android-bp flag only for catalog
-            if item != "catalog":
-                continue
-            if process_directory(path, dependencies=dependencies, genrule=True) != 0:
-                exit(1)
-            output_rs_dir = os.path.join(VSIDLC_GOLDEN_DIR, f"genrule_golden/{item}")
-            if os.path.exists(output_rs_dir):
-                shutil.rmtree(output_rs_dir)
-            shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated_rs"), output_rs_dir)
-            shutil.rmtree(VSIDLC_OUTPUT_DIR)
+            if item == "catalog":
+                cmd = process_directory(path, dependencies=dependencies, genrule=True)
+                if run_vsidlc(cmd) != 0:
+                    exit(1)
+                rename_files(VSIDLC_OUTPUT_DIR)
+                output_rs_dir = os.path.join(VSIDLC_GOLDEN_DIR, f"genrule_golden/{item}")
+                if os.path.exists(output_rs_dir):
+                    shutil.rmtree(output_rs_dir)
+                shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated_rs"), output_rs_dir)
+                shutil.rmtree(VSIDLC_OUTPUT_DIR)
 
+        elif item == "system_graph":
+            cmd = process_directory(path)
+            cmd.append("--apex")
+            if run_vsidlc(cmd) != 0:
+                exit(1)
+
+            rename_files(VSIDLC_OUTPUT_DIR)
+            output_dir = os.path.join(VSIDLC_GOLDEN_DIR, "golden_system_graph")
+            if os.path.exists(output_dir):
+                shutil.rmtree(output_dir)
+            os.makedirs(os.path.dirname(output_dir), exist_ok=True)
+            shutil.move(VSIDLC_OUTPUT_DIR, output_dir)
 
     print("All catalogs updated")

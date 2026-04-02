@@ -48,6 +48,7 @@ rust_defaults {
         "libwalkdir",
     ],
     proc_macros: ["libserde_derive"],
+    data: [":avbtool"],
     compile_multilib: "first",
 }
 
@@ -130,6 +131,7 @@ rust_test_host {
         "libvsidlc_mod",
         "libwalkdir",
         "libprettyplease",
+        "libtempfile",
     ],
     test_options: {
         unit_test: true,
@@ -162,6 +164,7 @@ rust_test_host {
         "libvsidlc_mod",
         "libwalkdir",
         "libprettyplease",
+        "libtempfile",
     ],
     test_options: {
         unit_test: true,

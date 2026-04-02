@@ -26,6 +26,7 @@ use vsidlc_mod::{execute, Cli};
 
 const GOLDEN_TEST_RUST_OUTPUT_DIR: &str = "golden_test_rust_output";
 const GOLDEN_TEST_GENRULE_OUTPUT_DIR: &str = "golden_test_genrule_output";
+const GOLDEN_TEST_SYSTEM_GRAPH_OUTPUT_DIR: &str = "golden_test_system_graph_output";
 const GOLDEN_TEST_UPDATE_MESSAGE: &str = r#"
     [ACTION REQUIRED]
     To accept these changes, please run:
@@ -63,6 +64,7 @@ fn run_golden_test(
     dependency_catalog: &str,
     golden_dir: &str,
     output_dir: &str,
+    compare_sub_dir: Option<&str>,
     extra_args: &[&str],
 ) -> Result<()> {
     let catalog_path = Path::new(".").join(catalog);
@@ -77,6 +79,7 @@ fn run_golden_test(
         "--output-path",
         output_dir.to_str().unwrap(),
         "--purge",
+        "--no-warn",
         "--rust-formatter",
         "pretty-please",
         "--android-bp-formatter",
@@ -102,7 +105,9 @@ fn run_golden_test(
     rename_generated_files(&output_dir.to_path_buf())?;
 
     // Compare generated files with golden files
-    compare_directories(&golden_dir, &output_dir.join("generated_rs"))?;
+    let actual_output_dir =
+        if let Some(sub_dir) = compare_sub_dir { output_dir.join(sub_dir) } else { output_dir };
+    compare_directories(&golden_dir, &actual_output_dir)?;
 
     Ok(())
 }
@@ -195,8 +200,12 @@ fn compare_files(golden_path: &Path, generated_path: &Path) -> Result<()> {
 
     // Since we ignore copyright header in the diff command, this is required
     // to make sure generated files contains the correct header only once.
-    starts_with_copyright_header(golden_path)?;
-    starts_with_copyright_header(generated_path)?;
+    // JSON files do not support // or # comments, so we skip the check for them.
+    let extension = golden_path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    if extension != "json" {
+        starts_with_copyright_header(golden_path)?;
+        starts_with_copyright_header(generated_path)?;
+    }
 
     Ok(())
 }
@@ -208,11 +217,12 @@ fn starts_with_copyright_header(filepath: &Path) -> anyhow::Result<()> {
     // Use BufReader to avoid reading the entire file into memory
     let reader = BufReader::new(file);
 
-    // The new header usually starts with an empty "//" line, then the text.
+    // The new header usually starts with an empty comment line, then the text.
     // We scan the first 5 lines to find the Copyright declaration.
     // Regex handles the specific text and variable year (\d{4}).
+    // Supports both // and # comment styles.
     let copyright_regex =
-        Regex::new(r"^//\s+Copyright \(C\) \d{4} The Android Open Source Project")?;
+        Regex::new(r"^(//|#)\s+Copyright \(C\) \d{4} The Android Open Source Project")?;
 
     // Check the top 5 lines of the file
     for line_result in reader.lines().take(5) {
@@ -232,7 +242,10 @@ fn list_files(dir: &Path) -> Result<Vec<PathBuf>> {
     let mut entries = WalkDir::new(dir)
         .into_iter()
         .filter_map(|e| e.ok())
-        .filter(|e| e.file_type().is_file())
+        .filter(|e| {
+            e.file_type().is_file()
+                && e.path().extension().is_none_or(|ext| ext != "avbpubkey" && ext != "pem")
+        })
         .map(|e| e.path().strip_prefix(dir).map(|p| p.to_path_buf()))
         .collect::<std::result::Result<Vec<_>, _>>()?;
     entries.sort();
@@ -286,6 +299,7 @@ mod test {
                 dep,
                 golden_dir,
                 GOLDEN_TEST_RUST_OUTPUT_DIR,
+                Some("generated_rs"),
                 &["--no-genrule"],
             );
             assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
@@ -299,10 +313,29 @@ mod test {
             [("./src/tests/catalogs/catalog", "", "./src/tests/latest/genrule_golden/catalog")];
 
         for (catalog, dep, golden_dir) in catalog_list {
-            let result =
-                run_golden_test(catalog, dep, golden_dir, GOLDEN_TEST_GENRULE_OUTPUT_DIR, &[]);
+            let result = run_golden_test(
+                catalog,
+                dep,
+                golden_dir,
+                GOLDEN_TEST_GENRULE_OUTPUT_DIR,
+                Some("generated_rs"),
+                &[],
+            );
             assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
         }
+    }
+
+    #[test]
+    fn test_run_system_graph_golden_test() {
+        let result = run_golden_test(
+            "./src/tests/catalogs/system_graph",
+            "",
+            "./src/tests/latest/golden_system_graph",
+            GOLDEN_TEST_SYSTEM_GRAPH_OUTPUT_DIR,
+            None,
+            &["--apex", "--no-genrule"],
+        );
+        assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
     }
 
     #[test]
@@ -310,6 +343,7 @@ mod test {
         // GIVEN a list of vsidlc command line argument
         let args = vec![
             "fakeCommand",
+            "--no-warn",
             "--catalog-path",
             "./src/tests/catalogs/catalog",
             "--output-path",

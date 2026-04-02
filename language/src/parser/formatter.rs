@@ -183,6 +183,11 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
             context.has_seen_code = true;
             format_block(result, "apex", pair.into_inner(), context);
         }
+        Rule::host => {
+            ensure_newline(result, context, false);
+            context.has_seen_code = true;
+            format_block(result, "host", pair.into_inner(), context);
+        }
         Rule::extension => {
             let mut inner = pair.into_inner();
             let name = inner.next().unwrap().as_str(); // qualified_name
@@ -291,9 +296,28 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::apex_service_bundle_someip
         | Rule::apex_service_bundle_vsidl_schema
         | Rule::apex_service_bundle_scheduling
-        | Rule::apex_service_bundle_metadata => {
+        | Rule::apex_service_bundle_metadata
+        | Rule::host_vm
+        | Rule::host_vm_orchestration
+        | Rule::host_vm_service_bundle_instance
+        | Rule::vm_orchestration_group
+        | Rule::vm_orchestration_state
+        | Rule::instance_orchestration_state
+        | Rule::service_bundle_instance_orchestration
+        | Rule::service_bundle_instance_health => {
             let keyword = get_first_word(pair.as_str());
             format_block(result, keyword, pair.into_inner(), context)
+        }
+
+        Rule::state_instances_states => {
+            let indent = context.get_indent();
+            result.push_str(&indent);
+            result.push_str("instances_states {\n");
+            context.indent();
+            format_children(result, pair.into_inner(), context);
+            context.dedent();
+            result.push_str(&indent);
+            result.push_str("}\n");
         }
 
         // Type System Blocks
@@ -422,6 +446,7 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::some_ip_struct_field_data_tag
         | Rule::some_ip_struct_field_field_name
         | Rule::apex_name_prop
+        | Rule::host_name_prop
         | Rule::apex_service_bundle_name
         | Rule::apex_service_bundle_version_number
         | Rule::apex_service_bundle_version_name
@@ -430,7 +455,24 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::resource_src
         | Rule::resource_dst
         | Rule::metadata_key
-        | Rule::metadata_value => {
+        | Rule::metadata_value
+        | Rule::host_vm_name
+        | Rule::group_name
+        | Rule::group_subgroup
+        | Rule::group_subgroup_of
+        | Rule::state_condition
+        | Rule::instances_states_destroy
+        | Rule::instances_states_start
+        | Rule::instances_states_create
+        | Rule::service_bundle_instance_service_bundle
+        | Rule::service_bundle_instance_name
+        | Rule::service_bundle_instance_group
+        | Rule::instance_orchestration_retries
+        | Rule::instance_orchestration_custom_mode
+        | Rule::health_initial_delay_ms
+        | Rule::health_period_ms
+        | Rule::health_num_periods
+        | Rule::health_task_duration_ms => {
             let keyword = get_first_word(pair.as_str());
             format_property(result, keyword, pair, context)
         }

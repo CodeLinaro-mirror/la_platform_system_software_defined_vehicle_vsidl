@@ -33,7 +33,7 @@ IDENTIFIER = ${ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
 vsidl_file = {
     SOI ~
     (COMMENT | WHITESPACE)* ~
-    (package | sdv_service_bundle | some_ip_mapping | vhal_mapping | apex | extension)* ~
+    (package | sdv_service_bundle | some_ip_mapping | vhal_mapping | apex | host | extension)* ~
     EOI
 }
 
@@ -43,6 +43,7 @@ sdv_service_bundle = { ("sdv_service_bundle" | "service_bundle" ) ~ "{" ~ servic
 some_ip_mapping = { "some_ip_mapping" ~ "{" ~ some_ip_mapping_body ~ "}" }
 vhal_mapping = { "vhal_mapping" ~ "{" ~ vhal_mapping_body ~ "}" }
 apex = { "apex" ~ "{" ~ apex_body ~ "}" }
+host = { "host" ~ "{" ~ host_body ~ "}" }
 extension = { "[" ~ qualified_name ~ "]" ~ "{" ~ message_body ~ "}" }
 
 // ServiceBundle Body
@@ -211,6 +212,108 @@ metadata_body = {
 }
 metadata_key = { "key" ~ ":" ~ string }
 metadata_value = { "value" ~ ":" ~ string }
+
+// Host
+host_body = {
+    (
+        host_name_prop |
+        host_vm
+    )*
+}
+host_name_prop = { "name" ~ ":" ~ string }
+host_vm = { "vm" ~ "{" ~ host_vm_body ~ "}" }
+
+host_vm_body = {
+    (
+        host_vm_name |
+        host_vm_orchestration |
+        host_vm_service_bundle_instance
+    )*
+}
+
+host_vm_name = { "name" ~ ":" ~ string }
+host_vm_orchestration = { "orchestration" ~ "{" ~ vm_orchestration_body ~ "}" }
+host_vm_service_bundle_instance = { ("service_bundle_instance" | "instance") ~ "{" ~ service_bundle_instance_body ~ "}" }
+
+vm_orchestration_body = {
+    (
+        vm_orchestration_group |
+        vm_orchestration_state
+    )*
+}
+
+vm_orchestration_group = { "group" ~ "{" ~ group_body ~ "}" }
+group_body = {
+    (
+        group_name |
+        group_subgroup |
+        group_subgroup_of
+    )*
+}
+group_name = { "name" ~ ":" ~ string }
+group_subgroup = { "subgroup" ~ ":" ~ string }
+group_subgroup_of = { "subgroup_of" ~ ":" ~ string }
+
+vm_orchestration_state = { "state" ~ "{" ~ state_body ~ "}" }
+state_body = {
+    (
+        state_condition |
+        state_instances_states
+    )*
+}
+state_condition = { "condition" ~ ":" ~ string }
+state_instances_states = { "instances_states" ~ "{" ~ instances_states_body ~ "}" }
+
+instances_states_body = {
+    (
+        instances_states_destroy |
+        instances_states_start |
+        instances_states_create
+    )*
+}
+instances_states_destroy = { "destroy" ~ ":" ~ string }
+instances_states_start = { "start" ~ ":" ~ string }
+instances_states_create = { "create" ~ ":" ~ string }
+
+service_bundle_instance_body = {
+    (
+        service_bundle_instance_service_bundle |
+        service_bundle_instance_name |
+        service_bundle_instance_group |
+        service_bundle_instance_orchestration |
+        service_bundle_instance_health
+    )*
+}
+
+service_bundle_instance_service_bundle = { "service_bundle" ~ ":" ~ string }
+service_bundle_instance_name = { "name" ~ ":" ~ string }
+service_bundle_instance_group = { "group" ~ ":" ~ string }
+service_bundle_instance_orchestration = { "orchestration" ~ "{" ~ instance_orchestration_body ~ "}" }
+service_bundle_instance_health = { "health" ~ "{" ~ health_body ~ "}" }
+
+instance_orchestration_body = {
+    (
+        instance_orchestration_state |
+        instance_orchestration_retries |
+        instance_orchestration_custom_mode
+    )*
+}
+instance_orchestration_state = { "state" ~ "{" ~ state_body ~ "}" }
+instance_orchestration_retries = { "retries" ~ ":" ~ integer }
+instance_orchestration_custom_mode = { "custom_mode" ~ ":" ~ string }
+
+health_body = {
+    (
+        health_initial_delay_ms |
+        health_period_ms |
+        health_num_periods |
+        health_task_duration_ms
+    )*
+}
+health_initial_delay_ms = { "initial_delay_ms" ~ ":" ~ integer }
+health_period_ms = { "period_ms" ~ ":" ~ integer }
+health_num_periods = { "num_periods" ~ ":" ~ integer }
+health_task_duration_ms = { "task_duration_ms" ~ ":" ~ integer }
 
 // String wrappers for textproto-like syntax
 service_bundle_name_str = ${ string }
@@ -792,6 +895,7 @@ impl Rule {
             Rule::some_ip_mapping => "'some_ip_mapping {'",
             Rule::vhal_mapping => "'vhal_mapping {'",
             Rule::apex => "'apex {'",
+            Rule::host => "'host {'",
             Rule::extension => "'[...] {'",
 
             Rule::service_bundle_name_prop => "'name:'",
@@ -803,6 +907,14 @@ impl Rule {
             Rule::build_configuration => "'build_cfg {'",
 
             Rule::apex_service_bundle => "'service_bundle {'",
+            Rule::host_vm => "'vm {'",
+            Rule::vm_orchestration_group => "'group {'",
+            Rule::vm_orchestration_state | Rule::instance_orchestration_state => "'state {'",
+            Rule::host_vm_service_bundle_instance => "'service_bundle_instance {' or 'instance {'",
+            Rule::service_bundle_instance_orchestration | Rule::host_vm_orchestration => {
+                "'orchestration {'"
+            }
+            Rule::service_bundle_instance_health => "'health {'",
 
             Rule::some_ip_service_oriented_mapping => "'service_oriented_mapping {'",
             Rule::some_ip_rpc_interface_mapping => "'rpc_interface_mapping {'",

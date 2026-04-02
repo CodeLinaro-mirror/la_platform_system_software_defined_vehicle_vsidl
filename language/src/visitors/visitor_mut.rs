@@ -26,8 +26,9 @@ use std::path::PathBuf;
 
 use vsidl_v1::annotations::SdvPublication;
 // Core VSIDL
+use vsidl_v1::syntax::apex::ServiceBundleManifest;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
-use vsidl_v1::syntax::{BuildConfiguration, ServiceBundle, VsidlEntry};
+use vsidl_v1::syntax::{Apex, BuildConfiguration, Metadata, Resource, ServiceBundle, VsidlEntry};
 
 // DIAGNOSTICS
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method;
@@ -389,6 +390,50 @@ pub trait VsidlVisitorMut: AsDynVisitorMut {
     /// # Parameters
     /// * `_node`: A mutable reference to the [BuildConfiguration] being visited.
     fn end_visit_build_cfg(&mut self, _node: &mut BuildConfiguration) {}
+
+    /// Called before visiting the children of a mutable [Apex] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Apex] being visited.
+    fn start_visit_apex(&mut self, _node: &mut Apex) {}
+    /// Called after visiting the children of a mutable [Apex] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Apex] being visited.
+    fn end_visit_apex(&mut self, _node: &mut Apex) {}
+
+    /// Called before visiting the children of a mutable [Apex::ServiceBundleManifest] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Apex::ServiceBundleManifest] being visited.
+    fn start_visit_service_bundle_manifest(&mut self, _node: &mut ServiceBundleManifest) {}
+    /// Called after visiting the children of a mutable [Apex::ServiceBundleManifest] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Apex::ServiceBundleManifest] being visited.
+    fn end_visit_service_bundle_manifest(&mut self, _node: &mut ServiceBundleManifest) {}
+
+    /// Called before visiting the children of a mutable [Resource] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Resource] being visited.
+    fn start_visit_resource(&mut self, _node: &mut Resource) {}
+    /// Called after visiting the children of a mutable [Resource] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Resource] being visited.
+    fn end_visit_resource(&mut self, _node: &mut Resource) {}
+
+    /// Called before visiting the children of a mutable [Metadata] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Metadata] being visited.
+    fn start_visit_metadata(&mut self, _node: &mut Metadata) {}
+    /// Called after visiting the children of a mutable [Metadata] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Metadata] being visited.
+    fn end_visit_metadata(&mut self, _node: &mut Metadata) {}
 
     /// Called before visiting the children of a mutable [SomeIpMapping] node.
     /// Allows modification of the [SomeIpMapping] before its children are visited.
@@ -1934,6 +1979,9 @@ impl AstNodeMut for VsidlEntry {
         for child_node in &mut self.service_bundle {
             child_node.accept(visitor);
         }
+        for child_node in &mut self.apex {
+            child_node.accept(visitor);
+        }
         for child_node in &mut self.some_ip_mapping {
             child_node.accept(visitor);
         }
@@ -2293,6 +2341,81 @@ impl AstNodeMut for BuildConfiguration {
     fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {
         // No child nodes
     }
+}
+
+impl AstNodeMut for Apex {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_apex(self);
+        self.traverse(visitor);
+        visitor.end_visit_apex(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        for child_node in &mut self.service_bundle {
+            child_node.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for ServiceBundleManifest {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_service_bundle_manifest(self);
+        self.traverse(visitor);
+        visitor.end_visit_service_bundle_manifest(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        if let MessageField(Some(orchestration)) = &mut self.orchestration {
+            orchestration.accept(visitor);
+        }
+        if let MessageField(Some(authz)) = &mut self.authz {
+            authz.accept(visitor);
+        }
+        if let MessageField(Some(concal)) = &mut self.concal {
+            concal.accept(visitor);
+        }
+        if let MessageField(Some(preferences)) = &mut self.preferences {
+            preferences.accept(visitor);
+        }
+        if let MessageField(Some(health)) = &mut self.health {
+            health.accept(visitor);
+        }
+        if let MessageField(Some(diagnostics)) = &mut self.diagnostics {
+            diagnostics.accept(visitor);
+        }
+        if let MessageField(Some(someip)) = &mut self.someip {
+            someip.accept(visitor);
+        }
+        if let MessageField(Some(vsidl_schema)) = &mut self.vsidl_schema {
+            vsidl_schema.accept(visitor);
+        }
+        if let MessageField(Some(scheduling)) = &mut self.scheduling {
+            scheduling.accept(visitor);
+        }
+        for child_node in &mut self.metadata {
+            child_node.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for Resource {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_resource(self);
+        self.traverse(visitor);
+        visitor.end_visit_resource(self);
+    }
+
+    fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
+}
+
+impl AstNodeMut for Metadata {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_metadata(self);
+        self.traverse(visitor);
+        visitor.end_visit_metadata(self);
+    }
+
+    fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
 }
 
 /// Implements the [AstNodeMut] trait for the [SomeIpMapping] struct.
@@ -3383,6 +3506,16 @@ mod test {
         mock.expect_end_visit_diagnostics_event().times(1..).return_const(());
         mock.expect_start_visit_build_cfg().times(1..).return_const(());
         mock.expect_end_visit_build_cfg().times(1..).return_const(());
+
+        // System Graph
+        mock.expect_start_visit_apex().times(1..).return_const(());
+        mock.expect_end_visit_apex().times(1..).return_const(());
+        mock.expect_start_visit_service_bundle_manifest().times(1..).return_const(());
+        mock.expect_end_visit_service_bundle_manifest().times(1..).return_const(());
+        mock.expect_start_visit_resource().times(1..).return_const(());
+        mock.expect_end_visit_resource().times(1..).return_const(());
+        mock.expect_start_visit_metadata().times(1..).return_const(());
+        mock.expect_end_visit_metadata().times(1..).return_const(());
 
         // SOME IP Methods
         mock.expect_start_visit_someip_mapping().times(1..).return_const(());

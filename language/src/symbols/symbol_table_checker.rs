@@ -16,14 +16,16 @@
 
 use super::{
     specific_symbols::{
-        apex_symbol::ApexSymbol, proto_enum_symbol::ProtoEnumSymbol,
+        apex_symbol::ApexSymbol, host_symbol::HostSymbol,
+        orchestration_group_symbol::OrchestrationGroupSymbol, proto_enum_symbol::ProtoEnumSymbol,
         proto_message_symbol::ProtoMessageSymbol, proto_publication_symbol::ProtoPublicationSymbol,
         proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
         rpc_channel_symbol::RpcChannelSymbol, rpc_client_symbol::RpcClientSymbol,
         rpc_server_symbol::RpcServerSymbol,
+        service_bundle_instance_symbol::ServiceBundleInstanceSymbol,
         service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
         service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
-        topic_symbol::TopicSymbol,
+        topic_symbol::TopicSymbol, vm_symbol::VmSymbol,
     },
     symbol_table::SymbolTable,
 };
@@ -190,6 +192,23 @@ pub trait SymbolTableChecker: AsDynChecker {
         &mut self,
         _symbol_table: &SymbolTable,
         _apex_service_bundle: &ServiceBundleManifestSymbol,
+    ) {
+    }
+
+    /// Checks a specific [HostSymbol].
+    fn check_host(&mut self, _symbol_table: &SymbolTable, _host: &HostSymbol) {}
+
+    /// Checks a specific [VmSymbol].
+    fn check_vm(&mut self, _symbol_table: &SymbolTable, _vm: &VmSymbol) {}
+
+    /// Checks a specific [GroupSymbol].
+    fn check_group(&mut self, _symbol_table: &SymbolTable, _group: &OrchestrationGroupSymbol) {}
+
+    /// Checks a specific [ServiceBundleInstanceSymbol].
+    fn check_service_bundle_instance(
+        &mut self,
+        _symbol_table: &SymbolTable,
+        _instance: &ServiceBundleInstanceSymbol,
     ) {
     }
 

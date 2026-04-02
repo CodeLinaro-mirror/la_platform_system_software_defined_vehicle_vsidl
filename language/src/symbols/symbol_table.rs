@@ -15,14 +15,16 @@
  */
 
 use crate::specific_symbols::{
-    apex_symbol::ApexSymbol, proto_enum_symbol::ProtoEnumSymbol,
+    apex_symbol::ApexSymbol, host_symbol::HostSymbol,
+    orchestration_group_symbol::OrchestrationGroupSymbol, proto_enum_symbol::ProtoEnumSymbol,
     proto_message_symbol::ProtoMessageSymbol, proto_publication_symbol::ProtoPublicationSymbol,
     proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
     rpc_channel_symbol::RpcChannelSymbol, rpc_client_symbol::RpcClientSymbol,
     rpc_server_symbol::RpcServerSymbol,
+    service_bundle_instance_symbol::ServiceBundleInstanceSymbol,
     service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
     service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
-    topic_symbol::TopicSymbol,
+    topic_symbol::TopicSymbol, vm_symbol::VmSymbol,
 };
 
 use super::{
@@ -375,6 +377,10 @@ impl SymbolTable {
             }
             SymbolKind::Apex(s) => s.symbol = symbol,
             SymbolKind::ServiceBundleManifest(s) => s.symbol = symbol,
+            SymbolKind::Host(s) => s.symbol = symbol,
+            SymbolKind::Vm(s) => s.symbol = symbol,
+            SymbolKind::Group(s) => s.symbol = symbol,
+            SymbolKind::ServiceBundleInstance(s) => s.symbol = symbol,
         }
 
         // Store the symbol
@@ -691,6 +697,7 @@ impl SymbolTable {
                     s.subscribers.retain(|id| !deleted_ids.contains(id));
                     s.servers.retain(|id| !deleted_ids.contains(id));
                     s.clients.retain(|id| !deleted_ids.contains(id));
+                    s.instances.retain(|id| !deleted_ids.contains(id));
                     if let Some(id) = &s.manifest {
                         if deleted_ids.contains(id) {
                             s.manifest = None;
@@ -778,8 +785,28 @@ impl SymbolTable {
                         }
                     }
                 }
+                SymbolKind::ServiceBundleInstance(s) => {
+                    if let Some(id) = &s.service_bundle_id {
+                        if deleted_ids.contains(id) {
+                            s.service_bundle_id = None;
+                        }
+                    }
+                    s.groups.retain(|id| !deleted_ids.contains(id));
+                }
                 SymbolKind::Apex(s) => {
                     s.service_bundle_manifests.retain(|id| !deleted_ids.contains(id));
+                }
+                SymbolKind::Host(s) => {
+                    s.vms.retain(|id| !deleted_ids.contains(id));
+                }
+                SymbolKind::Vm(s) => {
+                    s.service_bundle_instances.retain(|id| !deleted_ids.contains(id));
+                    s.groups.retain(|id| !deleted_ids.contains(id));
+                }
+                SymbolKind::Group(s) => {
+                    s.subgroups.retain(|id| !deleted_ids.contains(id));
+                    s.supergroups.retain(|id| !deleted_ids.contains(id));
+                    s.instances.retain(|id| !deleted_ids.contains(id));
                 }
                 SymbolKind::ProtoPublication(s) => {
                     if let Some(id) = &s.channels_enum {
@@ -820,6 +847,14 @@ impl SymbolTable {
         SymbolKind::ServiceBundleManifest,
         ServiceBundleManifestSymbol
     );
+    get_all_symbols!(get_all_host_symbols, SymbolKind::Host, HostSymbol);
+    get_all_symbols!(get_all_vm_symbols, SymbolKind::Vm, VmSymbol);
+    get_all_symbols!(get_all_group_symbols, SymbolKind::Group, OrchestrationGroupSymbol);
+    get_all_symbols!(
+        get_all_service_bundle_instance_symbols,
+        SymbolKind::ServiceBundleInstance,
+        ServiceBundleInstanceSymbol
+    );
     get_all_symbols!(get_all_proto_message_symbols, SymbolKind::ProtoMessage, ProtoMessageSymbol);
     get_all_symbols!(get_all_proto_enum_symbols, SymbolKind::ProtoEnum, ProtoEnumSymbol);
     get_all_symbols!(
@@ -846,6 +881,14 @@ impl SymbolTable {
         get_service_bundle_manifest_symbol,
         SymbolKind::ServiceBundleManifest,
         ServiceBundleManifestSymbol
+    );
+    get_symbol!(get_host_symbol, SymbolKind::Host, HostSymbol);
+    get_symbol!(get_vm_symbol, SymbolKind::Vm, VmSymbol);
+    get_symbol!(get_orchestration_group_symbol, SymbolKind::Group, OrchestrationGroupSymbol);
+    get_symbol!(
+        get_service_bundle_instance_symbol,
+        SymbolKind::ServiceBundleInstance,
+        ServiceBundleInstanceSymbol
     );
     get_symbol!(get_proto_message_symbol, SymbolKind::ProtoMessage, ProtoMessageSymbol);
     get_symbol!(get_proto_enum_symbol, SymbolKind::ProtoEnum, ProtoEnumSymbol);
@@ -992,6 +1035,14 @@ impl SymbolTable {
         resolve_apex_service_bundle_fqn,
         SymbolKind::ServiceBundleManifest,
         ServiceBundleManifestSymbol
+    );
+    implement_fqn_resolver!(resolve_host_fqn, SymbolKind::Host, HostSymbol);
+    implement_fqn_resolver!(resolve_vm_fqn, SymbolKind::Vm, VmSymbol);
+    implement_fqn_resolver!(resolve_group_fqn, SymbolKind::Group, OrchestrationGroupSymbol);
+    implement_fqn_resolver!(
+        resolve_service_bundle_instance_fqn,
+        SymbolKind::ServiceBundleInstance,
+        ServiceBundleInstanceSymbol
     );
     implement_fqn_resolver!(
         resolve_proto_message_fqn,
@@ -1248,8 +1299,15 @@ impl SymbolTable {
                 SymbolKind::ServiceBundleManifest(apex_sb) => {
                     checker.check_apex_service_bundle(self, apex_sb)
                 }
+                SymbolKind::Host(host) => checker.check_host(self, host),
+                SymbolKind::Vm(vm) => checker.check_vm(self, vm),
+                SymbolKind::Group(group) => checker.check_group(self, group),
+                SymbolKind::ServiceBundleInstance(instance) => {
+                    checker.check_service_bundle_instance(self, instance)
+                }
             }
         }
+
         checker.after_checks(self);
     }
 }

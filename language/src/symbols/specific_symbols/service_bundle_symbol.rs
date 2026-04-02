@@ -27,6 +27,7 @@ use vsidl_v1_common::DiagnosticsInfo;
 use super::publisher_symbol::PublisherSymbol;
 use super::rpc_client_symbol::RpcClientSymbol;
 use super::rpc_server_symbol::RpcServerSymbol;
+use super::service_bundle_instance_symbol::ServiceBundleInstanceSymbol;
 use super::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
 use super::subscriber_symbol::SubscriberSymbol;
 
@@ -65,6 +66,8 @@ pub struct ServiceBundleSymbol {
     pub(crate) clients: IndexSet<SymbolId>,
     /// Symbol IDs of the [ServiceBundleManifestSymbol] defined for this service bundle.
     pub(crate) manifest: Option<SymbolId>,
+    /// Symbol IDs of the [ServiceBundleInstanceSymbol]s of this service bundle.
+    pub(crate) instances: Vec<SymbolId>,
     /// Optional diagnostics information associated with this service bundle.
     pub diagnostics_info: Option<DiagnosticsInfo>,
     /// Indicates whether the service bundle definition comes from the main catalog or a dependency.
@@ -160,6 +163,26 @@ impl ServiceBundleSymbol {
         self.manifest
             .as_ref()
             .map(|id| symbol_table.get_service_bundle_manifest_symbol(id).unwrap())
+    }
+
+    /// Returns the [ServiceBundleInstanceSymbol]s of this service bundle.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the client IDs.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<ServiceBundleInstanceSymbol>` containing the instances defined in this service bundle.
+    pub fn instances<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Vec<&'a ServiceBundleInstanceSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.instances
+            .iter()
+            .map(|id| symbol_table.get_service_bundle_instance_symbol(id).unwrap())
+            .collect()
     }
 
     /// Returns the diagnostics [Event]s defined within this service bundle's AST node.
@@ -291,6 +314,31 @@ mod tests {
         // THEN the manifest should be found
         assert!(manifest.is_some());
         assert_eq!(manifest.unwrap().name(), "ServiceBundleOne");
+    }
+
+    #[test]
+    fn test_instances() {
+        // GIVEN a valid symbol table with a manifest
+        let mut catalog = Catalog::new();
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_SYSTEM_GRAPH_VALID.clone());
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table().clone();
+        let bundle_symbol = symbol_table
+            .resolve_service_bundle_fqn("sdv.test.ServiceBundleOne")
+            .into_iter()
+            .next()
+            .unwrap()
+            .clone();
+
+        // WHEN getting the instances
+        let instances = bundle_symbol.instances(&symbol_table);
+
+        // THEN the instances should be found
+        assert_eq!(instances.len(), 1);
+        assert_eq!(instances[0].name(), "inst1");
     }
 
     #[test]

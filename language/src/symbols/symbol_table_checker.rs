@@ -16,12 +16,14 @@
 
 use super::{
     specific_symbols::{
-        proto_enum_symbol::ProtoEnumSymbol, proto_message_symbol::ProtoMessageSymbol,
-        proto_publication_symbol::ProtoPublicationSymbol,
+        apex_symbol::ApexSymbol, proto_enum_symbol::ProtoEnumSymbol,
+        proto_message_symbol::ProtoMessageSymbol, proto_publication_symbol::ProtoPublicationSymbol,
         proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
         rpc_channel_symbol::RpcChannelSymbol, rpc_client_symbol::RpcClientSymbol,
-        rpc_server_symbol::RpcServerSymbol, service_bundle_symbol::ServiceBundleSymbol,
-        subscriber_symbol::SubscriberSymbol, topic_symbol::TopicSymbol,
+        rpc_server_symbol::RpcServerSymbol,
+        service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
+        service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
+        topic_symbol::TopicSymbol,
     },
     symbol_table::SymbolTable,
 };
@@ -177,6 +179,17 @@ pub trait SymbolTableChecker: AsDynChecker {
         &mut self,
         _symbol_table: &SymbolTable,
         _rpc_service: &ProtoRpcServiceSymbol,
+    ) {
+    }
+
+    /// Checks a specific [ApexSymbol].
+    fn check_apex(&mut self, _symbol_table: &SymbolTable, _apex: &ApexSymbol) {}
+
+    /// Checks a specific [ServiceBundleManifestSymbol].
+    fn check_apex_service_bundle(
+        &mut self,
+        _symbol_table: &SymbolTable,
+        _apex_service_bundle: &ServiceBundleManifestSymbol,
     ) {
     }
 

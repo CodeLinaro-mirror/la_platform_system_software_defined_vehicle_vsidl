@@ -27,6 +27,7 @@ use vsidl_v1_common::DiagnosticsInfo;
 use super::publisher_symbol::PublisherSymbol;
 use super::rpc_client_symbol::RpcClientSymbol;
 use super::rpc_server_symbol::RpcServerSymbol;
+use super::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
 use super::subscriber_symbol::SubscriberSymbol;
 
 /// Specifies where the VSIDL file defining a [ServiceBundleSymbol] originates from.
@@ -62,6 +63,8 @@ pub struct ServiceBundleSymbol {
     pub(crate) servers: IndexSet<SymbolId>,
     /// Symbol IDs of the [RpcClientSymbol]s defined within this service bundle.
     pub(crate) clients: IndexSet<SymbolId>,
+    /// Symbol IDs of the [ServiceBundleManifestSymbol] defined for this service bundle.
+    pub(crate) manifest: Option<SymbolId>,
     /// Optional diagnostics information associated with this service bundle.
     pub diagnostics_info: Option<DiagnosticsInfo>,
     /// Indicates whether the service bundle definition comes from the main catalog or a dependency.
@@ -138,6 +141,25 @@ impl ServiceBundleSymbol {
             .iter()
             .map(|client_symbol| symbol_table.get_rpc_client_symbol(client_symbol).unwrap())
             .collect()
+    }
+
+    /// Returns the [ServiceBundleManifestSymbol] defined for this service bundle.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the manifest ID.
+    ///
+    /// # Returns
+    ///
+    /// The [ServiceBundleManifestSymbol] defined for this service bundle.
+    pub fn manifest<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Option<&'a ServiceBundleManifestSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.manifest
+            .as_ref()
+            .map(|id| symbol_table.get_service_bundle_manifest_symbol(id).unwrap())
     }
 
     /// Returns the diagnostics [Event]s defined within this service bundle's AST node.
@@ -244,6 +266,31 @@ mod tests {
         assert_eq!(clients.len(), 2);
         assert_eq!(clients[0].full_name(&symbol_table), "sdv.test.DummyRpc");
         assert_eq!(clients[1].full_name(&symbol_table), "sdv.test.AnotherDummyRpc");
+    }
+
+    #[test]
+    fn test_manifest() {
+        // GIVEN a valid symbol table with a manifest
+        let mut catalog = Catalog::new();
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_SYSTEM_GRAPH_VALID.clone());
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table().clone();
+        let bundle_symbol = symbol_table
+            .resolve_service_bundle_fqn("sdv.test.ServiceBundleOne")
+            .into_iter()
+            .next()
+            .unwrap()
+            .clone();
+
+        // WHEN getting the manifest
+        let manifest = bundle_symbol.manifest(&symbol_table);
+
+        // THEN the manifest should be found
+        assert!(manifest.is_some());
+        assert_eq!(manifest.unwrap().name(), "ServiceBundleOne");
     }
 
     #[test]

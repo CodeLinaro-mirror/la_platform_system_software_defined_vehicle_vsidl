@@ -20,20 +20,22 @@ use vsidl_v1::annotations::{sdv_publication::PublisherModel, SdvPublication};
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Client;
 use vsidl_v1::syntax::{
+    apex::ServiceBundleManifest,
     service_bundle::{Publisher, Server, Subscriber},
-    ServiceBundle, VsidlEntry,
+    Apex, ServiceBundle, VsidlEntry,
 };
 
-use super::specific_symbols::rpc_client_symbol::RpcClientSymbol;
 use super::symbol_table::GLOBAL_SCOPE_ID;
 use super::symbol_table::{SymbolTableState, TargetApi};
 use super::{
     scope::ScopeId,
     specific_symbols::{
-        proto_enum_symbol::ProtoEnumSymbol, proto_message_symbol::ProtoMessageSymbol,
-        proto_publication_symbol::ProtoPublicationSymbol,
+        apex_symbol::ApexSymbol, proto_enum_symbol::ProtoEnumSymbol,
+        proto_message_symbol::ProtoMessageSymbol, proto_publication_symbol::ProtoPublicationSymbol,
         proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
-        rpc_channel_symbol::RpcChannelSymbol, rpc_server_symbol::RpcServerSymbol,
+        rpc_channel_symbol::RpcChannelSymbol, rpc_client_symbol::RpcClientSymbol,
+        rpc_server_symbol::RpcServerSymbol,
+        service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
         service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
         topic_symbol::TopicSymbol,
     },
@@ -83,6 +85,8 @@ pub struct SymbolTableCreator<F: FileProvider = DiskFileProvider> {
     message_scope_id: Option<ScopeId>,
     /// The ID of the service bundle symbol currently being processed.
     current_service_bundle_symbol_id: Option<SymbolId>,
+    /// The ID of the apex symbol currently being processed.
+    current_apex_symbol_id: Option<SymbolId>,
     /// Metadata of the current `.proto` file being processed.
     proto_metadata: ProtoMetadata,
     /// The Spans of the currently processed proto file. Maps type + name to Span.
@@ -149,6 +153,7 @@ impl<F: FileProvider> SymbolTableCreator<F> {
             current_scope_id: None,
             message_scope_id: None,
             current_service_bundle_symbol_id: None,
+            current_apex_symbol_id: None,
             proto_metadata: ProtoMetadata::default(),
             current_proto_spans: HashMap::new(),
             current_proto_doc_strings: HashMap::new(),
@@ -1124,6 +1129,84 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         }
         self.leave_current_scope_to_enclosing_scope();
         self.current_service_bundle_symbol_id = None;
+    }
+
+    fn start_visit_apex(&mut self, node: &Apex) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before visiting apex");
+                return;
+            }
+        };
+        let symbol = ApexSymbol { ast_node: node.clone(), ..Default::default() };
+        let id = self.symbol_table.create_symbol(
+            node.name.clone(),
+            node.span.clone().into_option(),
+            SymbolKind::Apex(symbol),
+        );
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+
+        let scope_id = self.symbol_table.create_scope(node.name.clone());
+        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        self.symbol_table.set_spanning_symbol(&scope_id, &id);
+
+        self.current_scope_id = Some(scope_id);
+        self.current_apex_symbol_id = Some(id);
+    }
+
+    fn start_visit_service_bundle_manifest(&mut self, node: &ServiceBundleManifest) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before visiting service bundle manifest");
+                return;
+            }
+        };
+        let symbol = ServiceBundleManifestSymbol { ast_node: node.clone(), ..Default::default() };
+        let id = self.symbol_table.create_symbol(
+            node.name.clone(),
+            node.span.clone().into_option(),
+            SymbolKind::ServiceBundleManifest(symbol),
+        );
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+
+        if let Some(apex_id) = &self.current_apex_symbol_id {
+            if let Some(SymbolKind::Apex(apex)) = self.symbol_table.get_symbol_mut(apex_id) {
+                apex.service_bundle_manifests.push(id.clone());
+            }
+        } else {
+            eprintln!(
+                "Warning: Could not add service bundle manifest '{}' to APEX",
+                node.name.clone()
+            );
+        }
+
+        let scope_id: ScopeId = self.symbol_table.create_scope(node.name.clone());
+        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        self.symbol_table.set_spanning_symbol(&scope_id, &id);
+        self.current_scope_id = Some(scope_id);
+    }
+
+    fn end_visit_service_bundle_manifest(&mut self, _node: &ServiceBundleManifest) {
+        if !self.should_process_current_file {
+            return;
+        }
+        self.leave_current_scope_to_enclosing_scope();
+    }
+
+    fn end_visit_apex(&mut self, _node: &Apex) {
+        if !self.should_process_current_file {
+            return;
+        }
+        self.leave_current_scope_to_enclosing_scope();
+        self.current_apex_symbol_id = None;
     }
 
     fn end_visit_vsidl_entry(&mut self, _node: &VsidlEntry) {

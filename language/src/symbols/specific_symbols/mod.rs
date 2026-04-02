@@ -15,6 +15,8 @@
  */
 
 // VSIDL
+/// Module containing the [ApexSymbol].
+pub mod apex_symbol;
 /// Module containing the [PublisherSymbol].
 pub mod publisher_symbol;
 /// Module containing the [RpcChannelSymbol].
@@ -23,6 +25,8 @@ pub mod rpc_channel_symbol;
 pub mod rpc_client_symbol;
 /// Module containing the [RpcServerSymbol].
 pub mod rpc_server_symbol;
+/// Module containing the [ServiceBundleManifestSymbol].
+pub mod service_bundle_manifest_symbol;
 /// Module containing the [ServiceBundleSymbol].
 pub mod service_bundle_symbol;
 /// Module containing the [SubscriberSymbol].

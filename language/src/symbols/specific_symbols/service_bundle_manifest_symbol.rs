@@ -1,0 +1,93 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+use super::service_bundle_symbol::ServiceBundleSymbol;
+use crate::{
+    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+};
+use vsidl_v1::span::Span;
+
+/// Symbol representing a Service Bundle Manifest within an APEX.
+#[derive(Default, Debug, Clone)]
+pub struct ServiceBundleManifestSymbol {
+    /// The original VSIDL AST node ([Apex::ServiceBundleManifest]) this symbol was created from.
+    pub ast_node: vsidl_v1::syntax::apex::ServiceBundleManifest,
+    /// Common information shared across all symbol types (like ID, name, scope).
+    pub symbol: SymbolCommon,
+    /// The symbol ID of the service bundle this manifest refers to.
+    pub(crate) service_bundle_id: Option<SymbolId>,
+}
+
+implement_ast_node_deref!(
+    ServiceBundleManifestSymbol,
+    vsidl_v1::syntax::apex::ServiceBundleManifest
+);
+
+impl ServiceBundleManifestSymbol {
+    implement_symbol_deref!();
+
+    /// Returns the service bundle this manifest refers to.
+    pub fn service_bundle<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Option<&'a ServiceBundleSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.service_bundle_id
+            .as_ref()
+            .map(|id| symbol_table.get_service_bundle_symbol(id).unwrap())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
+    use crate::symbol_table_creator::SymbolTableCreator;
+    use crate::symbol_table_linker::SymbolTableLinker;
+    use crate::SymbolTable;
+    use vsidl_v1_common::AstNode;
+    use vsidl_v1_common::Catalog;
+
+    fn setup_test() -> (SymbolTable, ServiceBundleManifestSymbol) {
+        // Given: A valid catalog
+        let mut catalog = Catalog::new();
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_SYSTEM_GRAPH_VALID.clone());
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table().clone();
+        let manifest_symbol = symbol_table
+            .get_all_service_bundle_manifest_symbols()
+            .into_iter()
+            .find(|s| s.name() == "ServiceBundleOne")
+            .cloned()
+            .unwrap();
+        (symbol_table, manifest_symbol)
+    }
+
+    #[test]
+    fn test_service_bundle() {
+        // GIVEN a valid symbol table with a service bundle manifest
+        let (symbol_table, manifest_symbol) = setup_test();
+
+        // WHEN getting the service bundle
+        let bundle = manifest_symbol.service_bundle(&symbol_table);
+
+        // THEN the service bundle should be found
+        assert!(bundle.is_some());
+        assert_eq!(bundle.unwrap().name(), "ServiceBundleOne");
+    }
+}

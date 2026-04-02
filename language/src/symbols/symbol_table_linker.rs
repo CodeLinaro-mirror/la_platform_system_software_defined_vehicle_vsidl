@@ -75,6 +75,8 @@ impl SymbolTableLinker {
         self.link_rpc_servers_to_channels();
         self.link_rpc_clients_to_channels();
 
+        self.link_service_bundle_manifests_to_service_bundles();
+
         self.clear_topic_links();
         self.link_publishers_to_topics();
         self.link_subscribers_to_topics();
@@ -280,6 +282,50 @@ impl SymbolTableLinker {
                 if !channel_symbol.clients.contains(&client_id) {
                     channel_symbol.clients.push(client_id);
                 }
+            }
+        }
+    }
+
+    /// Links [ServiceBundleManifestSymbol]s to the [ServiceBundleSymbol] they reference.
+    fn link_service_bundle_manifests_to_service_bundles(&mut self) {
+        // Find links
+        let mut links = HashSet::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for manifest_symbol in self
+            .symbol_table
+            .get_all_service_bundle_manifest_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let service_bundle_name = &manifest_symbol.name;
+            let enclosing_scope_id = &manifest_symbol.symbol.enclosing_scope;
+
+            // Resolve the served service name
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, service_bundle_name, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ServiceBundle(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                links.insert((manifest_symbol.id().clone(), resolved_symbol.id().clone()));
+            } else {
+                eprintln!("Warning: Unresolved Service Bundle reference '{}'", service_bundle_name);
+            }
+        }
+
+        // Create links
+        for (manifest, service_bundle) in links {
+            if let Some(SymbolKind::ServiceBundle(service_bundle_symbol)) =
+                self.symbol_table.get_symbol_mut(&service_bundle)
+            {
+                service_bundle_symbol.manifest = Some(manifest.clone());
+            }
+            if let Some(SymbolKind::ServiceBundleManifest(manifest_symbol)) =
+                self.symbol_table.get_symbol_mut(&manifest)
+            {
+                manifest_symbol.service_bundle_id = Some(service_bundle.clone());
             }
         }
     }
@@ -1170,5 +1216,32 @@ mod tests {
             symbol_table.get_all_topic_symbols().into_iter().find(|s| s.name() == "two").unwrap();
         assert!(vsidl_subscriber_symbol.topics.contains(&topic_two_symbol.id()));
         assert!(topic_two_symbol.subscribers.contains(&vsidl_subscriber_symbol.id()));
+    }
+
+    #[test]
+    fn test_link_system_graph() {
+        // GIVEN a catalog with a service bundle and an APEX referring to it
+        let mut catalog = Catalog::new();
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_SYSTEM_GRAPH_VALID.clone());
+
+        // WHEN creating and linking the symbol table
+        let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(crate::TargetApi::Latest);
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        let symbol_table = linker.symbol_table();
+
+        // THEN Check APEX to Service Bundle link
+        let apex_symbol = symbol_table.get_all_apex_symbols()[0].clone();
+        assert_eq!(symbol_table.get_all_apex_symbols().len(), 1);
+        let manifest_id = apex_symbol.service_bundle_manifests[0].clone();
+        assert_eq!(apex_symbol.service_bundle_manifests.len(), 1);
+        let manifest_symbol =
+            symbol_table.get_service_bundle_manifest_symbol(&manifest_id).unwrap();
+
+        let bundle_symbol = manifest_symbol.service_bundle(symbol_table).unwrap();
+        assert_eq!(bundle_symbol.full_name(symbol_table), "sdv.test.ServiceBundleOne");
     }
 }

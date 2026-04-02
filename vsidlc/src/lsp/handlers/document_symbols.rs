@@ -50,6 +50,12 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
     let symbol_kind = match pair.as_rule() {
         Rule::package => Some(SymbolKind::PACKAGE),
         Rule::sdv_service_bundle => Some(SymbolKind::CLASS),
+        Rule::apex => Some(SymbolKind::PACKAGE),
+        Rule::host => Some(SymbolKind::CLASS),
+        Rule::host_vm => Some(SymbolKind::CLASS),
+        Rule::vm_orchestration_group => Some(SymbolKind::CLASS),
+        Rule::host_vm_service_bundle_instance => Some(SymbolKind::CLASS),
+        Rule::apex_service_bundle => Some(SymbolKind::CLASS),
         Rule::publisher => Some(SymbolKind::FUNCTION),
         Rule::subscriber => Some(SymbolKind::FUNCTION),
         Rule::server => Some(SymbolKind::FUNCTION),
@@ -98,6 +104,68 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
                 .and_then(|prop| prop.into_inner().next())
                 .map(|v| v.as_str().trim_matches('"').to_string())
                 .unwrap_or_else(|| "unnamed bundle".to_string()),
+            Rule::apex
+            | Rule::host
+            | Rule::host_vm
+            | Rule::vm_orchestration_group
+            | Rule::host_vm_service_bundle_instance
+            | Rule::apex_service_bundle => {
+                let body_rule = match pair.as_rule() {
+                    Rule::apex => Some(Rule::apex_body),
+                    Rule::host => Some(Rule::host_body),
+                    Rule::host_vm => Some(Rule::host_vm_body),
+                    Rule::vm_orchestration_group => Some(Rule::group_body),
+                    Rule::host_vm_service_bundle_instance => {
+                        Some(Rule::service_bundle_instance_body)
+                    }
+                    Rule::apex_service_bundle => Some(Rule::apex_service_bundle_body),
+                    _ => None,
+                };
+                let name_rule = match pair.as_rule() {
+                    Rule::apex => Some(Rule::apex_name_prop),
+                    Rule::host => Some(Rule::host_name_prop),
+                    Rule::host_vm => Some(Rule::host_vm_name),
+                    Rule::vm_orchestration_group => Some(Rule::group_name),
+                    Rule::host_vm_service_bundle_instance => {
+                        Some(Rule::service_bundle_instance_name)
+                    }
+                    Rule::apex_service_bundle => Some(Rule::apex_service_bundle_name),
+                    _ => None,
+                };
+
+                let mut name_val = None;
+                if let Some(br) = body_rule {
+                    if let Some(nr) = name_rule {
+                        name_val = pair
+                            .clone()
+                            .into_inner()
+                            .find(|p| p.as_rule() == br)
+                            .and_then(|body| body.into_inner().find(|p| p.as_rule() == nr))
+                            .and_then(|prop| prop.into_inner().next())
+                            .map(|v| v.as_str().trim_matches('"').to_string());
+                    }
+                } else if let Some(nr) = name_rule {
+                    name_val = pair
+                        .clone()
+                        .into_inner()
+                        .find(|p| p.as_rule() == nr)
+                        .and_then(|prop| prop.into_inner().next())
+                        .map(|v| v.as_str().trim_matches('"').to_string());
+                }
+
+                name_val.unwrap_or_else(|| {
+                    match pair.as_rule() {
+                        Rule::apex => "apex",
+                        Rule::host => "host",
+                        Rule::host_vm => "vm",
+                        Rule::vm_orchestration_group => "group",
+                        Rule::host_vm_service_bundle_instance => "instance",
+                        Rule::apex_service_bundle => "manifest entry",
+                        _ => "unnamed",
+                    }
+                    .to_string()
+                })
+            }
             Rule::publisher | Rule::subscriber => {
                 let rule = pair.as_rule();
                 let body_rule = if rule == Rule::publisher {

@@ -67,7 +67,7 @@ fn unquote(s: &str) -> String {
     s.trim_matches('"').to_string()
 }
 
-fn get_inner_str(pair: Pair<Rule>) -> &str {
+fn get_inner_str(pair: Pair<'_, Rule>) -> &str {
     pair.into_inner().find(|p| p.as_rule() != Rule::COMMENT).unwrap().as_str().trim()
 }
 

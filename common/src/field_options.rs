@@ -60,7 +60,7 @@ fn get_varint_option(field_descriptor: &FieldDescriptorProto, option_id: u32) ->
 fn get_option_by_id(
     field_descriptor: &FieldDescriptorProto,
     option_id: u32,
-) -> Option<UnknownValueRef> {
+) -> Option<UnknownValueRef<'_>> {
     field_descriptor.options.special_fields.unknown_fields().get(option_id)
 }
 

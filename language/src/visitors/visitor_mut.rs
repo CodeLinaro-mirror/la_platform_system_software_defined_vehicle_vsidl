@@ -27,8 +27,16 @@ use std::path::PathBuf;
 use vsidl_v1::annotations::SdvPublication;
 // Core VSIDL
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
+use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
+use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
+use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
+use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
-use vsidl_v1::syntax::{Apex, BuildConfiguration, Metadata, Resource, ServiceBundle, VsidlEntry};
+use vsidl_v1::syntax::{
+    Apex, BuildConfiguration, Host, Metadata, Resource, ServiceBundle, VsidlEntry,
+};
 
 // DIAGNOSTICS
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method;
@@ -434,6 +442,105 @@ pub trait VsidlVisitorMut: AsDynVisitorMut {
     /// # Parameters
     /// * `_node`: A mutable reference to the [Metadata] being visited.
     fn end_visit_metadata(&mut self, _node: &mut Metadata) {}
+
+    /// Called before visiting the children of a mutable [Host] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Host] being visited.
+    fn start_visit_host(&mut self, _node: &mut Host) {}
+    /// Called after visiting the children of a mutable [Host] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Host] being visited.
+    fn end_visit_host(&mut self, _node: &mut Host) {}
+
+    /// Called before visiting the children of a mutable [Vm] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Vm] being visited.
+    fn start_visit_vm(&mut self, _node: &mut Vm) {}
+    /// Called after visiting the children of a mutable [Vm] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Vm] being visited.
+    fn end_visit_vm(&mut self, _node: &mut Vm) {}
+
+    /// Called before visiting the children of a mutable [Orchestration] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Orchestration] being visited.
+    fn start_visit_vm_orchestration(&mut self, _node: &mut Orchestration) {}
+    /// Called after visiting the children of a mutable [Orchestration] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Orchestration] being visited.
+    fn end_visit_vm_orchestration(&mut self, _node: &mut Orchestration) {}
+
+    /// Called before visiting the children of a mutable [OrchestrationGroup] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [OrchestrationGroup] being visited.
+    fn start_visit_orchestration_group(&mut self, _node: &mut OrchestrationGroup) {}
+    /// Called after visiting the children of a mutable [OrchestrationGroup] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [OrchestrationGroup] being visited.
+    fn end_visit_orchestration_group(&mut self, _node: &mut OrchestrationGroup) {}
+
+    /// Called before visiting the children of a mutable [OrchestrationState] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [OrchestrationState] being visited.
+    fn start_visit_orchestration_state(&mut self, _node: &mut OrchestrationState) {}
+    /// Called after visiting the children of a mutable [OrchestrationState] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [OrchestrationState] being visited.
+    fn end_visit_orchestration_state(&mut self, _node: &mut OrchestrationState) {}
+
+    /// Called before visiting the children of a mutable [InstancesStates] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [InstancesStates] being visited.
+    fn start_visit_instances_states(&mut self, _node: &mut InstancesStates) {}
+    /// Called after visiting the children of a mutable [InstancesStates] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [InstancesStates] being visited.
+    fn end_visit_instances_states(&mut self, _node: &mut InstancesStates) {}
+
+    /// Called before visiting the children of a mutable [ServiceBundleInstance] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [ServiceBundleInstance] being visited.
+    fn start_visit_service_bundle_instance(&mut self, _node: &mut ServiceBundleInstance) {}
+    /// Called after visiting the children of a mutable [ServiceBundleInstance] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [ServiceBundleInstance] being visited.
+    fn end_visit_service_bundle_instance(&mut self, _node: &mut ServiceBundleInstance) {}
+
+    /// Called before visiting the children of a mutable [InstanceOrchestration] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [InstanceOrchestration] being visited.
+    fn start_visit_instance_orchestration(&mut self, _node: &mut InstanceOrchestration) {}
+    /// Called after visiting the children of a mutable [InstanceOrchestration] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [InstanceOrchestration] being visited.
+    fn end_visit_instance_orchestration(&mut self, _node: &mut InstanceOrchestration) {}
+
+    /// Called before visiting the children of a mutable [Health] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Health] being visited.
+    fn start_visit_health(&mut self, _node: &mut Health) {}
+    /// Called after visiting the children of a mutable [Health] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [Health] being visited.
+    fn end_visit_health(&mut self, _node: &mut Health) {}
 
     /// Called before visiting the children of a mutable [SomeIpMapping] node.
     /// Allows modification of the [SomeIpMapping] before its children are visited.
@@ -1982,6 +2089,9 @@ impl AstNodeMut for VsidlEntry {
         for child_node in &mut self.apex {
             child_node.accept(visitor);
         }
+        for child_node in &mut self.host {
+            child_node.accept(visitor);
+        }
         for child_node in &mut self.some_ip_mapping {
             child_node.accept(visitor);
         }
@@ -2413,6 +2523,133 @@ impl AstNodeMut for Metadata {
         visitor.start_visit_metadata(self);
         self.traverse(visitor);
         visitor.end_visit_metadata(self);
+    }
+
+    fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
+}
+
+impl AstNodeMut for Host {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_host(self);
+        self.traverse(visitor);
+        visitor.end_visit_host(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        for child_node in &mut self.vm {
+            child_node.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for Vm {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_vm(self);
+        self.traverse(visitor);
+        visitor.end_visit_vm(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        if let MessageField(Some(orchestration)) = &mut self.orchestration {
+            let node: &mut Orchestration = orchestration;
+            node.accept(visitor);
+        }
+        for child_node in &mut self.service_bundle_instance {
+            let node: &mut ServiceBundleInstance = child_node;
+            node.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for Orchestration {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_vm_orchestration(self);
+        self.traverse(visitor);
+        visitor.end_visit_vm_orchestration(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        for child_node in &mut self.group {
+            child_node.accept(visitor);
+        }
+        for child_node in &mut self.state {
+            child_node.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for OrchestrationGroup {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_orchestration_group(self);
+        self.traverse(visitor);
+        visitor.end_visit_orchestration_group(self);
+    }
+
+    fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
+}
+
+impl AstNodeMut for OrchestrationState {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_orchestration_state(self);
+        self.traverse(visitor);
+        visitor.end_visit_orchestration_state(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        if let MessageField(Some(instances_states)) = &mut self.instances_states {
+            instances_states.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for InstancesStates {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_instances_states(self);
+        self.traverse(visitor);
+        visitor.end_visit_instances_states(self);
+    }
+
+    fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
+}
+
+impl AstNodeMut for ServiceBundleInstance {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_service_bundle_instance(self);
+        self.traverse(visitor);
+        visitor.end_visit_service_bundle_instance(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        if let MessageField(Some(orchestration)) = &mut self.orchestration {
+            let node: &mut InstanceOrchestration = orchestration;
+            node.accept(visitor);
+        }
+        if let MessageField(Some(health)) = &mut self.health {
+            let node: &mut Health = health;
+            node.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for InstanceOrchestration {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_instance_orchestration(self);
+        self.traverse(visitor);
+        visitor.end_visit_instance_orchestration(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        for child_node in &mut self.state {
+            child_node.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for Health {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_health(self);
+        self.traverse(visitor);
+        visitor.end_visit_health(self);
     }
 
     fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
@@ -3516,6 +3753,24 @@ mod test {
         mock.expect_end_visit_resource().times(1..).return_const(());
         mock.expect_start_visit_metadata().times(1..).return_const(());
         mock.expect_end_visit_metadata().times(1..).return_const(());
+        mock.expect_start_visit_host().times(1..).return_const(());
+        mock.expect_end_visit_host().times(1..).return_const(());
+        mock.expect_start_visit_vm().times(1..).return_const(());
+        mock.expect_end_visit_vm().times(1..).return_const(());
+        mock.expect_start_visit_vm_orchestration().times(1..).return_const(());
+        mock.expect_end_visit_vm_orchestration().times(1..).return_const(());
+        mock.expect_start_visit_orchestration_group().times(1..).return_const(());
+        mock.expect_end_visit_orchestration_group().times(1..).return_const(());
+        mock.expect_start_visit_orchestration_state().times(1..).return_const(());
+        mock.expect_end_visit_orchestration_state().times(1..).return_const(());
+        mock.expect_start_visit_instances_states().times(1..).return_const(());
+        mock.expect_end_visit_instances_states().times(1..).return_const(());
+        mock.expect_start_visit_service_bundle_instance().times(1..).return_const(());
+        mock.expect_end_visit_service_bundle_instance().times(1..).return_const(());
+        mock.expect_start_visit_instance_orchestration().times(1..).return_const(());
+        mock.expect_end_visit_instance_orchestration().times(1..).return_const(());
+        mock.expect_start_visit_health().times(1..).return_const(());
+        mock.expect_end_visit_health().times(1..).return_const(());
 
         // SOME IP Methods
         mock.expect_start_visit_someip_mapping().times(1..).return_const(());

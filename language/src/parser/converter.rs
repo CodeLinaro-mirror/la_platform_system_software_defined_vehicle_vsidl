@@ -2316,6 +2316,62 @@ mod test {
         assert!(service_bundle.build_cfg.is_some());
         let build_cfg = service_bundle.build_cfg.as_ref().unwrap();
         assert_eq!(build_cfg.target_name, Some("my_custom_target_name".to_string()));
+
+        // THEN the apex is correct
+        assert_eq!(vsidl_entry.apex.len(), 1);
+        let apex = &vsidl_entry.apex[0];
+        assert_eq!(apex.name, "com.android.sdv.example");
+        assert_eq!(apex.service_bundle.len(), 2);
+        assert_eq!(apex.service_bundle[0].name, "TireZoneController");
+        assert_eq!(apex.service_bundle[1].name, "TireAnalytics");
+        assert_eq!(apex.service_bundle[1].version_number, Some(2));
+        assert_eq!(apex.service_bundle[1].version_name, Some("2.7.0-beta".to_string()));
+        assert_eq!(apex.service_bundle[1].log_tag, Some("ta-bundle".to_string()));
+        assert_eq!(
+            apex.service_bundle[1].native_library_path,
+            Some("lib/libtpms_service.so".to_string())
+        );
+        let manifest = &apex.service_bundle[1];
+        assert_eq!(
+            manifest.orchestration.as_ref().unwrap().src,
+            Some("configs/orch.textproto".to_string())
+        );
+        assert_eq!(
+            manifest.orchestration.as_ref().unwrap().dst,
+            Some("etc/orch_config.textproto".to_string())
+        );
+        assert_eq!(manifest.metadata.len(), 2);
+        assert_eq!(manifest.metadata[0].key, "manufacturer");
+        assert_eq!(manifest.metadata[0].value, "Google");
+
+        // THEN the host is correct
+        assert_eq!(vsidl_entry.host.len(), 1);
+        let host = &vsidl_entry.host[0];
+        assert_eq!(host.name, "TireMonitoringSystem");
+        assert_eq!(host.vm.len(), 2);
+        let vm0 = &host.vm[0];
+        assert_eq!(vm0.name, "ZoneController");
+        assert_eq!(vm0.orchestration.as_ref().unwrap().group.len(), 2);
+        assert_eq!(vm0.orchestration.as_ref().unwrap().group[1].name, "CriticalInstances");
+        assert_eq!(
+            vm0.orchestration.as_ref().unwrap().group[1].subgroup_of,
+            vec!["AllInstances", "OtherServices"]
+        );
+        assert_eq!(vm0.service_bundle_instance.len(), 1);
+        let sbi = &vm0.service_bundle_instance[0];
+        assert_eq!(sbi.service_bundle, "TireZoneController");
+        assert_eq!(sbi.name, vec!["tpms_driver", "tpms_driver2", "tpms_driver3"]);
+        assert_eq!(sbi.group, vec!["CriticalInstances", "OtherServices"]);
+        assert_eq!(sbi.orchestration.as_ref().unwrap().retries, Some(2));
+        assert_eq!(sbi.health.as_ref().unwrap().period_ms, 200);
+
+        let vm1 = &host.vm[1];
+        assert_eq!(vm1.name, "AnalyticsController");
+        assert_eq!(vm1.service_bundle_instance.len(), 2);
+        assert_eq!(vm1.service_bundle_instance[0].service_bundle, "TireAnalytics");
+        assert_eq!(vm1.service_bundle_instance[0].name, vec!["instance1"]);
+        assert_eq!(vm1.service_bundle_instance[1].service_bundle, "TireAnalytics");
+        assert_eq!(vm1.service_bundle_instance[1].name, vec!["instance2"]);
     }
 
     #[test]

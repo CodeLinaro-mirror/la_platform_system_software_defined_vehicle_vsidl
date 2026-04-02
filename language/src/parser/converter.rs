@@ -23,7 +23,7 @@ use pest::iterators::Pair;
 use protobuf::MessageField;
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
-use vsidl_v1::syntax::{BuildConfiguration, ServiceBundle, VsidlEntry};
+use vsidl_v1::syntax::{Apex, BuildConfiguration, Metadata, Resource, ServiceBundle, VsidlEntry};
 
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method as DiagnosticsMethod;
@@ -105,6 +105,9 @@ pub fn convert_to_vsidl_entry(pair: Pair<Rule>, file_path: &str) -> VsidlEntry {
             }
             Rule::vhal_mapping => {
                 vsidl_entry.vhal_mapping.push(convert_to_vhal_mapping(item, file_path));
+            }
+            Rule::apex => {
+                vsidl_entry.apex.push(convert_to_apex(item, file_path));
             }
             _ => (),
         }
@@ -312,6 +315,159 @@ pub fn convert_to_build_configuration(pair: Pair<Rule>, file_path: &str) -> Buil
         }
     }
     build_cfg
+}
+
+pub fn convert_to_apex(pair: Pair<Rule>, file_path: &str) -> Apex {
+    let mut apex = Apex::new();
+    apex.span = proto_span(pair.clone(), file_path);
+    let body = pair
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::apex_body)
+        .unwrap_or_else(|| panic!("Expected Rule::apex_body inside apex"));
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::apex_name_prop => {
+                let inner = get_inner_pair(item);
+                apex.name = unquote(inner.as_str());
+                apex.name_span = proto_span(inner, file_path);
+            }
+            Rule::apex_service_bundle => {
+                apex.service_bundle.push(convert_to_apex_service_bundle(item, file_path));
+            }
+            _ => (),
+        }
+    }
+    apex
+}
+
+pub fn convert_to_apex_service_bundle(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> vsidl_v1::syntax::apex::ServiceBundleManifest {
+    let mut manifest = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
+    manifest.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::apex_service_bundle_body)
+        .unwrap_or_else(|| panic!("Expected Rule::apex_service_bundle_body inside service_bundle"));
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::apex_service_bundle_name => {
+                let inner = get_inner_pair(item);
+                manifest.name = unquote(inner.as_str());
+                manifest.name_span = proto_span(inner, file_path);
+            }
+            Rule::apex_service_bundle_version_number => {
+                let inner = get_inner_pair(item);
+                manifest.version_number = Some(inner.as_str().parse().unwrap());
+                manifest.version_number_span = proto_span(inner, file_path);
+            }
+            Rule::apex_service_bundle_version_name => {
+                let inner = get_inner_pair(item);
+                manifest.version_name = Some(unquote(inner.as_str()));
+                manifest.version_name_span = proto_span(inner, file_path);
+            }
+            Rule::apex_service_bundle_log_tag => {
+                let inner = get_inner_pair(item);
+                manifest.log_tag = Some(unquote(inner.as_str()));
+                manifest.log_tag_span = proto_span(inner, file_path);
+            }
+            Rule::apex_service_bundle_native_library_path => {
+                let inner = get_inner_pair(item);
+                manifest.native_library_path = Some(unquote(inner.as_str()));
+                manifest.native_library_path_span = proto_span(inner, file_path);
+            }
+            Rule::apex_service_bundle_orchestration => {
+                manifest.orchestration = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_authz => {
+                manifest.authz = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_concal => {
+                manifest.concal = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_preferences => {
+                manifest.preferences = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_health => {
+                manifest.health = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_diagnostics => {
+                manifest.diagnostics = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_someip => {
+                manifest.someip = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_vsidl_schema => {
+                manifest.vsidl_schema = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_scheduling => {
+                manifest.scheduling = MessageField::some(convert_to_resource(item, file_path));
+            }
+            Rule::apex_service_bundle_metadata => {
+                manifest.metadata.push(convert_to_metadata(item, file_path));
+            }
+            _ => (),
+        }
+    }
+    manifest
+}
+
+pub fn convert_to_resource(pair: Pair<Rule>, file_path: &str) -> Resource {
+    let mut resource = Resource::new();
+    resource.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::resource_body)
+        .unwrap_or_else(|| panic!("Expected Rule::resource_body inside resource"));
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::resource_src => {
+                let inner = get_inner_pair(item);
+                resource.src = Some(unquote(inner.as_str()));
+                resource.src_span = proto_span(inner, file_path);
+            }
+            Rule::resource_dst => {
+                let inner = get_inner_pair(item);
+                resource.dst = Some(unquote(inner.as_str()));
+                resource.dst_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+    resource
+}
+
+pub fn convert_to_metadata(pair: Pair<Rule>, file_path: &str) -> Metadata {
+    let mut metadata = Metadata::new();
+    metadata.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::metadata_body)
+        .unwrap_or_else(|| panic!("Expected Rule::metadata_body inside metadata"));
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::metadata_key => {
+                let inner = get_inner_pair(item);
+                metadata.key = unquote(inner.as_str());
+                metadata.key_span = proto_span(inner, file_path);
+            }
+            Rule::metadata_value => {
+                let inner = get_inner_pair(item);
+                metadata.value = unquote(inner.as_str());
+                metadata.value_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+    metadata
 }
 
 pub fn convert_to_diagnostics_declaration(
@@ -2332,6 +2488,81 @@ mod test {
                 cfg.skip_codegen_span.clear();
                 cfg.special_fields.clear();
             }
+        }
+
+        for apex in &mut vsidl_entry_pest.apex {
+            apex.span.clear();
+            apex.name_span.clear();
+            for sb in &mut apex.service_bundle {
+                sb.span.clear();
+                sb.name_span.clear();
+                sb.version_number_span.clear();
+                sb.version_name_span.clear();
+                sb.log_tag_span.clear();
+                sb.native_library_path_span.clear();
+                if let Some(r) = sb.orchestration.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                if let Some(r) = sb.authz.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                if let Some(r) = sb.concal.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                if let Some(r) = sb.preferences.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                if let Some(r) = sb.health.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                if let Some(r) = sb.diagnostics.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                if let Some(r) = sb.someip.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                if let Some(r) = sb.vsidl_schema.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                if let Some(r) = sb.scheduling.as_mut() {
+                    r.span.clear();
+                    r.src_span.clear();
+                    r.dst_span.clear();
+                    r.special_fields.clear();
+                }
+                for m in &mut sb.metadata {
+                    m.span.clear();
+                    m.key_span.clear();
+                    m.value_span.clear();
+                    m.special_fields.clear();
+                }
+                sb.special_fields.clear();
+            }
+            apex.special_fields.clear();
         }
 
         for mapping in &mut vsidl_entry_pest.some_ip_mapping {

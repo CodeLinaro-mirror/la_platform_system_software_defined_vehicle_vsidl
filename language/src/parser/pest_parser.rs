@@ -33,7 +33,7 @@ IDENTIFIER = ${ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
 vsidl_file = {
     SOI ~
     (COMMENT | WHITESPACE)* ~
-    (package | sdv_service_bundle | some_ip_mapping | vhal_mapping | extension)* ~
+    (package | sdv_service_bundle | some_ip_mapping | vhal_mapping | apex | extension)* ~
     EOI
 }
 
@@ -42,6 +42,7 @@ package = { "package" ~ ":" ~ qualified_name_str }
 sdv_service_bundle = { ("sdv_service_bundle" | "service_bundle" ) ~ "{" ~ service_bundle_body ~ "}" }
 some_ip_mapping = { "some_ip_mapping" ~ "{" ~ some_ip_mapping_body ~ "}" }
 vhal_mapping = { "vhal_mapping" ~ "{" ~ vhal_mapping_body ~ "}" }
+apex = { "apex" ~ "{" ~ apex_body ~ "}" }
 extension = { "[" ~ qualified_name ~ "]" ~ "{" ~ message_body ~ "}" }
 
 // ServiceBundle Body
@@ -146,6 +147,70 @@ build_configuration_body = {
 
 build_configuration_target_name = { "target_name" ~ ":" ~ target_name_str }
 build_configuration_skip_codegen = { "skip_codegen" ~ ":" ~ skip_codegen }
+
+// APEX
+apex_body = {
+    (
+        apex_name_prop |
+        apex_service_bundle
+    )*
+}
+apex_name_prop = { "name" ~ ":" ~ string }
+apex_service_bundle = { "service_bundle" ~ "{" ~ apex_service_bundle_body ~ "}" }
+
+apex_service_bundle_body = {
+    (
+        apex_service_bundle_name |
+        apex_service_bundle_version_number |
+        apex_service_bundle_version_name |
+        apex_service_bundle_log_tag |
+        apex_service_bundle_native_library_path |
+        apex_service_bundle_orchestration |
+        apex_service_bundle_authz |
+        apex_service_bundle_concal |
+        apex_service_bundle_preferences |
+        apex_service_bundle_health |
+        apex_service_bundle_diagnostics |
+        apex_service_bundle_someip |
+        apex_service_bundle_vsidl_schema |
+        apex_service_bundle_scheduling |
+        apex_service_bundle_metadata
+    )*
+}
+
+apex_service_bundle_name = { "name" ~ ":" ~ string }
+apex_service_bundle_version_number = { "version_number" ~ ":" ~ integer }
+apex_service_bundle_version_name = { "version_name" ~ ":" ~ string }
+apex_service_bundle_log_tag = { "log_tag" ~ ":" ~ string }
+apex_service_bundle_native_library_path = { "native_library_path" ~ ":" ~ string }
+apex_service_bundle_orchestration = { "orchestration" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_authz = { "authz" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_concal = { "concal" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_preferences = { "preferences" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_health = { "health" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_diagnostics = { "diagnostics" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_someip = { "someip" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_vsidl_schema = { "vsidl_schema" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_scheduling = { "scheduling" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_metadata = { "metadata" ~ "{" ~ metadata_body ~ "}" }
+
+resource_body = {
+    (
+        resource_src |
+        resource_dst
+    )*
+}
+resource_src = { "src" ~ ":" ~ string }
+resource_dst = { "dst" ~ ":" ~ string }
+
+metadata_body = {
+    (
+        metadata_key |
+        metadata_value
+    )*
+}
+metadata_key = { "key" ~ ":" ~ string }
+metadata_value = { "value" ~ ":" ~ string }
 
 // String wrappers for textproto-like syntax
 service_bundle_name_str = ${ string }
@@ -726,6 +791,7 @@ impl Rule {
             Rule::sdv_service_bundle => "'service_bundle {'",
             Rule::some_ip_mapping => "'some_ip_mapping {'",
             Rule::vhal_mapping => "'vhal_mapping {'",
+            Rule::apex => "'apex {'",
             Rule::extension => "'[...] {'",
 
             Rule::service_bundle_name_prop => "'name:'",
@@ -735,6 +801,8 @@ impl Rule {
             Rule::client => "'client {'",
             Rule::unit_type => "'unit_type {'",
             Rule::build_configuration => "'build_cfg {'",
+
+            Rule::apex_service_bundle => "'service_bundle {'",
 
             Rule::some_ip_service_oriented_mapping => "'service_oriented_mapping {'",
             Rule::some_ip_rpc_interface_mapping => "'rpc_interface_mapping {'",

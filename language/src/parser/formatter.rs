@@ -178,6 +178,11 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
             context.has_seen_code = true;
             format_block(result, "vhal_mapping", pair.into_inner(), context);
         }
+        Rule::apex => {
+            ensure_newline(result, context, false);
+            context.has_seen_code = true;
+            format_block(result, "apex", pair.into_inner(), context);
+        }
         Rule::extension => {
             let mut inner = pair.into_inner();
             let name = inner.next().unwrap().as_str(); // qualified_name
@@ -271,6 +276,22 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::some_ip_array_type
         | Rule::some_ip_struct_field
         | Rule::some_ip_struct_field_type => {
+            let keyword = get_first_word(pair.as_str());
+            format_block(result, keyword, pair.into_inner(), context)
+        }
+
+        // System Graph
+        Rule::apex_service_bundle
+        | Rule::apex_service_bundle_orchestration
+        | Rule::apex_service_bundle_authz
+        | Rule::apex_service_bundle_concal
+        | Rule::apex_service_bundle_preferences
+        | Rule::apex_service_bundle_health
+        | Rule::apex_service_bundle_diagnostics
+        | Rule::apex_service_bundle_someip
+        | Rule::apex_service_bundle_vsidl_schema
+        | Rule::apex_service_bundle_scheduling
+        | Rule::apex_service_bundle_metadata => {
             let keyword = get_first_word(pair.as_str());
             format_block(result, keyword, pair.into_inner(), context)
         }
@@ -399,7 +420,17 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::some_ip_struct_body_length_field_size
         | Rule::some_ip_string_body_string_encoding
         | Rule::some_ip_struct_field_data_tag
-        | Rule::some_ip_struct_field_field_name => {
+        | Rule::some_ip_struct_field_field_name
+        | Rule::apex_name_prop
+        | Rule::apex_service_bundle_name
+        | Rule::apex_service_bundle_version_number
+        | Rule::apex_service_bundle_version_name
+        | Rule::apex_service_bundle_log_tag
+        | Rule::apex_service_bundle_native_library_path
+        | Rule::resource_src
+        | Rule::resource_dst
+        | Rule::metadata_key
+        | Rule::metadata_value => {
             let keyword = get_first_word(pair.as_str());
             format_property(result, keyword, pair, context)
         }

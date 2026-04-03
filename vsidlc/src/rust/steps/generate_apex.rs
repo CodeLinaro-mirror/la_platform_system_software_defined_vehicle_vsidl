@@ -31,22 +31,21 @@ use vsidl_v1_parser::rpc_server_symbol::RpcServerSymbol;
 use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
 use vsidl_v1_parser::SymbolTable;
 
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 struct AclUnitType {
     name: String,
     acl_name: String,
     members: BTreeSet<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 struct AclServiceUnit {
     name: String,
-    channel_name: String,
     acl_name: String,
     members: BTreeSet<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 struct AclData {
     message_unit_types: Vec<AclUnitType>,
     message_service_units: Vec<AclServiceUnit>,
@@ -138,8 +137,7 @@ impl GeneratorStepExecution for GenerateApex {
         let base_package_name =
             package_name.rsplit_once('.').map(|(p, _)| p).unwrap_or(&package_name);
 
-        let use_permissions =
-            !state.cli.use_acls && state.cli.target_api.to_lowercase() == "latest";
+        let use_permissions = state.cli.target_api.to_lowercase() == "latest";
 
         let data = json!({
             "year": crate::rust::generator::get_current_year(),
@@ -189,6 +187,9 @@ impl GeneratorStepExecution for GenerateApex {
 }
 
 fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
+    if !symbol_table.uses_pdk29() {
+        return AclData::default();
+    }
     let mut message_unit_types_map: BTreeMap<String, AclUnitType> = BTreeMap::new();
     let mut message_service_units = Vec::new();
 
@@ -235,7 +236,6 @@ fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
             let service_unit_name = publisher.service_unit_name(symbol_table, &channel);
             message_service_units.push(AclServiceUnit {
                 name: service_unit_name.clone(),
-                channel_name: channel.clone(),
                 acl_name: format!("{}-publisher-acl", service_unit_name.replace('_', "-")),
                 members: subscribers,
             });
@@ -278,11 +278,6 @@ fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
         let service_unit_name = server.service_unit_name(symbol_table);
         rpc_service_units.push(AclServiceUnit {
             name: service_unit_name.clone(),
-            channel_name: if symbol_table.uses_pdk29() {
-                "".to_string()
-            } else {
-                RpcServerSymbol::channel(server, symbol_table).name()
-            },
             acl_name: format!("{}-client-acl", service_unit_name.replace('_', "-")),
             members: clients,
         });
@@ -298,6 +293,9 @@ fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
 
 fn generate_permissions_data(symbol_table: &SymbolTable) -> BTreeMap<String, PermissionBundleData> {
     let mut permissions_map: BTreeMap<String, PermissionBundleData> = BTreeMap::new();
+    if symbol_table.uses_pdk29() {
+        return permissions_map;
+    }
 
     // Publishers
     for publisher in symbol_table.get_all_publisher_symbols() {

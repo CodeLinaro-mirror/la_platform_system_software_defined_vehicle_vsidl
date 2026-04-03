@@ -123,28 +123,6 @@ macro_rules! define_common_templates {
             ),
             ("service_bundles/struct", include_str!(concat!($prefix, "/generated_rs/service_bundles/struct.hbs"))),
 
-            /* Publisher Module Impls */
-            (
-                "service_bundles/publisher/impl_metadata/impl",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/publisher/impl_metadata/impl.hbs")),
-            ),
-            (
-                "service_bundles/publisher/impl_channel/impl",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/publisher/impl_channel/impl.hbs")),
-            ),
-
-            /* Subscriber Module Impls */
-            (
-                "service_bundles/subscriber/impl_channel/impl",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/subscriber/impl_channel/impl.hbs")),
-            ),
-
-            /* Publisher Module Impl Functions */
-            (
-                "generated_rs/service_bundles/publisher/impl_metadata/functions/get_message_metadata",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/publisher/impl_metadata/functions/get_message_metadata.hbs")),
-            ),
-
             /* Diagnostics */
             ("diagnostics", include_str!("../diagnostics/templates/diagnostics.hbs")),
             ("data_item_server", include_str!("../diagnostics/templates/server/data_item.hbs")),
@@ -161,7 +139,6 @@ macro_rules! define_common_templates {
                 "routine_handler_types_list",
                 include_str!("../diagnostics/templates/routine_control/types_list.hbs"),
             ),
-
             (
                 "apex_android_bp",
                 include_str!(concat!($prefix, "/apex/Android.bp.hbs")),
@@ -181,14 +158,6 @@ macro_rules! define_common_templates {
             (
                 "sdv_service_bundles_manifest",
                 include_str!(concat!($prefix, "/apex/sdv_service_bundles_manifest.textproto.hbs")),
-            ),
-            (
-                "acls_android_bp",
-                include_str!(concat!($prefix, "/configs/acls/Android.bp.hbs")),
-            ),
-            (
-                "service_bundles_acls",
-                include_str!(concat!($prefix, "/configs/acls/service_bundles_acls.textproto.hbs")),
             ),
             (
                 "orchestration_android_bp",
@@ -223,60 +192,18 @@ define_common_templates!(COMMON_TEMPLATES_PDK29, "../templates/pdk29");
 const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
     /* Publisher Module Impls */
     (
-        "service_bundles/publisher/impl_identity/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_identity/impl.hbs"),
+        "service_bundles/publisher/impl_descriptors/impl",
+        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_descriptors/impl.hbs"),
     ),
-    (
-        "service_bundles/publisher/impl_metadata/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_metadata/impl.hbs"),
-    ),
-    (
-        "service_bundles/publisher/impl_to_type_name/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_to_type_name/impl.hbs"),
+    ("service_bundles/publisher/impl_descriptors/functions/get_message_metadata",
+        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_descriptors/functions/get_message_metadata.hbs"),
     ),
 
     /* Subscriber Module Impls */
     (
-        "service_bundles/subscriber/impl_identity/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_identity/impl.hbs"),
+        "service_bundles/subscriber/impl_descriptors/impl",
+        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_descriptors/impl.hbs"),
     ),
-    (
-        "service_bundles/subscriber/impl_to_type_name/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_to_type_name/impl.hbs"),
-    ),
-
-    /* Publisher Module Impl Functions */
-    (
-        "generated_rs/service_bundles/publisher/impl_identity/functions/get_name",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_identity/functions/get_name.hbs"),
-    ),
-    (
-        "generated_rs/service_bundles/publisher/impl_identity/functions/get_service_unit_name",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_identity/functions/get_service_unit_name.hbs"),
-    ),
-    (
-        "generated_rs/service_bundles/publisher/impl_identity/functions/get_capacity",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_identity/functions/get_capacity.hbs"),
-    ),
-    (
-        "generated_rs/service_bundles/publisher/impl_metadata/functions/get_message_metadata",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_metadata/functions/get_message_metadata.hbs"),
-    ),
-    (
-        "generated_rs/service_bundles/publisher/impl_to_type_name/functions/type_name",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_to_type_name/functions/type_name.hbs"),
-    ),
-
-    /* Subscriber Module Impl Functions */
-    (
-        "generated_rs/service_bundles/subscriber/impl_identity/functions/get_name",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_identity/functions/get_name.hbs"),
-    ),
-    (
-        "generated_rs/service_bundles/subscriber/impl_to_type_name/functions/type_name",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_to_type_name/functions/type_name.hbs"),
-    ),
-
     /* Service Bundle Builder Functions */
     (
         "service_bundles/functions/service_bundle_builder",
@@ -309,22 +236,6 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
         include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor/impl.hbs")
     ),
     (
-        "service_bundles/rpc_client/impl_to_type_name/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_to_type_name/impl.hbs")
-    ),
-    (
-        "service_bundles/rpc_client/impl_to_type_name/functions/type_name",
-        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_to_type_name/functions/type_name.hbs")
-    ),
-    (
-        "service_bundles/rpc_client/impl_descriptor_trait/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor_trait/impl.hbs")
-    ),
-    (
-        "service_bundles/rpc_client/impl_descriptor_trait/functions/get_channel",
-        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor_trait/functions/get_channel.hbs")
-    ),
-    (
         "permissions_android_bp",
         include_str!("../templates/latest/configs/permissions/Android.bp.hbs")),
     (
@@ -333,6 +244,31 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
 ];
 
 const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
+    /* Subscriber Module Impls */
+    (
+        "service_bundles/subscriber/impl_channel/impl",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/subscriber/impl_channel/impl.hbs"
+        ),
+    ),
+    /* Publisher Module Impl Functions */
+    (
+        "service_bundles/publisher/impl_channel/impl",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/publisher/impl_channel/impl.hbs"
+        ),
+    ),
+    (
+        "service_bundles/publisher/impl_metadata/impl",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/publisher/impl_metadata/impl.hbs"
+        ),
+    ),
+    (
+        "service_bundles/publisher/impl_metadata/functions/get_message_metadata",
+       include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/publisher/impl_metadata/functions/get_message_metadata.hbs"),
+    ),
     (
         "service_bundles/functions/take_publisher",
         include_str!(
@@ -352,6 +288,11 @@ const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
         include_str!(
             "../templates/pdk29//generated_rs/service_bundles/subscriber/impl_metadata/impl.hbs"
         ),
+    ),
+    ("acls_android_bp", include_str!("../templates/pdk29/configs/acls/Android.bp.hbs")),
+    (
+        "service_bundles_acls",
+        include_str!("../templates/pdk29/configs/acls/service_bundles_acls.textproto.hbs"),
     ),
 ];
 

@@ -479,7 +479,7 @@ mod tests {
             HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]);
 
         let fqin_str =
-            "ignored:com.sdv.google.sample.test_try_get_data_from_remote_agent.Client/ignored";
+            "ignored:com.sdv.google.sample.vsidl_provider.Client/testtrygetdatafromremoteagent";
         let remote_provider_from_agent = ProviderFromAgent::new_from_remote_agent(
             ContextRef::create(ServiceFqin::from_str(fqin_str).expect("Valid ServiceFqin")),
             data_types,
@@ -530,7 +530,8 @@ mod tests {
         let data_types =
             HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]);
 
-        let fqin_str = "ignored:com.sdv.google.sample.test_try_get_data_from_agent.Client/ignored";
+        let fqin_str =
+            "ignored:com.sdv.google.sample.vsidl_provider.Client/testtrygetdatafromagent";
         let provider_from_agent = ProviderFromAgent::new_from_agent(
             ContextRef::create(ServiceFqin::from_str(fqin_str).expect("Valid ServiceFqin")),
             data_types,
@@ -666,7 +667,7 @@ mod tests {
         // setup Binder thread pool to enable use of Comms "listener" API.
         sdv_dump::ProcessState::start_thread_pool();
 
-        let fqin_str = format!("ignored:com.sdv.google.sample.{test_name}.Client/ignored");
+        let fqin_str = format!("ignored:com.sdv.google.sample.vsidl_provider.Client/{test_name}");
         let ctx = ContextRef::create(ServiceFqin::from_str(&fqin_str).expect("Valid ServiceFqin"));
 
         let data_types: Vec<HashSet<DataType>> = vec![
@@ -687,22 +688,19 @@ mod tests {
 
     #[tokio::test]
     async fn test_vsidl_init_succeeds() {
-        run_test("test_fixture_vsidl_init_succeeds", test_fixture_vsidl_init_succeeds).await;
+        run_test("initsucceeds", test_fixture_vsidl_init_succeeds).await;
     }
 
     #[tokio::test]
     async fn test_vsidl_provider_diagnostics_api_succeeds() {
-        run_test(
-            "test_fixture_vsidl_provider_diagnostics_api_succeeds",
-            test_fixture_vsidl_provider_diagnostics_api_succeeds,
-        )
-        .await;
+        run_test("diagnosticsapisucceeds", test_fixture_vsidl_provider_diagnostics_api_succeeds)
+            .await;
     }
 
     #[tokio::test]
     async fn test_vsidl_provider_pubsub_metadata_api_succeeds() {
         run_test(
-            "test_fixture_vsidl_provider_pubsub_metadata_api_succeeds",
+            "pubsubmetadataapisucceeds",
             test_fixture_vsidl_provider_pubsub_metadata_api_succeeds,
         )
         .await;
@@ -711,7 +709,7 @@ mod tests {
     #[tokio::test]
     async fn test_vsidl_provider_rpc_descriptor_api_succeeds() {
         run_test(
-            "test_fixture_vsidl_provider_rpc_descriptor_api_succeeds",
+            "rpcdescriptorapisucceeds",
             test_fixture_vsidl_provider_rpc_descriptor_api_succeeds,
         )
         .await;
@@ -719,14 +717,13 @@ mod tests {
 
     #[tokio::test]
     async fn test_vsidl_provider_api_fails() {
-        run_test("test_fixture_vsidl_provider_api_fails", test_fixture_vsidl_provider_api_fails)
-            .await;
+        run_test("apifails", test_fixture_vsidl_provider_api_fails).await;
     }
 
     #[tokio::test]
     async fn test_vsidl_provider_with_import_catalog_dependencies_succeeds() {
         run_test(
-            "test_fixture_vsidl_provider_with_import_catalog_dependencies_succeeds",
+            "withimportcatalogdependenciessucceeds",
             test_fixture_vsidl_provider_with_import_catalog_dependencies_succeeds,
         )
         .await;
@@ -735,7 +732,7 @@ mod tests {
     #[tokio::test]
     async fn test_vsidl_provider_with_import_well_known_dependencies_succeeds() {
         run_test(
-            "test_fixture_vsidl_provider_with_import_well_known_dependencies_succeeds",
+            "withimportwellknowndependenciessucceeds",
             test_fixture_vsidl_provider_with_import_well_known_dependencies_succeeds,
         )
         .await;
@@ -744,7 +741,7 @@ mod tests {
     #[tokio::test]
     async fn test_vsidl_provider_message_descriptor_api_succeeds() {
         run_test(
-            "test_fixture_vsidl_provider_message_descriptor_api_succeeds",
+            "messagedescriptorapisucceeds",
             test_fixture_vsidl_provider_message_descriptor_api_succeeds,
         )
         .await;
@@ -753,7 +750,7 @@ mod tests {
     #[tokio::test]
     async fn test_vsidl_provider_message_descriptor_api_fails() {
         run_test(
-            "test_fixture_vsidl_provider_message_descriptor_api_fails",
+            "messagedescriptorapifails",
             test_fixture_vsidl_provider_message_descriptor_api_fails,
         )
         .await;
@@ -766,7 +763,7 @@ mod tests {
 
         let ctx = ContextRef::create(
             ServiceFqin::from_str(
-                "ignored:com.sdv.google.sample.test_create_client_is_unavailable.Client/ignored",
+                "ignored:com.sdv.google.sample.vsidl_provider.Client/testcreateclientisunavailable",
             )
             .expect("Valid ServiceFqin"),
         );

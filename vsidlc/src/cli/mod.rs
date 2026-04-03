@@ -92,17 +92,13 @@ pub struct Cli {
     #[arg(long)]
     pub(crate) apex: bool,
 
-    /// Optional. When set, ACLs are generated instead of Permissions.
-    #[arg(long)]
-    pub(crate) use_acls: bool,
-
     /// Optional. When set, Rust services code is generated for each service bundle.
     #[arg(long)]
     pub(crate) services: bool,
 
     /// Optional. Specifies the target API level for code generation.
     /// Examples: "latest", "pdk29".
-    #[arg(long, default_value = "pdk29")]
+    #[arg(long, default_value = "latest")]
     pub(crate) target_api: String,
 
     /// Suppress all compiler warnings. Errors stay enabled.
@@ -139,6 +135,18 @@ mod test {
     use super::*;
     use clap::Parser;
     use std::path::PathBuf;
+
+    #[test]
+    fn test_execute_default_target_api() {
+        // GIVEN a list of vsidlc command line argument without --target-api
+        let args = vec!["fakeCommand", "--catalog-path", "catalog", "--output-path", "output"];
+
+        // WHEN Cli is parsing those arguments
+        let cli = Cli::parse_from(args);
+
+        // THEN Cli is correctly initialized with default target-api
+        assert_eq!(cli.target_api, "latest");
+    }
 
     #[test]
     fn test_execute() {

@@ -138,6 +138,7 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::some_ip_service_mapping
         | Rule::some_ip_instance
         | Rule::some_ip_sdv_service_unit_parameterization_block
+        | Rule::some_ip_sdv_topic_parameterization_block
         | Rule::some_ip_instance_impl
         | Rule::some_ip_offered_interface
         | Rule::some_ip_offered_interface_sdv_unit_type
@@ -168,6 +169,11 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::some_ip_array_type
         | Rule::some_ip_struct_field
         | Rule::some_ip_struct_field_type
+        | Rule::some_ip_service_oriented_mapping
+        | Rule::some_ip_rpc_interface_mapping
+        | Rule::some_ip_rpc_channel_mapping
+        | Rule::some_ip_publication_mapping
+        | Rule::some_ip_topic_mapping
 
         // --- Literals (True/False) ---
         | Rule::boolean => Some(SemanticTokenType::KEYWORD),
@@ -212,6 +218,7 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::diagnostics_event_extended_data_message_name
         | Rule::diagnostics_event_fault_listener_mask
         | Rule::diagnostics_event_service_unit_name
+        | Rule::diagnostics_event_topic
 
         // --- VHAL Properties ---
         | Rule::vhal_data_source_unit_type
@@ -250,6 +257,9 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::some_ip_instance_id
         | Rule::some_ip_sdv_service_unit_parameterization_block_key
         | Rule::some_ip_sdv_service_unit_parameterization_block_value
+        | Rule::some_ip_sdv_topic_parameterization_block_key
+        | Rule::some_ip_sdv_topic
+        | Rule::some_ip_capacity
         | Rule::some_ip_service_unit
         | Rule::some_ip_unit_type_ref_package_name
         | Rule::some_ip_unit_type_ref_service_bundle_name
@@ -291,7 +301,13 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::some_ip_array_body_length_field_size
         | Rule::some_ip_struct_body_length_field_size
         | Rule::some_ip_struct_field_data_tag
-        | Rule::some_ip_struct_field_field_name => Some(SemanticTokenType::PROPERTY),
+        | Rule::some_ip_struct_field_field_name
+        | Rule::some_ip_simple_event_topic
+        | Rule::some_ip_event_part_topic
+        | Rule::some_ip_rpc_channel_mapping_channel
+        | Rule::some_ip_rpc_channel_mapping_instance_id
+        | Rule::some_ip_topic_mapping_topic
+        | Rule::some_ip_topic_mapping_instance_id => Some(SemanticTokenType::PROPERTY),
 
         // =========================================================================
         // OTHER

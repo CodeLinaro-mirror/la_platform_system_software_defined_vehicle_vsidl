@@ -32,6 +32,7 @@ use vsidl_v1_parser::line_col_to_offset;
 use vsidl_v1_parser::pest_parser::Rule;
 use vsidl_v1_parser::Scope;
 use vsidl_v1_parser::SymbolTable;
+use walkdir::WalkDir;
 
 /// Handles a textDocument/completion request.
 pub(crate) fn on_completion(
@@ -72,6 +73,7 @@ enum SymbolCompletionType {
     PubSubChannel,
     RpcChannel,
     Topic,
+    File,
     None,
 }
 
@@ -1063,6 +1065,7 @@ impl LanguageConfig {
                     SymbolCompletionType::PubSubChannel
                 }
             }
+            "src" | "dst" => SymbolCompletionType::File,
             _ => SymbolCompletionType::None,
         }
     }
@@ -1740,6 +1743,9 @@ impl<'a> CompletionSession<'a> {
                     }
                 }
             }
+            SymbolCompletionType::File => {
+                self.suggest_files(cursor_ctx, items);
+            }
             SymbolCompletionType::None => return,
         }
 
@@ -1750,6 +1756,36 @@ impl<'a> CompletionSession<'a> {
                 || display_name.contains(&cursor_ctx.search_term)
             {
                 items.push(CompletionBuilder::symbol(display_name, fqn, span, kind, cursor_ctx));
+            }
+        }
+    }
+
+    /// Suggests file paths from the catalog directory.
+    fn suggest_files(&self, cursor_ctx: &CursorContext, items: &mut Vec<CompletionItem>) {
+        let catalog_path = match &self.context.cli.catalog_path {
+            Some(path) => path,
+            None => return,
+        };
+
+        for entry in WalkDir::new(catalog_path).into_iter().filter_map(|e| e.ok()) {
+            if entry.file_type().is_file() {
+                let path = entry.path();
+                let relative_path = match path.strip_prefix(catalog_path) {
+                    Ok(p) => p.to_string_lossy().to_string(),
+                    Err(_) => continue,
+                };
+
+                if cursor_ctx.search_term.is_empty()
+                    || relative_path.contains(&cursor_ctx.search_term)
+                {
+                    items.push(CompletionBuilder::symbol(
+                        relative_path.clone(),
+                        relative_path,
+                        None,
+                        CompletionItemKind::FILE,
+                        cursor_ctx,
+                    ));
+                }
             }
         }
     }
@@ -2183,6 +2219,57 @@ service_bundle {
         // THEN the character offset calculation remains accurate and the request completes successfully
         let result = on_completion(&file_provider, &mut context, params);
         assert!(result.is_ok());
+        Ok(())
+    }
+
+    #[test]
+    fn test_completion_file_path() -> anyhow::Result<()> {
+        let (file_provider, mut context, temp_dir) = setup_test_state();
+
+        // Create a subdirectory and a file in it
+        let sub_dir = temp_dir.path().join("configs");
+        std::fs::create_dir(&sub_dir)?;
+        let custom_config_path = sub_dir.join("my_orch.textproto");
+        std::fs::write(&custom_config_path, "content")?;
+
+        let vsidl_file_path = temp_dir.path().join("test_apex.vsidl");
+        let content = r#"package: "com.sdv.tm"
+apex {
+  name: "my_apex"
+  service_bundle {
+    name: "MyBundle"
+    orchestration {
+      src: ""
+    }
+  }
+}"#;
+        std::fs::write(&vsidl_file_path, content)?;
+
+        // Request completion inside src: ""
+        let params = CompletionParams {
+            text_document_position: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: Url::from_file_path(&vsidl_file_path).unwrap(),
+                },
+                position: Position { line: 6, character: 11 },
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+            context: None,
+        };
+
+        let result = on_completion(&file_provider, &mut context, params)?;
+        assert!(result.is_some(), "Result should be Some for file path completion");
+
+        if let CompletionResponse::Array(items) = result.unwrap() {
+            let labels: Vec<String> = items.iter().map(|i| i.label.clone()).collect();
+            // Should contain the relative path to our created file
+            // Note: CompletionBuilder adds quotes if not present, but here we are already inside quotes
+            // because character 11 is after the first ".
+            assert!(labels.iter().any(|l| l.contains("configs/my_orch.textproto")));
+        } else {
+            panic!("Expected array response");
+        }
         Ok(())
     }
 }

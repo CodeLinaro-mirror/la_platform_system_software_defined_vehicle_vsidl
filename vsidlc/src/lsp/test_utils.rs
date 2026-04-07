@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::Cli;
+use crate::{AndroidBpFormat, Cli, TextprotoFormat};
 use ::formatter::Format;
 use std::fs::File;
 use std::io::Write;
@@ -34,11 +34,14 @@ service_bundle {
   publisher {
     message: "com.sdv.tm.TirePressure"
     channel: "FRONT_RIGHT"
+    topic: "front-right"
+    capacity: 8
   }
 
   subscriber {
     message: "TirePressure"
     channel: "FRONT_RIGHT"
+    topic: "front-right"
   }
 }"##;
     vsidl_file.write_all(file_content.as_bytes()).expect("Failed to write to vsidl file");
@@ -69,7 +72,9 @@ message TirePressure {
   };
 
   uint32 pressure = 1;
-}"##;
+}
+
+service TestService { rpc Do(google.protobuf.Empty) returns (google.protobuf.Empty); }"##;
     proto_file.write_all(file_content.as_bytes()).expect("Failed to write to proto file");
 
     // Create a dummy Android.bp file
@@ -96,12 +101,15 @@ pub(crate) fn setup_mock_cli(temp_dir: &TempDir) -> Cli {
         no_pest: false,
         dependency_catalog_path: Vec::new(),
         rust_formatter: Format::None,
+        android_bp_formatter: AndroidBpFormat::None,
+        textproto_formatter: TextprotoFormat::None,
         explain: None,
         genrule: false,
         apex: false,
         services: false,
         target_api: "pdk29".to_string(),
-        no_warn: false,
+        no_warn: true,
+        use_acls: false,
         lsp: true,
     }
 }

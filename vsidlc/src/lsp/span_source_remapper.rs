@@ -16,8 +16,9 @@
 
 use crate::lsp::shadow_workspace::ShadowWorkspace;
 use protobuf::MessageField;
+use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
-use vsidl_v1::syntax::{BuildConfiguration, ServiceBundle, Span, VsidlEntry};
+use vsidl_v1::syntax::{BuildConfiguration, ServiceBundle, VsidlEntry};
 use vsidl_v1_parser::visitors::visitor_mut::VsidlVisitorMut;
 use vsidl_v1_parser::Catalog;
 
@@ -79,6 +80,8 @@ impl<'a> VsidlVisitorMut for SpanSourceRemapper<'a> {
         self.update_message_field_span(&mut node.span);
         self.update_message_field_span(&mut node.message_span);
         self.update_spans(&mut node.channel_span);
+        self.update_spans(&mut node.topic_span);
+        self.update_message_field_span(&mut node.capacity_span);
         self.update_message_field_span(&mut node.service_unit_name_span);
     }
 
@@ -86,17 +89,20 @@ impl<'a> VsidlVisitorMut for SpanSourceRemapper<'a> {
         self.update_message_field_span(&mut node.span);
         self.update_message_field_span(&mut node.message_span);
         self.update_spans(&mut node.channel_span);
+        self.update_spans(&mut node.topic_span);
     }
 
     fn start_visit_server(&mut self, node: &mut Server) {
         self.update_message_field_span(&mut node.span);
         self.update_message_field_span(&mut node.service_span);
+        self.update_message_field_span(&mut node.channel_span);
         self.update_message_field_span(&mut node.service_unit_name_span);
     }
 
     fn start_visit_client(&mut self, node: &mut Client) {
         self.update_message_field_span(&mut node.span);
         self.update_message_field_span(&mut node.service_span);
+        self.update_message_field_span(&mut node.channel_span);
     }
 
     fn start_visit_build_cfg(&mut self, node: &mut BuildConfiguration) {

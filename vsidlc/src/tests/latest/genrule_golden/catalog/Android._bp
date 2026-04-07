@@ -39,5 +39,5 @@ genrule {
         "'$(locations :vsidl_golden_test_catalog)' " +
         "$(genDir) " +
         "$(out)" +
-        " -- --target-api latest",
+        " -- --no-warn --target-api latest",
 }

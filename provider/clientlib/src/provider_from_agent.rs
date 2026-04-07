@@ -479,7 +479,7 @@ mod tests {
             HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]);
 
         let fqin_str =
-            "ignored:com.sdv.google.sample.vsidl_provider.Client/testtrygetdatafromremoteagent";
+            "ignored:com.android.sdv.sample.vsidl_provider.Client/testtrygetdatafromremoteagent";
         let remote_provider_from_agent = ProviderFromAgent::new_from_remote_agent(
             ContextRef::create(ServiceFqin::from_str(fqin_str).expect("Valid ServiceFqin")),
             data_types,
@@ -531,7 +531,7 @@ mod tests {
             HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]);
 
         let fqin_str =
-            "ignored:com.sdv.google.sample.vsidl_provider.Client/testtrygetdatafromagent";
+            "ignored:com.android.sdv.sample.vsidl_provider.Client/testtrygetdatafromagent";
         let provider_from_agent = ProviderFromAgent::new_from_agent(
             ContextRef::create(ServiceFqin::from_str(fqin_str).expect("Valid ServiceFqin")),
             data_types,
@@ -667,7 +667,7 @@ mod tests {
         // setup Binder thread pool to enable use of Comms "listener" API.
         sdv_dump::ProcessState::start_thread_pool();
 
-        let fqin_str = format!("ignored:com.sdv.google.sample.vsidl_provider.Client/{test_name}");
+        let fqin_str = format!("ignored:com.android.sdv.sample.vsidl_provider.Client/{test_name}");
         let ctx = ContextRef::create(ServiceFqin::from_str(&fqin_str).expect("Valid ServiceFqin"));
 
         let data_types: Vec<HashSet<DataType>> = vec![
@@ -763,7 +763,7 @@ mod tests {
 
         let ctx = ContextRef::create(
             ServiceFqin::from_str(
-                "ignored:com.sdv.google.sample.vsidl_provider.Client/testcreateclientisunavailable",
+                "ignored:com.android.sdv.sample.vsidl_provider.Client/testcreateclientisunavailable",
             )
             .expect("Valid ServiceFqin"),
         );

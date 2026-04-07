@@ -25,17 +25,17 @@ service_bundle {
     diagnostics_declaration {
         data_item {
             id: "data_item"
-            message_name: "com.sdv.google.sample.vsidl_provider.DataItem"
+            message_name: "com.android.sdv.sample.vsidl_provider.DataItem"
         }
 
         routine {
             id: "routine"
             start {
-                request: "com.sdv.google.sample.vsidl_provider.DataItem"
+                request: "com.android.sdv.sample.vsidl_provider.DataItem"
                 response: "google.protobuf.Timestamp"
             }
             stop {
-                response: "com.sdv.google.sample.vsidl_provider.TirePressure"
+                response: "com.android.sdv.sample.vsidl_provider.TirePressure"
             }
         }
     }

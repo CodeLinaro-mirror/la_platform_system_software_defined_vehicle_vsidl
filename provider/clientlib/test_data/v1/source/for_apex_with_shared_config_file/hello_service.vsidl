@@ -20,6 +20,6 @@ service_bundle {
     name: "HelloService"
 
     server {
-        service: "com.sdv.google.sample.vsidl_provider.HelloInterface"
+        service: "com.android.sdv.sample.vsidl_provider.HelloInterface"
     }
 }

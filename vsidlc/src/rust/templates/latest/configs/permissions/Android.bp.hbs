@@ -21,13 +21,12 @@ package {
 {{#each service_bundles}}
 // Permissions policy for {{this.name}} service bundle.
 prebuilt_etc {
-    name: "{{this.full_name}}.permissions.config",
-    sub_dir: "permissions",
-    src: "{{this.full_name}}.permissions.textproto",
-    // Filename is used in sdv service bundle metadata manifest.
-    filename: "{{this.full_name}}.permissions",
-    // Disable direct installation of the manifest to one of the partitions.
-    // The manifest will be used only inside of service bundles registry apexes.
+    name: "{{this.resources.authz.target_name}}",
+    {{#if this.resources.authz.sub_dir}}
+    relative_install_path: "{{this.resources.authz.sub_dir}}",
+    {{/if}}
+    src: "{{this.resources.authz.filename}}",
+    filename: "{{this.resources.authz.filename}}",
     installable: false,
 }
 {{/each}}

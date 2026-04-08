@@ -14,6 +14,7 @@
 
 use crate::rust::generator_chain_builder::GeneratorChainBuilder;
 use crate::rust::generator_tool_state::GeneratorToolState;
+use crate::rust::steps::collect_apex_data::CollectApexData;
 use crate::rust::steps::generate_apex::GenerateApex;
 use crate::rust::steps::generate_diagnostics::GenerateDiagnostics;
 use crate::rust::steps::generate_main_android_bp::GenerateMainAndroidBp;
@@ -49,6 +50,7 @@ pub fn generate_middleware(
         .add_step(Box::new(GenerateServiceBundle))
         .add_step(Box::new(GenerateRpc))
         .add_step(Box::new(GenerateDiagnostics))
+        .add_step(Box::new(CollectApexData))
         .add_step(Box::new(GenerateApex))
         .add_step(Box::new(GenerateServices))
         .build()
@@ -66,12 +68,11 @@ pub(crate) fn get_current_year() -> i32 {
 }
 
 pub(crate) fn extract_filename(path: &str) -> &str {
-    match path.rsplit_once('/') {
+    let filename = match path.rsplit_once('/') {
         None => path,
         Some((_, suffix)) => suffix,
-    }
-    .strip_suffix(".proto")
-    .unwrap()
+    };
+    filename.strip_suffix(".proto").unwrap_or(filename)
 }
 
 pub(crate) fn get_rpc_crate_name(package: String, type_: String) -> String {

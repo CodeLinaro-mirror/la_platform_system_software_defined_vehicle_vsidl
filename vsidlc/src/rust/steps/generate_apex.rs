@@ -148,7 +148,6 @@ impl GeneratorStepExecution for GenerateApex {
             "acls": acl_data,
             "permissions": permissions_data,
             "use_permissions": use_permissions,
-            "use_acls": !use_permissions,
         });
 
         generate_apex_files(

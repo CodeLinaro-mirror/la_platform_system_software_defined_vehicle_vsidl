@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use crate::rust::steps::apex_data::ApexData;
 use crate::{AndroidBpFileGroups, Cli};
 use handlebars::Handlebars;
 use vsidl_v1_parser::{FindingCollector, SymbolTable};
@@ -30,6 +31,8 @@ pub struct GeneratorToolState {
     pub main_genrule_name: Option<String>,
     /// Collects findings (warnings, errors) during the generation process.
     pub finding_collector: FindingCollector,
+    /// Data for APEX and configuration generation.
+    pub apex_data: Vec<ApexData>,
 }
 
 impl GeneratorToolState {
@@ -41,6 +44,7 @@ impl GeneratorToolState {
             handlebars: None,
             main_genrule_name: None,
             finding_collector: FindingCollector::default(),
+            apex_data: Vec::new(),
         }
     }
 }

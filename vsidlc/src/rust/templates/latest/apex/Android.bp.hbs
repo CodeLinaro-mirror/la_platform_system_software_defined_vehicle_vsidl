@@ -24,7 +24,7 @@ apex {
     name: "{{package_name}}",
     native_shared_libs: [
         {{#each service_bundles}}
-        "libsdv_lm_{{snake_case this.name}}",
+        "libsdv_lm_{{snake_case this.full_name}}",
         {{/each}}
     ],
     // Security contexts to files in the APEX.
@@ -42,9 +42,14 @@ apex {
         // Authorization policy files.
         {{#if use_permissions}}
         {{#each service_bundles}}
-        "{{this.full_name}}.permissions.config",
+        "{{this.resources.authz.target_name}}",
         {{/each}}
         {{else}}
+        {{#each service_bundles}}
+        {{#if this.resources.authz.src}}
+        "{{this.resources.authz.target_name}}",
+        {{/if}}
+        {{/each}}
         "{{package_name}}.acls.config",
         {{/if}}
         // Orchestration configuration.
@@ -58,19 +63,27 @@ apex {
         {{#if vms}}
         {{#each vms}}
         {{#each this.instances}}
-        "{{../name}}.{{this.service_bundle}}.orch.config",
+        "{{this.orchestration.target_name}}",
         {{/each}}
         {{/each}}
         {{else}}
         {{#each service_bundles}}
-        "{{../base_package_name}}.{{this.short_name}}.orch.config",
+        "{{this.resources.orchestration.target_name}}",
         {{/each}}
         {{/if}}
         {{#each service_bundles}}
         {{#if this.health}}
         // Health configuration.
-        "{{this.full_name}}.health_config",
+        "{{this.resources.health.target_name}}",
         {{/if}}
+        {{/each}}
+        {{~#each service_bundles}}
+        {{~#if this.resources.concal.src}}"{{this.resources.concal.target_name}}",{{/if}}
+        {{~#if this.resources.preferences.src}}"{{this.resources.preferences.target_name}}",{{/if}}
+        {{~#if this.resources.diagnostics.src}}"{{this.resources.diagnostics.target_name}}",{{/if}}
+        {{~#if this.resources.someip.src}}"{{this.resources.someip.target_name}}",{{/if}}
+        {{~#if this.resources.vsidl_schema.src}}"{{this.resources.vsidl_schema.target_name}}",{{/if}}
+        {{~#if this.resources.scheduling.src}}"{{this.resources.scheduling.target_name}}",{{/if}}
         {{/each}}
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
@@ -107,3 +120,77 @@ linker_config {
     // The linker configuration will be used only inside of service bundles registry apexes.
     installable: false,
 }
+
+{{#each service_bundles}}
+{{#if this.resources.concal.src}}
+prebuilt_etc {
+    name: "{{this.resources.concal.target_name}}",
+    src: "{{this.resources.concal.filename}}",
+    {{#if this.resources.concal.sub_dir}}
+    relative_install_path: "{{this.resources.concal.sub_dir}}",
+    {{/if}}
+    filename: "{{this.resources.concal.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if this.resources.preferences.src}}
+prebuilt_etc {
+    name: "{{this.resources.preferences.target_name}}",
+    src: "{{this.resources.preferences.filename}}",
+    {{#if this.resources.preferences.sub_dir}}
+    relative_install_path: "{{this.resources.preferences.sub_dir}}",
+    {{/if}}
+    filename: "{{this.resources.preferences.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if this.resources.diagnostics.src}}
+prebuilt_etc {
+    name: "{{this.resources.diagnostics.target_name}}",
+    src: "{{this.resources.diagnostics.filename}}",
+    {{#if this.resources.diagnostics.sub_dir}}
+    relative_install_path: "{{this.resources.diagnostics.sub_dir}}",
+    {{/if}}
+    filename: "{{this.resources.diagnostics.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if this.resources.someip.src}}
+prebuilt_etc {
+    name: "{{this.resources.someip.target_name}}",
+    src: "{{this.resources.someip.filename}}",
+    {{#if this.resources.someip.sub_dir}}
+    relative_install_path: "{{this.resources.someip.sub_dir}}",
+    {{/if}}
+    filename: "{{this.resources.someip.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if this.resources.vsidl_schema.src}}
+prebuilt_etc {
+    name: "{{this.resources.vsidl_schema.target_name}}",
+    src: "{{this.resources.vsidl_schema.filename}}",
+    {{#if this.resources.vsidl_schema.sub_dir}}
+    relative_install_path: "{{this.resources.vsidl_schema.sub_dir}}",
+    {{/if}}
+    filename: "{{this.resources.vsidl_schema.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if this.resources.scheduling.src}}
+prebuilt_etc {
+    name: "{{this.resources.scheduling.target_name}}",
+    src: "{{this.resources.scheduling.filename}}",
+    {{#if this.resources.scheduling.sub_dir}}
+    relative_install_path: "{{this.resources.scheduling.sub_dir}}",
+    {{/if}}
+    filename: "{{this.resources.scheduling.filename}}",
+    installable: false,
+}
+{{/if}}
+{{/each}}

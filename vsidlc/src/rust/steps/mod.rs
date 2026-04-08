@@ -14,7 +14,7 @@
 
 pub mod apex_data;
 pub mod collect_apex_data;
-pub mod generate_apex;
+pub mod copy_apex_overrides;
 pub mod generate_apex_metadata;
 pub mod generate_authz_configs;
 pub mod generate_diagnostics;

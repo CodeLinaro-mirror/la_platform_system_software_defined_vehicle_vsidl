@@ -22,7 +22,7 @@ package {
 {{#each service_bundles}}
 {{#if this.health}}
 prebuilt_etc {
-    name: "{{this.full_name}}.health_config",
+    name: "{{this.resources.health.target_name}}",
     src: "{{this.resources.health.filename}}",
     filename: "{{this.resources.health.filename}}",
     {{#if this.resources.health.sub_dir}}

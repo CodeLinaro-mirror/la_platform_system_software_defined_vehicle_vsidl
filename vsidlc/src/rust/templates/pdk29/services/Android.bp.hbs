@@ -21,12 +21,12 @@ package {
 }
 
 rust_ffi_shared {
-    name: "libsdv_lm_{{snake_case context.service_bundle_name}}",
+    name: "libsdv_lm_{{snake_case context.full_name}}",
     srcs: ["src/main.rs"],
     defaults: [
         "sdv_tracing@rust_defaults",
     ],
-    crate_name: "sdv_lm_{{snake_case context.service_bundle_name}}",
+    crate_name: "sdv_lm_{{snake_case context.full_name}}",
     product_specific: true,
     rustlibs: [
         "libtokio",

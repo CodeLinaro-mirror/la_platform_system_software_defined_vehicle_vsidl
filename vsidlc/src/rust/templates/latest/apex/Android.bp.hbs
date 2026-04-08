@@ -23,8 +23,8 @@ package {
 apex {
     name: "{{package_name}}",
     native_shared_libs: [
-        {{#each service_bundle_names}}
-        "libsdv_lm_{{snake_case this}}",
+        {{#each service_bundles}}
+        "libsdv_lm_{{snake_case this.name}}",
         {{/each}}
     ],
     // Security contexts to files in the APEX.
@@ -39,15 +39,33 @@ apex {
         "{{package_name}}.manifest",
         // Linker configuration to enable loading library from apex.
         "{{package_name}}.linker-config",
-        // Permissions policy files.
+        // Authorization policy files.
+        {{#if use_permissions}}
         {{#each service_bundles}}
         "{{this.full_name}}.permissions.config",
         {{/each}}
+        {{else}}
+        "{{package_name}}.acls.config",
+        {{/if}}
         // Orchestration configuration.
+        {{#if vms}}
+        {{#each vms}}
+        "vm_{{snake_case this.name}}_orchestration_configurations",
+        {{/each}}
+        {{else}}
         "{{snake_case package_name}}_orchestration_configurations",
+        {{/if}}
+        {{#if vms}}
+        {{#each vms}}
+        {{#each this.instances}}
+        "{{../name}}.{{this.service_bundle}}.orch.config",
+        {{/each}}
+        {{/each}}
+        {{else}}
         {{#each service_bundles}}
         "{{../base_package_name}}.{{this.short_name}}.orch.config",
         {{/each}}
+        {{/if}}
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
     key: "{{package_name}}.apex_key",

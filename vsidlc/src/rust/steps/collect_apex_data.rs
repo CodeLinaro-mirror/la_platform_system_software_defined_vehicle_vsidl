@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::rust::generator::get_current_year;
+use crate::rust::generator::{get_current_year, SDV_PACKAGE_NAME};
 use crate::rust::generator_step::GeneratorStepExecution;
 use crate::rust::generator_tool_state::GeneratorToolState;
 use crate::rust::steps::apex_data::*;
@@ -165,16 +165,23 @@ impl CollectApexData {
             .get_all_service_bundle_symbols()
             .iter()
             .map(|s| {
-                self.collect_service_bundle_data(symbol_table, s, None, "sdv", "sdv", "config")
+                self.collect_service_bundle_data(
+                    symbol_table,
+                    s,
+                    None,
+                    SDV_PACKAGE_NAME,
+                    SDV_PACKAGE_NAME,
+                    "config",
+                )
             })
             .collect();
 
-        let vms = self.collect_vms_data(symbol_table, &mut service_bundles, "sdv");
+        let vms = self.collect_vms_data(symbol_table, &mut service_bundles, SDV_PACKAGE_NAME);
 
         Ok(ApexData {
             year: get_current_year(),
-            package_name: "sdv".to_string(),
-            base_package_name: "sdv".to_string(),
+            package_name: SDV_PACKAGE_NAME.to_string(),
+            base_package_name: SDV_PACKAGE_NAME.to_string(),
             short_name: "".to_string(),
             service_bundle_names: Vec::new(),
             service_bundles: Vec::new(),

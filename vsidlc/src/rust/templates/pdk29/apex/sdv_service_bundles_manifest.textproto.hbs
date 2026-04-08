@@ -36,7 +36,7 @@ sdv_service_bundle_metadata {
   version_number: 0
   version_name: "0.1 Alpha"
   authorization_policy_path: "etc/acls/{{../package_name}}.acl"
-  orchestration_config_path: "etc/orch/{{this.short_name}}.config"
+  orchestration_config_path: "etc/{{#if this.resources.orchestration.sub_dir}}{{this.resources.orchestration.sub_dir}}/{{/if}}{{this.resources.orchestration.filename}}"
   native_library_path: "lib64/libsdv_lm_{{this.snake_case_name}}.so"
 }
 {{/each}}

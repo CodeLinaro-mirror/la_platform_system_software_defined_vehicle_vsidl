@@ -16,6 +16,7 @@ use crate::rust::generator_chain_builder::GeneratorChainBuilder;
 use crate::rust::generator_tool_state::GeneratorToolState;
 use crate::rust::steps::collect_apex_data::CollectApexData;
 use crate::rust::steps::generate_apex::GenerateApex;
+use crate::rust::steps::generate_apex_metadata::GenerateApexMetadata;
 use crate::rust::steps::generate_diagnostics::GenerateDiagnostics;
 use crate::rust::steps::generate_main_android_bp::GenerateMainAndroidBp;
 use crate::rust::steps::generate_rpc::GenerateRpc;
@@ -34,6 +35,7 @@ pub const RPC_DIR: &str = "rpc";
 pub const APEX_DIR: &str = "apex";
 pub const CONFIGS_DIR: &str = "configs";
 pub const SERVICES_DIR: &str = "services";
+pub const SDV_PACKAGE_NAME: &str = "sdv";
 
 /// Generate rust middleware for each service bundle. Generated targets are written into respective folder inside `output_path`
 pub fn generate_middleware(
@@ -51,6 +53,7 @@ pub fn generate_middleware(
         .add_step(Box::new(GenerateRpc))
         .add_step(Box::new(GenerateDiagnostics))
         .add_step(Box::new(CollectApexData))
+        .add_step(Box::new(GenerateApexMetadata))
         .add_step(Box::new(GenerateApex))
         .add_step(Box::new(GenerateServices))
         .build()

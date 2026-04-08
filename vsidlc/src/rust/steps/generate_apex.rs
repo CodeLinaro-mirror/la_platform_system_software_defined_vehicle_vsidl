@@ -14,7 +14,7 @@
 //! Generates apex files for a VSIDL project.
 
 use crate::cli::{AndroidBpFormat, TextprotoFormat};
-use crate::rust::generator::{APEX_DIR, CONFIGS_DIR};
+use crate::rust::generator::CONFIGS_DIR;
 use crate::rust::generator_step::GeneratorStepExecution;
 use crate::rust::generator_tool_state::GeneratorToolState;
 use crate::util::write_bytes_to_file;
@@ -25,8 +25,7 @@ use serde_derive::Serialize;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 use vsidl_v1_parser::rpc_server_symbol::RpcServerSymbol;
 use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
 use vsidl_v1_parser::SymbolTable;
@@ -150,13 +149,6 @@ impl GeneratorStepExecution for GenerateApex {
             "use_permissions": use_permissions,
         });
 
-        generate_apex_files(
-            output_path,
-            handlebars,
-            &data,
-            state.cli.android_bp_formatter,
-            state.cli.textproto_formatter,
-        )?;
         if use_permissions {
             generate_permissions_files(
                 output_path,
@@ -359,68 +351,6 @@ fn generate_permissions_data(symbol_table: &SymbolTable) -> BTreeMap<String, Per
     permissions_map
 }
 
-/// Generates the files in the `apex` directory.
-fn generate_apex_files(
-    output_path: &Path,
-    handlebars: &Handlebars,
-    data: &serde_json::Value,
-    android_bp_format: AndroidBpFormat,
-    textproto_format: TextprotoFormat,
-) -> anyhow::Result<()> {
-    let apex_dir = output_path.join(APEX_DIR);
-    fs::create_dir_all(&apex_dir)?;
-
-    let package_name = data["package_name"].as_str().unwrap();
-
-    let created_private = create_private_key(package_name, &apex_dir)?;
-    let pubkey_path = apex_dir.join(format!("{}.avbpubkey", package_name));
-    if created_private || !pubkey_path.exists() {
-        extract_public_key(package_name, &apex_dir)?;
-    }
-
-    let bp_content = handlebars.render("apex_android_bp", data)?;
-    write_bytes_to_file(
-        &bp_content,
-        &apex_dir.join("Android.bp"),
-        android_bp_format,
-        textproto_format,
-    )?;
-
-    let manifest_content = handlebars.render("apex_manifest_json", data)?;
-    write_bytes_to_file(
-        &manifest_content,
-        &apex_dir.join("apex_manifest.json"),
-        android_bp_format,
-        textproto_format,
-    )?;
-
-    let file_contexts_content = handlebars.render("file_contexts", data)?;
-    write_bytes_to_file(
-        &file_contexts_content,
-        &apex_dir.join("file_contexts"),
-        android_bp_format,
-        textproto_format,
-    )?;
-
-    let linker_config_content = handlebars.render("linker_config_json", data)?;
-    write_bytes_to_file(
-        &linker_config_content,
-        &apex_dir.join("linker.config.json"),
-        android_bp_format,
-        textproto_format,
-    )?;
-
-    let sdv_manifest_content = handlebars.render("sdv_service_bundles_manifest", data)?;
-    write_bytes_to_file(
-        &sdv_manifest_content,
-        &apex_dir.join("sdv_service_bundles_manifest.textproto"),
-        android_bp_format,
-        textproto_format,
-    )?;
-
-    Ok(())
-}
-
 /// Generates the files in the `configs` directory.
 fn generate_config_files(
     output_path: &Path,
@@ -572,57 +502,4 @@ fn generate_orchestration_files(
     )?;
 
     Ok(())
-}
-
-fn create_private_key(package_name: &str, apex_dir: &Path) -> anyhow::Result<bool> {
-    let key_name = format!("{}.pem", package_name);
-    let key_path = apex_dir.join(&key_name);
-    if key_path.exists() {
-        return Ok(false);
-    }
-
-    let output = Command::new("openssl")
-        .current_dir(apex_dir)
-        .arg("genrsa")
-        .arg("-out")
-        .arg(key_name)
-        .arg("4096")
-        .output()?;
-    if !output.status.success() {
-        anyhow::bail!("Failed to generate private key: {:?}", output);
-    }
-    Ok(true)
-}
-
-fn extract_public_key(package_name: &str, apex_dir: &Path) -> anyhow::Result<()> {
-    let avbtool_binary = find_binary("avbtool")?;
-    let output = Command::new(avbtool_binary)
-        .arg("extract_public_key")
-        .arg("--key")
-        .arg(apex_dir.join(format!("{}.pem", package_name)))
-        .arg("--output")
-        .arg(apex_dir.join(format!("{}.avbpubkey", package_name)))
-        .output()?;
-    if !output.status.success() {
-        anyhow::bail!("Failed to extract public key: {:?}", output);
-    }
-    Ok(())
-}
-
-fn find_binary(name: &str) -> anyhow::Result<PathBuf> {
-    let mut current_exe = std::env::current_exe()?;
-    current_exe.pop();
-    let paths = std::env::var_os("PATH").unwrap();
-    for mut path in std::iter::once(current_exe.clone()).chain(std::env::split_paths(&paths)) {
-        path.push(name);
-        if path.exists() {
-            return Ok(path);
-        }
-    }
-    anyhow::bail!(
-        "could not find '{}' in the directory of the binary ({}) or in $PATH ({})",
-        name,
-        current_exe.to_string_lossy(),
-        paths.to_string_lossy(),
-    )
 }

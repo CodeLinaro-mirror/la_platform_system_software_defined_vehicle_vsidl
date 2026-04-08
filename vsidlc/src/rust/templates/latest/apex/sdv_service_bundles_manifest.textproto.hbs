@@ -33,10 +33,48 @@
 {{#each service_bundles}}
 sdv_service_bundle_metadata {
   name: "{{this.name}}"
-  version_number: 0
-  version_name: "0.1 Alpha"
-  authorization_policy_path: "etc/permissions/{{this.full_name}}.permissions"
-  orchestration_config_path: "etc/orch/{{this.short_name}}.config"
-  native_library_path: "lib64/libsdv_lm_{{this.snake_case_name}}.so"
+  version_number: {{this.version_number}}
+  version_name: "{{this.version_name}}"
+  {{#if this.log_tag}}
+  log_tag: "{{this.log_tag}}"
+  {{/if}}
+  {{#if ../use_permissions}}
+  authorization_policy_path: "etc/{{#if this.resources.authz.sub_dir}}{{this.resources.authz.sub_dir}}/{{/if}}{{this.resources.authz.filename}}"
+  {{else}}
+  {{#if this.resources.authz.src}}
+  authorization_policy_path: "etc/{{#if this.resources.authz.sub_dir}}{{this.resources.authz.sub_dir}}/{{/if}}{{this.resources.authz.filename}}"
+  {{else}}
+  authorization_policy_path: "etc/acls/{{../package_name}}.acl"
+  {{/if}}
+  {{/if}}
+  orchestration_config_path: "etc/{{#if this.resources.orchestration.sub_dir}}{{this.resources.orchestration.sub_dir}}/{{/if}}{{this.resources.orchestration.filename}}"
+  native_library_path: "{{this.native_library_path}}"
+  {{#if this.resources.concal.src}}
+  concal_config_path: "etc/{{#if this.resources.concal.sub_dir}}{{this.resources.concal.sub_dir}}/{{/if}}{{this.resources.concal.filename}}"
+  {{/if}}
+  {{#if this.resources.preferences.src}}
+  preferences_config_path: "etc/{{#if this.resources.preferences.sub_dir}}{{this.resources.preferences.sub_dir}}/{{/if}}{{this.resources.preferences.filename}}"
+  {{/if}}
+  {{#if this.health}}
+  health_config_path: "etc/{{#if this.resources.health.sub_dir}}{{this.resources.health.sub_dir}}/{{/if}}{{this.resources.health.filename}}"
+  {{/if}}
+  {{#if this.resources.diagnostics.src}}
+  diagnostics_config_path: "etc/{{#if this.resources.diagnostics.sub_dir}}{{this.resources.diagnostics.sub_dir}}/{{/if}}{{this.resources.diagnostics.filename}}"
+  {{/if}}
+  {{#if this.resources.someip.src}}
+  someip_config_path: "etc/{{#if this.resources.someip.sub_dir}}{{this.resources.someip.sub_dir}}/{{/if}}{{this.resources.someip.filename}}"
+  {{/if}}
+  {{#if this.resources.vsidl_schema.src}}
+  vsidl_schema_path: "etc/{{#if this.resources.vsidl_schema.sub_dir}}{{this.resources.vsidl_schema.sub_dir}}/{{/if}}{{this.resources.vsidl_schema.filename}}"
+  {{/if}}
+  {{#if this.resources.scheduling.src}}
+  scheduling_config_path: "etc/{{#if this.resources.scheduling.sub_dir}}{{this.resources.scheduling.sub_dir}}/{{/if}}{{this.resources.scheduling.filename}}"
+  {{/if}}
+  {{#each this.metadata}}
+  custom_metadata {
+    key: "{{this.key}}"
+    value: "{{this.value}}"
+  }
+  {{/each}}
 }
 {{/each}}

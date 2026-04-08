@@ -318,6 +318,7 @@ impl SubscriptionChannelContext {
 pub(super) struct ServiceBundleContext {
     year: i32,
     pub(super) service_bundle_name: String,
+    pub(super) full_name: String,
     has_unit_types: bool,
     has_tasks_in_join_set: bool,
     is_publisher: bool,
@@ -355,6 +356,7 @@ impl ServiceBundleContext {
         ServiceBundleContext {
             year: crate::rust::generator::get_current_year(),
             service_bundle_name: service_bundle.name.clone(),
+            full_name: service_bundle.full_name(symbol_table),
             has_unit_types: !unit_types.is_empty(),
             has_tasks_in_join_set: is_subscriber || is_client || is_publisher,
             is_publisher,

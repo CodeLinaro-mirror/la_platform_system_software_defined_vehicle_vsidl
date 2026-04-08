@@ -21,12 +21,12 @@ package {
 {{#each service_bundles}}
 // Orchestration configuration for {{this.name}} service bundle.
 prebuilt_etc {
-    name: "{{../base_package_name}}.{{this.short_name}}.orch.config",
-    src: "{{this.short_name}}_config.textproto",
+    name: "{{this.resources.orchestration.target_name}}",
+    src: "{{this.resources.orchestration.filename}}",
     // Subdirectory under which the file(s) to be installed into.
     sub_dir: "orch",
     // Filename is used in sdv service bundle metadata manifest.
-    filename: "{{this.short_name}}.config",
+    filename: "{{this.resources.orchestration.filename}}",
     // Disable direct installation of the configuration to one of the partitions.
     // The configuration will be used only inside of service bundles registry apexes.
     installable: false,

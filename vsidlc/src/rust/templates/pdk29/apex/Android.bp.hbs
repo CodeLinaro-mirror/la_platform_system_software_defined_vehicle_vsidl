@@ -44,7 +44,7 @@ apex {
         // Orchestration configuration.
         "{{snake_case package_name}}_orchestration_configurations",
         {{#each service_bundles}}
-        "{{../base_package_name}}.{{this.short_name}}.orch.config",
+        "{{this.resources.orchestration.target_name}}",
         {{/each}}
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.

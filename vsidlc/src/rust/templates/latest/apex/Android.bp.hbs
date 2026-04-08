@@ -66,6 +66,12 @@ apex {
         "{{../base_package_name}}.{{this.short_name}}.orch.config",
         {{/each}}
         {{/if}}
+        {{#each service_bundles}}
+        {{#if this.health}}
+        // Health configuration.
+        "{{this.full_name}}.health_config",
+        {{/if}}
+        {{/each}}
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
     key: "{{package_name}}.apex_key",

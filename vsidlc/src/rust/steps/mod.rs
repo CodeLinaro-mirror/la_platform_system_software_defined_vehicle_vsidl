@@ -18,6 +18,7 @@ pub mod generate_apex;
 pub mod generate_apex_metadata;
 pub mod generate_authz_configs;
 pub mod generate_diagnostics;
+pub mod generate_health_configs;
 pub mod generate_main_android_bp;
 pub mod generate_orchestration_configs;
 pub mod generate_rpc;

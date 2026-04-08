@@ -242,6 +242,12 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
     (
         "service_bundle_permissions",
         include_str!("../templates/latest/configs/permissions/service_bundle_permissions.textproto.hbs")),
+    (
+        "health_android_bp",
+        include_str!("../templates/latest/configs/health/Android.bp.hbs")),
+    (
+        "service_bundle_health_config",
+        include_str!("../templates/latest/configs/health/service_bundle_health_config.textproto.hbs")),
 ];
 
 const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[

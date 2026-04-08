@@ -31,12 +31,89 @@
 # proto-message: VmConfig
 
 # Group all subgroups to be started on boot.
+{{#if groups}}
+{{#each groups}}
+group_mapping {
+    group: "{{this.name}}"
+    {{#each this.subgroups}}
+    subgroup: "{{this}}"
+    {{/each}}
+}
+{{/each}}
+{{else}}
+# Default group mapping
 group_mapping {
     group: "auto_start"
     subgroup: "vm_{{snake_case vm_name}}_auto_start"
 }
+{{/if}}
 
-# Start `auto_start` service bundles when system is started.
+{{#if instances}}
+{{#each instances}}
+service_bundle_config {
+    package_name: "{{this.package_name}}"
+    service_bundle_name: "{{this.service_bundle}}"
+    {{#each this.instance_names}}
+    instance: "{{this}}"
+    {{/each}}
+
+    {{#each this.groups}}
+    group_mapping {
+        group: "{{this.name}}"
+        {{#each this.instance_names}}
+        instance: "{{this}}"
+        {{/each}}
+    }
+    {{/each}}
+
+    {{#each this.states}}
+    state {
+        {{#if this.condition}}
+        condition {
+            # custom_state { mode: "{{this.condition}}" state: "ACTIVE" }
+        }
+        {{/if}}
+        instances_states {
+            {{#each this.created}}created: "{{this}}"{{/each}}
+            {{#each this.started}}started: "{{this}}"{{/each}}
+            {{#each this.destroyed}}destroyed: "{{this}}"{{/each}}
+        }
+    }
+    {{/each}}
+
+    {{#if this.retries}}
+    retry_mapping {
+        {{#each this.instance_names}}
+        instance: "{{this}}"
+        {{/each}}
+        retry_config { max_retries: {{this.retries}} }
+    }
+    {{/if}}
+
+    {{#each this.custom_modes}}
+    custom_mode: "{{this}}"
+    {{/each}}
+}
+{{/each}}
+{{/if}}
+
+{{#if states}}
+{{#each states}}
+state {
+    {{#if this.condition}}
+    condition {
+        # custom_state { mode: "{{this.condition}}" state: "ACTIVE" }
+    }
+    {{/if}}
+    groups_states {
+        {{#each this.created}}created: "{{this}}"{{/each}}
+        {{#each this.started}}started: "{{this}}"{{/each}}
+        {{#each this.destroyed}}destroyed: "{{this}}"{{/each}}
+    }
+}
+{{/each}}
+{{else}}
+# Default states
 state {
     condition {
         or {
@@ -48,7 +125,6 @@ state {
     groups_states { started: "auto_start" }
 }
 
-# Stop `auto_start` service bundles when system is suspending to RAM.
 state {
     condition {
         or {
@@ -59,3 +135,4 @@ state {
     }
     groups_states { created: "auto_start" }
 }
+{{/if}}

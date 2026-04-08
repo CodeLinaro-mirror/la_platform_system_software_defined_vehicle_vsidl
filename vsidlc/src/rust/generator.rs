@@ -20,6 +20,7 @@ use crate::rust::steps::generate_apex_metadata::GenerateApexMetadata;
 use crate::rust::steps::generate_authz_configs::GenerateAuthzConfigs;
 use crate::rust::steps::generate_diagnostics::GenerateDiagnostics;
 use crate::rust::steps::generate_main_android_bp::GenerateMainAndroidBp;
+use crate::rust::steps::generate_orchestration_configs::GenerateOrchestrationConfigs;
 use crate::rust::steps::generate_rpc::GenerateRpc;
 use crate::rust::steps::generate_service_bundle::GenerateServiceBundle;
 use crate::rust::steps::generate_services::GenerateServices;
@@ -56,6 +57,7 @@ pub fn generate_middleware(
         .add_step(Box::new(CollectApexData))
         .add_step(Box::new(GenerateApexMetadata))
         .add_step(Box::new(GenerateAuthzConfigs))
+        .add_step(Box::new(GenerateOrchestrationConfigs))
         .add_step(Box::new(GenerateApex))
         .add_step(Box::new(GenerateServices))
         .build()

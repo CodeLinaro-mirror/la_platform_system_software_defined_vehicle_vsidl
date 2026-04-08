@@ -32,6 +32,54 @@
 
 # Service bundle FQIN with instance.
 package_name: "{{package_name}}"
+{{#if instance}}
+service_bundle_name: "{{instance.service_bundle}}"
+
+{{#each instance.instance_names}}
+instance: "{{this}}"
+{{/each}}
+
+{{#each instance.groups}}
+group_mapping {
+    group: "{{this.name}}"
+    {{#each this.instance_names}}
+    instance: "{{this}}"
+    {{/each}}
+}
+{{/each}}
+
+{{#if instance.states}}
+{{#each instance.states}}
+state {
+    {{#if this.condition}}
+    condition {
+        # NOTE: VSIDL Boolean logic for conditions is not yet fully supported
+        # for direct translation to complex nested proto structures.
+    }
+    {{/if}}
+    instances_states {
+        {{#each this.created}}created: "{{this}}"{{/each}}
+        {{#each this.started}}started: "{{this}}"{{/each}}
+        {{#each this.destroyed}}destroyed: "{{this}}"{{/each}}
+    }
+}
+{{/each}}
+{{/if}}
+
+{{#if instance.retries}}
+retry_mapping {
+    {{#each instance.instance_names}}
+    instance: "{{this}}"
+    {{/each}}
+    retry_config { max_retries: {{instance.retries}} }
+}
+{{/if}}
+
+{{#each instance.custom_modes}}
+custom_mode: "{{this}}"
+{{/each}}
+
+{{else}}
 service_bundle_name: "{{service_bundle_name}}"
 instance: "instance"
 
@@ -40,3 +88,4 @@ group_mapping {
     group: "vm_{{snake_case vm_name}}_auto_start"
     instance: "instance"
 }
+{{/if}}

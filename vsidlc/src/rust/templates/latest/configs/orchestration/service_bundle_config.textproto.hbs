@@ -53,8 +53,7 @@ group_mapping {
 state {
     {{#if this.condition}}
     condition {
-        # NOTE: VSIDL Boolean logic for conditions is not yet fully supported
-        # for direct translation to complex nested proto structures.
+        {{condition this.condition}}
     }
     {{/if}}
     instances_states {

@@ -26,6 +26,7 @@ rust_defaults {
         "libvsidlc_cli",
         "libvsidl_v1_parser",
         "libvsidl_v1_proto_rs",
+        "libsdv_vpm_api",
         "libanyhow",
         "libchrono",
         "libclap",

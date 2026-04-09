@@ -19,6 +19,9 @@ use crate::rust::steps::apex_data::ApexData;
 use crate::util::write_bytes_to_file;
 use anyhow::Result;
 use heck::ToSnakeCase;
+use protobuf::Enum;
+use sdv_vpm_api::power::PowerStateReport;
+use sdv_vpm_api::vehicle::VpmVehicleState;
 use serde_json::json;
 use std::collections::HashSet;
 use std::fs;
@@ -237,4 +240,108 @@ impl GenerateOrchestrationConfigs {
 
         Ok(())
     }
+}
+
+pub fn parse_condition(input: &str, indent: usize) -> String {
+    let input = input.trim();
+    if input.is_empty() {
+        return "".to_string();
+    }
+
+    // Handle OR (lowest precedence)
+    if let Some((left, right)) = split_by_op(input, "||") {
+        let mut result = format!("{:indent$}or {{\n", "", indent = indent);
+        result.push_str(&parse_condition_in_expression(left, indent + 4));
+        result.push_str(&parse_condition_in_expression(right, indent + 4));
+        result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
+        return result;
+    }
+
+    // Handle AND
+    if let Some((left, right)) = split_by_op(input, "&&") {
+        let mut result = format!("{:indent$}and {{\n", "", indent = indent);
+        result.push_str(&parse_condition_in_expression(left, indent + 4));
+        result.push_str(&parse_condition_in_expression(right, indent + 4));
+        result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
+        return result;
+    }
+
+    // Handle NOT
+    if let Some(inner) = input.strip_prefix('!') {
+        let mut result = format!("{:indent$}not {{\n", "", indent = indent);
+        result.push_str(&parse_condition(inner.trim(), indent + 4));
+        result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
+        return result;
+    }
+
+    // Handle Parentheses
+    if input.starts_with('(') && input.ends_with(')') {
+        return parse_condition(&input[1..input.len() - 1], indent);
+    }
+
+    // Leaf condition
+    render_leaf_condition(input, indent)
+}
+
+fn parse_condition_in_expression(input: &str, indent: usize) -> String {
+    let input = input.trim();
+    if input.is_empty() {
+        return "".to_string();
+    }
+
+    // Recursively parse complex sub-conditions or render leaf conditions.
+    if input.contains("&&")
+        || input.contains("||")
+        || input.starts_with('!')
+        || input.starts_with('(')
+    {
+        return parse_condition(input, indent);
+    }
+
+    render_leaf_condition(input, indent)
+}
+
+fn render_leaf_condition(input: &str, indent: usize) -> String {
+    let input = input.trim();
+    if is_power_state(input) {
+        format!("{:indent$}power_state: \"{}\"\n", "", input, indent = indent)
+    } else if is_vehicle_state(input) {
+        format!("{:indent$}vehicle_state: \"{}\"\n", "", input, indent = indent)
+    } else {
+        format!(
+            "{:indent$}custom_state {{ mode: \"{}\" state: \"ACTIVE\" }}\n",
+            "",
+            input,
+            indent = indent
+        )
+    }
+}
+
+// Source: system/software_defined_vehicle/vpm/stable/vsidl/power.proto
+fn is_power_state(s: &str) -> bool {
+    PowerStateReport::from_str(s)
+        .map(|v| v != PowerStateReport::REPORT_UNSPECIFIED)
+        .unwrap_or(false)
+}
+
+// Source: system/software_defined_vehicle/vpm/stable/vsidl/vehicle.proto
+fn is_vehicle_state(s: &str) -> bool {
+    VpmVehicleState::from_str(s)
+        .map(|v| v != VpmVehicleState::VEHICLE_STATE_UNSPECIFIED)
+        .unwrap_or(false)
+}
+
+fn split_by_op<'a>(input: &'a str, op: &str) -> Option<(&'a str, &'a str)> {
+    let mut depth = 0;
+    let bytes = input.as_bytes();
+    for i in 0..bytes.len() {
+        if bytes[i] == b'(' {
+            depth += 1;
+        } else if bytes[i] == b')' {
+            depth -= 1;
+        } else if depth == 0 && input[i..].starts_with(op) {
+            return Some((&input[..i], &input[i + op.len()..]));
+        }
+    }
+    None
 }

@@ -14,6 +14,7 @@
 
 use crate::rust::generator_step::GeneratorStepExecution;
 use crate::rust::generator_tool_state::GeneratorToolState;
+use crate::rust::steps::generate_orchestration_configs::parse_condition;
 use anyhow::Result;
 use handlebars::{Context, Handlebars, Helper, HelperResult, Output, RenderContext};
 use heck::{ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
@@ -340,6 +341,7 @@ impl GeneratorStepExecution for InitializeHandlebars {
         handlebars.register_helper("snake_case", Box::new(snake_case_helper));
         handlebars.register_helper("upper_snake_case", Box::new(upper_snake_case_helper));
         handlebars.register_helper("camel_case", Box::new(camel_case_helper));
+        handlebars.register_helper("condition", Box::new(condition_helper));
 
         register_templates(&mut handlebars, &state.cli.target_api.to_lowercase())?;
 
@@ -390,5 +392,22 @@ fn camel_case_helper(
     let param = h.param(0).and_then(|v| v.value().as_str()).unwrap_or("");
     // Write the CamelCased string to the output
     out.write(&param.to_upper_camel_case())?;
+    Ok(())
+}
+
+fn condition_helper(
+    h: &Helper,
+    _: &Handlebars,
+    _: &Context,
+    _: &mut RenderContext,
+    out: &mut dyn Output,
+) -> HelperResult {
+    let param = h.param(0).and_then(|v| v.value().as_str()).unwrap_or("");
+    if param.is_empty() {
+        return Ok(());
+    }
+
+    let result = parse_condition(param, 2);
+    out.write(&result)?;
     Ok(())
 }

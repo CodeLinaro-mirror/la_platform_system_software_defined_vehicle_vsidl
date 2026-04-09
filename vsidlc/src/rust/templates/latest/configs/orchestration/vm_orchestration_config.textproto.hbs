@@ -70,7 +70,7 @@ service_bundle_config {
     state {
         {{#if this.condition}}
         condition {
-            # custom_state { mode: "{{this.condition}}" state: "ACTIVE" }
+            {{condition this.condition}}
         }
         {{/if}}
         instances_states {
@@ -102,7 +102,7 @@ service_bundle_config {
 state {
     {{#if this.condition}}
     condition {
-        # custom_state { mode: "{{this.condition}}" state: "ACTIVE" }
+        {{condition this.condition}}
     }
     {{/if}}
     groups_states {

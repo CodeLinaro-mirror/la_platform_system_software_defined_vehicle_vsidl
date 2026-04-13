@@ -170,6 +170,14 @@ pub(crate) fn find_references<F: FileProvider>(
                             references_spans.push(span);
                         }
                     }
+                    // Search all service bundle instances for QoS topics referencing this topic
+                    for instance in symbol_table.get_all_service_bundle_instance_symbols() {
+                        for qos in &instance.ast_node.qos {
+                            if qos.topic == topic.name() {
+                                references_spans.push(qos.topic_span.as_ref().unwrap().clone());
+                            }
+                        }
+                    }
                 }
                 SymbolKind::RpcChannel(channel) => {
                     for server in channel.servers(symbol_table) {

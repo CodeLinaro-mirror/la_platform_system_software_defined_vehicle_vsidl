@@ -281,7 +281,8 @@ service_bundle_instance_body = {
         service_bundle_instance_name |
         service_bundle_instance_group |
         service_bundle_instance_orchestration |
-        service_bundle_instance_health
+        service_bundle_instance_health |
+        service_bundle_instance_qos
     )*
 }
 
@@ -290,6 +291,7 @@ service_bundle_instance_name = { "name" ~ ":" ~ string }
 service_bundle_instance_group = { "group" ~ ":" ~ string }
 service_bundle_instance_orchestration = { "orchestration" ~ "{" ~ instance_orchestration_body ~ "}" }
 service_bundle_instance_health = { "health" ~ "{" ~ health_body ~ "}" }
+service_bundle_instance_qos = { "qos" ~ "{" ~ qos_body ~ "}" }
 
 instance_orchestration_body = {
     (
@@ -314,6 +316,23 @@ health_initial_delay_ms = { "initial_delay_ms" ~ ":" ~ integer }
 health_period_ms = { "period_ms" ~ ":" ~ integer }
 health_num_periods = { "num_periods" ~ ":" ~ integer }
 health_task_duration_ms = { "task_duration_ms" ~ ":" ~ integer }
+
+qos_body = {
+    (
+        qos_topic_name |
+        qos_config
+    )*
+}
+qos_topic_name = { "topic" ~ ":" ~ string }
+qos_config = { "config" ~ "{" ~ qos_config_body ~ "}" }
+qos_config_body = {
+    (
+        qos_period_threshold_ms |
+        qos_latency_threshold_ms
+    )*
+}
+qos_period_threshold_ms = { "qos_period_threshold_ms" ~ ":" ~ integer }
+qos_latency_threshold_ms = { "qos_latency_threshold_ms" ~ ":" ~ integer }
 
 // String wrappers for textproto-like syntax
 service_bundle_name_str = ${ string }

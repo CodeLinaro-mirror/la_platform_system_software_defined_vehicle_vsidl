@@ -88,6 +88,27 @@ crate_name: "test_proto",
     "##;
     android_bp_file.write_all(file_content.as_bytes()).expect("Failed to write to Android.bp");
 
+    // Create a system.vsidl file
+    let system_vsidl_path = temp_dir.path().join("system.vsidl");
+    let mut system_vsidl_file =
+        File::create(&system_vsidl_path).expect("Failed to create system.vsidl");
+    let file_content = r##"package: "com.sdv.system"
+host {
+  name: "host1"
+  vm {
+    name: "vm1"
+    instance {
+      service_bundle: "com.sdv.tm.Manager"
+      name: "manager_inst"
+      qos {
+        topic: "front-right"
+      }
+    }
+  }
+}
+"##;
+    system_vsidl_file.write_all(file_content.as_bytes()).expect("Failed to write to system.vsidl");
+
     temp_dir
 }
 

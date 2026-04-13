@@ -37,6 +37,14 @@ host {
         service_bundle_instance {
             service_bundle: "sdv.system_graph.Manager"
             name: "inst1"
+
+            qos {
+              topic: "topic1"
+              config {
+                qos_period_threshold_ms: 12
+                qos_latency_threshold_ms: 13
+              }
+            }
         }
     }
 }

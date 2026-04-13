@@ -304,7 +304,9 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::vm_orchestration_state
         | Rule::instance_orchestration_state
         | Rule::service_bundle_instance_orchestration
-        | Rule::service_bundle_instance_health => {
+        | Rule::service_bundle_instance_health
+        | Rule::service_bundle_instance_qos
+        | Rule::qos_config => {
             let keyword = get_first_word(pair.as_str());
             format_block(result, keyword, pair.into_inner(), context)
         }
@@ -472,7 +474,10 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::health_initial_delay_ms
         | Rule::health_period_ms
         | Rule::health_num_periods
-        | Rule::health_task_duration_ms => {
+        | Rule::health_task_duration_ms
+        | Rule::qos_topic_name
+        | Rule::qos_period_threshold_ms
+        | Rule::qos_latency_threshold_ms => {
             let keyword = get_first_word(pair.as_str());
             format_property(result, keyword, pair, context)
         }

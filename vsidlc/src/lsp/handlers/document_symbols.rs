@@ -73,6 +73,8 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
         Rule::some_ip_publication_mapping => Some(SymbolKind::CLASS),
         Rule::some_ip_topic_mapping => Some(SymbolKind::CLASS),
         Rule::vhal_mapping => Some(SymbolKind::CLASS),
+        Rule::service_bundle_instance_qos => Some(SymbolKind::FUNCTION),
+        Rule::qos_config => Some(SymbolKind::CLASS),
         _ => None,
     };
 
@@ -234,6 +236,15 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
                 .and_then(|p| p.into_inner().next())
                 .map(|p| p.as_str().trim_matches('"').to_string())
                 .unwrap_or_else(|| "topic_mapping".to_string()),
+            Rule::service_bundle_instance_qos => pair
+                .clone()
+                .into_inner()
+                .find(|p| p.as_rule() == Rule::qos_body)
+                .and_then(|body| body.into_inner().find(|p| p.as_rule() == Rule::qos_topic_name))
+                .and_then(|prop| prop.into_inner().next())
+                .map(|v| v.as_str().trim_matches('"').to_string())
+                .unwrap_or_else(|| "qos".to_string()),
+            Rule::qos_config => "config".to_string(),
             _ => format!("{:?}", pair.as_rule()),
         };
 

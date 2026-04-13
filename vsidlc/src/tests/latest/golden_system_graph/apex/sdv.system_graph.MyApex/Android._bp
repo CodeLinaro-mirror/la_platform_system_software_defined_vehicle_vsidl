@@ -39,6 +39,8 @@ apex {
         // Orchestration configuration.
         "vm_my_vm_orchestration_configurations",
         "MyVM.Manager.orch.config",
+        // Health configuration.
+        "sdv.system_graph.Manager.health_config",
 
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.

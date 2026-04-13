@@ -388,6 +388,46 @@ message Host {
         Span task_duration_ms_span = 10004;
       }
 
+      // Defines QoS configuration for an instance
+      message QualityOfService {
+        // Required. Topic name.
+        string topic = 1;
+
+        message QualityOfServiceConfig {
+          // Optional - If absent, heartbeat frequency monitoring is disabled
+          // for this SB.
+          //
+          // The maximum allowable interval between consecutive heartbeats (in
+          // milliseconds). A QoS frequency violation is triggered if the time
+          // elapsed between two heartbeats exceeds this threshold.
+          optional uint64 qos_period_threshold_ms = 1;
+
+          // Optional - If absent, heartbeat latency monitoring is disabled for
+          // this SB.
+          //
+          // The maximum allowable interval between data publication and data
+          // processing timestamps (in milliseconds). A QoS latency violation is
+          // triggered if the time elapsed between data publication and data
+          // processing timestamps exceeds this threshold.
+          optional uint64 qos_latency_threshold_ms = 2;
+
+          // Parsing metadata that describes where the syntax element was found
+          // in the input. Do not fill fields of this type manually.
+          Span span = 10000;
+          Span qos_period_threshold_ms_span = 10001;
+          Span qos_latency_threshold_ms_span = 10002;
+        }
+
+        // Required. QoS configuration.
+        QualityOfServiceConfig config = 2;
+
+        // Parsing metadata that describes where the syntax element was found in
+        // the input. Do not fill fields of this type manually.
+        Span span = 10000;
+        Span topic_span = 10001;
+        Span config_span = 10002;
+      }
+
       // Required. Name of the service bundle.
       string service_bundle = 1;
       // Required. List of instance names.
@@ -398,6 +438,8 @@ message Host {
       optional InstanceOrchestration orchestration = 4;
       // Optional. Health monitoring configuration.
       optional Health health = 5;
+      // Optional. Quality of service configuration.
+      repeated QualityOfService qos = 6;
 
       // Parsing metadata that describes where the syntax element was found in
       // the input. Do not fill fields of this type manually.

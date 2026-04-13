@@ -26,8 +26,9 @@ use vsidl_v1::annotations::SdvPublication;
 // Core VSIDL
 use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
-use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
-use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::{Health, InstanceOrchestration};
 use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
@@ -501,6 +502,28 @@ pub trait VsidlVisitor: AsDynVisitor {
     /// # Parameters
     /// * `_node`: A reference to the [Health] being visited.
     fn end_visit_health(&mut self, _node: &Health) {}
+
+    /// Called before visiting the children of a [QualityOfService] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [QualityOfService] being visited.
+    fn start_visit_qos(&mut self, _node: &QualityOfService) {}
+    /// Called after visiting the children of a [QualityOfService] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [QualityOfService] being visited.
+    fn end_visit_qos(&mut self, _node: &QualityOfService) {}
+
+    /// Called before visiting the children of a [QualityOfServiceConfig] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [QualityOfServiceConfig] being visited.
+    fn start_visit_qos_config(&mut self, _node: &QualityOfServiceConfig) {}
+    /// Called after visiting the children of a [QualityOfServiceConfig] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [QualityOfServiceConfig] being visited.
+    fn end_visit_qos_config(&mut self, _node: &QualityOfServiceConfig) {}
 
     /// Called before visiting the children of a [SomeIpMapping] node.
     ///
@@ -2409,6 +2432,9 @@ impl AstNode for ServiceBundleInstance {
             let node: &Health = health;
             node.accept(visitor);
         }
+        for node in &self.qos {
+            node.accept(visitor);
+        }
     }
 }
 
@@ -2431,6 +2457,30 @@ impl AstNode for Health {
         visitor.start_visit_health(self);
         self.traverse(visitor);
         visitor.end_visit_health(self);
+    }
+
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
+impl AstNode for QualityOfService {
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_qos(self);
+        self.traverse(visitor);
+        visitor.end_visit_qos(self);
+    }
+
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        if let Some(config) = self.config.as_ref() {
+            config.accept(visitor);
+        }
+    }
+}
+
+impl AstNode for QualityOfServiceConfig {
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_qos_config(self);
+        self.traverse(visitor);
+        visitor.end_visit_qos_config(self);
     }
 
     fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
@@ -3507,6 +3557,10 @@ mod test {
         mock.expect_end_visit_instance_orchestration().times(1..).return_const(());
         mock.expect_start_visit_health().times(1..).return_const(());
         mock.expect_end_visit_health().times(1..).return_const(());
+        mock.expect_start_visit_qos().times(1..).return_const(());
+        mock.expect_end_visit_qos().times(1..).return_const(());
+        mock.expect_start_visit_qos_config().times(1..).return_const(());
+        mock.expect_end_visit_qos_config().times(1..).return_const(());
 
         // SOME IP Methods
         mock.expect_start_visit_someip_mapping().times(1..).return_const(());

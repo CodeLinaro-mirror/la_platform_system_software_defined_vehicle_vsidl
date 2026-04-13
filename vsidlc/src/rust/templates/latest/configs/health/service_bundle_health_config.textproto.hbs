@@ -40,6 +40,19 @@ instance_config {
       num_periods: {{../sb.health.num_periods}}
       task_duration_ms: {{../sb.health.task_duration_ms}}
     }
+    {{#each ../sb.health.qos_topics}}
+    qos_config {
+      key: "{{this.topic}}"
+      value {
+        {{#if this.qos_period_threshold_ms}}
+        qos_period_threshold_ms: {{this.qos_period_threshold_ms}}
+        {{/if}}
+        {{#if this.qos_latency_threshold_ms}}
+        qos_latency_threshold_ms: {{this.qos_latency_threshold_ms}}
+        {{/if}}
+      }
+    }
+    {{/each}}
   }
 }
 {{/each}}

@@ -315,13 +315,30 @@ impl CollectApexData {
                 for vm in host.vms(symbol_table) {
                     for instance in vm.service_bundle_instances(symbol_table) {
                         if let Some(sb) = instance.service_bundle(symbol_table) {
-                            if sb.name() == data.name && instance.health.is_some() {
-                                let h = instance.health.as_ref().unwrap();
+                            if sb.name() == data.name
+                                && (instance.health.is_some() || !instance.qos.is_empty())
+                            {
+                                let h = instance.health.as_ref();
+                                let q = &instance.qos;
                                 data.health = Some(HealthConfigData {
-                                    initial_delay_ms: h.initial_delay_ms,
-                                    period_ms: h.period_ms,
-                                    num_periods: h.num_periods,
-                                    task_duration_ms: h.task_duration_ms,
+                                    initial_delay_ms: h.map(|x| x.initial_delay_ms).unwrap_or(100),
+                                    period_ms: h.map(|x| x.period_ms).unwrap_or(100),
+                                    num_periods: h.map(|x| x.num_periods).unwrap_or(2),
+                                    task_duration_ms: h.map(|x| x.task_duration_ms).unwrap_or(100),
+                                    qos_topics: q
+                                        .iter()
+                                        .map(|qos| QosTopicConfigData {
+                                            topic: qos.topic.clone(),
+                                            qos_period_threshold_ms: qos
+                                                .config
+                                                .as_ref()
+                                                .and_then(|c| c.qos_period_threshold_ms),
+                                            qos_latency_threshold_ms: qos
+                                                .config
+                                                .as_ref()
+                                                .and_then(|c| c.qos_latency_threshold_ms),
+                                        })
+                                        .collect(),
                                 });
                                 break;
                             }
@@ -436,13 +453,33 @@ impl CollectApexData {
                                 }
                             }
 
+                            let mut h_data = HealthConfigData::default();
+
                             if let Some(h) = instance.health.as_ref() {
-                                let h_data = HealthConfigData {
-                                    initial_delay_ms: h.initial_delay_ms,
-                                    period_ms: h.period_ms,
-                                    num_periods: h.num_periods,
-                                    task_duration_ms: h.task_duration_ms,
-                                };
+                                h_data.initial_delay_ms = h.initial_delay_ms;
+                                h_data.period_ms = h.period_ms;
+                                h_data.num_periods = h.num_periods;
+                                h_data.task_duration_ms = h.task_duration_ms;
+                            }
+
+                            h_data.qos_topics = instance
+                                .qos
+                                .iter()
+                                .map(|q| QosTopicConfigData {
+                                    topic: q.topic.clone(),
+                                    qos_period_threshold_ms: q
+                                        .config
+                                        .as_ref()
+                                        .and_then(|c| c.qos_period_threshold_ms),
+                                    qos_latency_threshold_ms: q
+                                        .config
+                                        .as_ref()
+                                        .and_then(|c| c.qos_latency_threshold_ms),
+                                })
+                                .collect();
+
+                            // Only assign if at least one config source was present
+                            if instance.health.is_some() || !instance.qos.is_empty() {
                                 entry.health = Some(h_data.clone());
                                 sb_data.health = Some(h_data);
                             }

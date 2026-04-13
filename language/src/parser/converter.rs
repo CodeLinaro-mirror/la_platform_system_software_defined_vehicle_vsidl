@@ -24,8 +24,9 @@ use protobuf::MessageField;
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
-use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
-use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::{Health, InstanceOrchestration};
 use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
@@ -686,6 +687,9 @@ pub fn convert_to_service_bundle_instance(
             Rule::service_bundle_instance_health => {
                 instance.health = MessageField::some(convert_to_health(item, file_path));
             }
+            Rule::service_bundle_instance_qos => {
+                instance.qos.push(convert_to_qos(item, file_path));
+            }
             _ => (),
         }
     }
@@ -762,6 +766,59 @@ pub fn convert_to_health(pair: Pair<Rule>, file_path: &str) -> Health {
         }
     }
     health
+}
+
+pub fn convert_to_qos(pair: Pair<Rule>, file_path: &str) -> QualityOfService {
+    let mut qos = QualityOfService::new();
+    qos.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::qos_body)
+        .unwrap_or_else(|| panic!("Expected Rule::qos_body inside qos"));
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::qos_topic_name => {
+                let inner = get_inner_pair(item);
+                qos.topic = unquote(inner.as_str());
+                qos.topic_span = proto_span(inner, file_path);
+            }
+            Rule::qos_config => {
+                qos.config = MessageField::some(convert_to_qos_config(item.clone(), file_path));
+                qos.config_span = proto_span(item, file_path);
+            }
+            _ => (),
+        }
+    }
+    qos
+}
+
+pub fn convert_to_qos_config(pair: Pair<Rule>, file_path: &str) -> QualityOfServiceConfig {
+    let mut config = QualityOfServiceConfig::new();
+    config.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::qos_config_body)
+        .unwrap_or_else(|| panic!("Expected Rule::qos_config_body inside qos_config"));
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::qos_period_threshold_ms => {
+                let value = get_inner_pair(item.clone());
+                config.qos_period_threshold_ms = Some(value.as_str().parse().unwrap());
+                config.qos_period_threshold_ms_span = proto_span(value, file_path);
+            }
+            Rule::qos_latency_threshold_ms => {
+                let value = get_inner_pair(item.clone());
+                config.qos_latency_threshold_ms = Some(value.as_str().parse().unwrap());
+                config.qos_latency_threshold_ms_span = proto_span(value, file_path);
+            }
+            _ => (),
+        }
+    }
+    config
 }
 
 pub fn convert_to_diagnostics_declaration(
@@ -2980,6 +3037,18 @@ mod test {
                         h.num_periods_span.clear();
                         h.task_duration_ms_span.clear();
                         h.special_fields.clear();
+                    }
+                    for q in &mut sbi.qos {
+                        q.span.clear();
+                        q.topic_span.clear();
+                        q.config_span.clear();
+                        if let Some(c) = q.config.as_mut() {
+                            c.span.clear();
+                            c.qos_period_threshold_ms_span.clear();
+                            c.qos_latency_threshold_ms_span.clear();
+                            c.special_fields.clear();
+                        }
+                        q.special_fields.clear();
                     }
                     sbi.special_fields.clear();
                 }

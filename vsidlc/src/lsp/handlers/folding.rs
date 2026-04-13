@@ -105,6 +105,13 @@ fn extract_ranges(ranges: &mut Vec<FoldingRange>, pair: pest::iterators::Pair<Ru
             .and_then(|body| body.into_inner().find(|p| p.as_rule() == Rule::host_vm_name))
             .and_then(|p| p.into_inner().next())
             .map(|p| p.as_str().trim_matches('"').to_string()),
+        Rule::service_bundle_instance_qos => pair
+            .clone()
+            .into_inner()
+            .find(|p| p.as_rule() == Rule::qos_body)
+            .and_then(|body| body.into_inner().find(|p| p.as_rule() == Rule::qos_topic_name))
+            .and_then(|p| p.into_inner().next())
+            .map(|p| p.as_str().trim_matches('"').to_string()),
         _ => None,
     };
 
@@ -146,6 +153,8 @@ fn extract_ranges(ranges: &mut Vec<FoldingRange>, pair: pest::iterators::Pair<Ru
         | Rule::host_vm_service_bundle_instance
         | Rule::service_bundle_instance_orchestration
         | Rule::service_bundle_instance_health
+        | Rule::service_bundle_instance_qos
+        | Rule::qos_config
         | Rule::instance_orchestration_state
 
         // --- Diagnostics ---

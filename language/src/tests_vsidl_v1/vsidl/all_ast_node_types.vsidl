@@ -653,6 +653,13 @@ host {
         num_periods: 4
         task_duration_ms: 500
       }
+      qos {
+        topic: "my_topic"
+        config {
+          qos_period_threshold_ms: 20
+          qos_latency_threshold_ms: 200
+        }
+      }
     }
   }
   vm {

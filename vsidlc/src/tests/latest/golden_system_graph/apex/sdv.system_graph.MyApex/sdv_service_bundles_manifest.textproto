@@ -22,4 +22,5 @@ sdv_service_bundle_metadata {
   authorization_policy_path: "etc/permissions/sdv.system_graph.Manager.permissions"
   orchestration_config_path: "etc/orch/manager.config"
   native_library_path: "lib64/libsdv_lm_sdv_system_graph_manager.so"
+  health_config_path: "etc/health/manager.textproto"
 }

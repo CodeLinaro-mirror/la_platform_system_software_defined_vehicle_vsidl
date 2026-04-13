@@ -903,6 +903,7 @@ impl LanguageConfig {
                     Some("Health monitoring configuration"),
                     false,
                 ),
+                ("qos", true, &[], Some("Quality of service monitoring configuration"), false),
             ],
             Rule::resource_body
             | Rule::apex_service_bundle_orchestration
@@ -975,6 +976,26 @@ impl LanguageConfig {
                     false,
                 ),
             ],
+            Rule::qos_body | Rule::service_bundle_instance_qos => vec![
+                ("topic", false, &[], Some("Topic name"), false),
+                ("config", true, &[], Some("QoS configuration"), false),
+            ],
+            Rule::qos_config_body | Rule::qos_config => vec![
+                (
+                    "qos_period_threshold_ms",
+                    false,
+                    &[],
+                    Some("Max interval between heartbeats (in milliseconds)"),
+                    false,
+                ),
+                (
+                    "qos_latency_threshold_ms",
+                    false,
+                    &[],
+                    Some("Max interval between publication and processing (in milliseconds)"),
+                    false,
+                ),
+            ],
             _ => vec![],
         };
 
@@ -1020,6 +1041,8 @@ impl LanguageConfig {
             | "period_ms"
             | "num_periods"
             | "task_duration_ms"
+            | "qos_period_threshold_ms"
+            | "qos_latency_threshold_ms"
             | "message_count" => PropertyType::Numeric,
             "skip_codegen"
             | "register_reflection_metadata"
@@ -1103,6 +1126,9 @@ impl LanguageConfig {
             "initial_delay_ms" | "period_ms" | "num_periods" | "task_duration_ms" => {
                 matches!(parent, Rule::health_body | Rule::service_bundle_instance_health)
             }
+            "qos_period_threshold_ms" | "qos_latency_threshold_ms" => {
+                matches!(parent, Rule::qos_config_body | Rule::qos_config)
+            }
             "condition" => matches!(
                 parent,
                 Rule::state_body
@@ -1128,6 +1154,7 @@ impl LanguageConfig {
                     | Rule::client_body
                     | Rule::diagnostics_event_body
                     | Rule::vsidl_file
+                    | Rule::qos_body
                     | Rule::some_ip_offered_interface
                     | Rule::some_ip_simple_event
                     | Rule::some_ip_event_part
@@ -1421,7 +1448,17 @@ impl<'a> CompletionSession<'a> {
                     | Rule::some_ip_simple_event
                     | Rule::some_ip_event_part
                     | Rule::some_ip_sdv_type_mapping
+                    | Rule::qos_body
+                    | Rule::service_bundle_instance_qos
+                    | Rule::service_bundle_instance_body
             ) {
+                if rule == Rule::qos_body
+                    || rule == Rule::service_bundle_instance_qos
+                    || rule == Rule::service_bundle_instance_body
+                {
+                    return None;
+                }
+
                 // Standard blocks
                 if let Some(type_pair) = pair.clone().into_inner().flatten().find(|p| {
                     matches!(
@@ -1694,6 +1731,18 @@ impl<'a> CompletionSession<'a> {
                                 ));
                             }
                         }
+                    }
+                } else {
+                    // Fallback for blocks without message context (e.g. qos)
+                    for topic in table.get_all_topic_symbols() {
+                        let c_name = topic.symbol.name.clone();
+                        candidates.push((
+                            c_name.clone(),
+                            "".to_string(),
+                            c_name,
+                            topic.symbol.span.clone(),
+                            CompletionItemKind::ENUM_MEMBER,
+                        ));
                     }
                 }
             }

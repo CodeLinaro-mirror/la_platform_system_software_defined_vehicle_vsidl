@@ -134,6 +134,8 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::host_vm_service_bundle_instance
         | Rule::service_bundle_instance_orchestration
         | Rule::service_bundle_instance_health
+        | Rule::service_bundle_instance_qos
+        | Rule::qos_config
         | Rule::instance_orchestration_state
         | Rule::state_instances_states
 
@@ -258,6 +260,9 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::health_period_ms
         | Rule::health_num_periods
         | Rule::health_task_duration_ms
+        | Rule::qos_topic_name
+        | Rule::qos_period_threshold_ms
+        | Rule::qos_latency_threshold_ms
 
         // --- Diagnostics Properties ---
         | Rule::diagnostics_data_item_id

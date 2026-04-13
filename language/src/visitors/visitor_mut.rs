@@ -29,8 +29,9 @@ use vsidl_v1::annotations::SdvPublication;
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
 use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
-use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
-use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::{Health, InstanceOrchestration};
 use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
@@ -541,6 +542,28 @@ pub trait VsidlVisitorMut: AsDynVisitorMut {
     /// # Parameters
     /// * `_node`: A mutable reference to the [Health] being visited.
     fn end_visit_health(&mut self, _node: &mut Health) {}
+
+    /// Called before visiting the children of a [QualityOfService] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [QualityOfService] being visited.
+    fn start_visit_qos(&mut self, _node: &mut QualityOfService) {}
+    /// Called after visiting the children of a [QualityOfService] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [QualityOfService] being visited.
+    fn end_visit_qos(&mut self, _node: &mut QualityOfService) {}
+
+    /// Called before visiting the children of a [QualityOfServiceConfig] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [QualityOfServiceConfig] being visited.
+    fn start_visit_qos_config(&mut self, _node: &mut QualityOfServiceConfig) {}
+    /// Called after visiting the children of a [QualityOfServiceConfig] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [QualityOfServiceConfig] being visited.
+    fn end_visit_qos_config(&mut self, _node: &mut QualityOfServiceConfig) {}
 
     /// Called before visiting the children of a mutable [SomeIpMapping] node.
     /// Allows modification of the [SomeIpMapping] before its children are visited.
@@ -2628,6 +2651,9 @@ impl AstNodeMut for ServiceBundleInstance {
             let node: &mut Health = health;
             node.accept(visitor);
         }
+        for node in &mut self.qos {
+            node.accept(visitor);
+        }
     }
 }
 
@@ -2650,6 +2676,30 @@ impl AstNodeMut for Health {
         visitor.start_visit_health(self);
         self.traverse(visitor);
         visitor.end_visit_health(self);
+    }
+
+    fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
+}
+
+impl AstNodeMut for QualityOfService {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_qos(self);
+        self.traverse(visitor);
+        visitor.end_visit_qos(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        if let Some(config) = self.config.as_mut() {
+            config.accept(visitor);
+        }
+    }
+}
+
+impl AstNodeMut for QualityOfServiceConfig {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_qos_config(self);
+        self.traverse(visitor);
+        visitor.end_visit_qos_config(self);
     }
 
     fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
@@ -3771,6 +3821,10 @@ mod test {
         mock.expect_end_visit_instance_orchestration().times(1..).return_const(());
         mock.expect_start_visit_health().times(1..).return_const(());
         mock.expect_end_visit_health().times(1..).return_const(());
+        mock.expect_start_visit_qos().times(1..).return_const(());
+        mock.expect_end_visit_qos().times(1..).return_const(());
+        mock.expect_start_visit_qos_config().times(1..).return_const(());
+        mock.expect_end_visit_qos_config().times(1..).return_const(());
 
         // SOME IP Methods
         mock.expect_start_visit_someip_mapping().times(1..).return_const(());

@@ -84,6 +84,7 @@ pub(crate) fn hover<F: FileProvider>(
                         None
                     }
                 }
+                SymbolKind::Topic(topic) => Some(topic.message(symbol_table).doc_string.clone()),
                 _ => None,
             };
         }

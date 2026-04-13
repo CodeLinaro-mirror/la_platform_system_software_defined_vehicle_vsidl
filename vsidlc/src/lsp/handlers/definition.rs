@@ -138,6 +138,15 @@ pub(crate) fn go_to_definition<F: FileProvider>(
                             && offset <= instance.service_bundle_span.end as usize
                         {
                             instance.service_bundle(symbol_table).and_then(|s| s.span())
+                        } else if let Some(qos) = instance.ast_node.qos.iter().find(|q| {
+                            offset >= q.topic_span.start as usize
+                                && offset <= q.topic_span.end as usize
+                        }) {
+                            symbol_table
+                                .get_all_topic_symbols()
+                                .into_iter()
+                                .find(|s| s.name() == qos.topic)
+                                .and_then(|s| s.span())
                         } else {
                             None
                         }
@@ -264,6 +273,56 @@ mod tests {
                 assert_eq!(location.range.start.line, 7);
                 assert_eq!(location.range.start.character, 11);
                 assert_eq!(location.range.end.character, 24);
+            }
+            _ => panic!("Expected a scalar response"),
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_go_to_definition_qos_topic() -> anyhow::Result<()> {
+        // GIVEN A valid catalog with Latest target API
+        let temp_dir = setup_test_catalog();
+        let mut cli = setup_mock_cli(&temp_dir);
+        cli.target_api = "latest".to_string();
+        let common_cli = VsidlcCommonCli::from(cli.clone());
+
+        let document_store = Arc::new(Mutex::new(HashMap::new()));
+        let file_provider = LspFileProvider {
+            document_store: Arc::clone(&document_store),
+            file_hashes: Arc::new(Mutex::new(HashMap::new())),
+            disk_fallback: DiskFileProvider,
+        };
+        let symbol_table = common_cli.create_symbol_table(Some(".".into()))?;
+
+        // GIVEN cursor position on "front-right" in system.vsidl qos topic
+        // "front-right" is at line 9 (0-indexed)
+        let position = Position { line: 9, character: 16 };
+
+        let vsidl_file_path = temp_dir.path().join("test.vsidl");
+        let system_vsidl_path = temp_dir.path().join("system.vsidl");
+
+        // WHEN requesting the definition of the symbol under the cursor
+        let params = GotoDefinitionParams {
+            text_document_position_params: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: Url::from_file_path(system_vsidl_path).unwrap(),
+                },
+                position,
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        };
+        let result = go_to_definition(cli.clone(), params, &symbol_table, &file_provider)?;
+
+        // THEN Topic "front-right" is found (defined in test.vsidl)
+        assert!(result.is_some());
+        let response: GotoDefinitionResponse = serde_json::from_value(result.unwrap())?;
+        match response {
+            GotoDefinitionResponse::Scalar(location) => {
+                assert_eq!(location.uri, Url::from_file_path(vsidl_file_path).unwrap());
+                // Topic is defined in publisher at line 7 (0-indexed)
+                assert_eq!(location.range.start.line, 7);
             }
             _ => panic!("Expected a scalar response"),
         }

@@ -40,8 +40,10 @@ use vsidl_v1::span::Span;
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
 use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
 use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
@@ -335,5 +337,17 @@ impl<'a> VsidlVisitorMut for SpanSourceRemapper<'a> {
         self.update_message_field_span(&mut node.period_ms_span);
         self.update_message_field_span(&mut node.num_periods_span);
         self.update_message_field_span(&mut node.task_duration_ms_span);
+    }
+
+    fn start_visit_qos(&mut self, node: &mut QualityOfService) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.topic_span);
+        self.update_message_field_span(&mut node.config_span);
+    }
+
+    fn start_visit_qos_config(&mut self, node: &mut QualityOfServiceConfig) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.qos_period_threshold_ms_span);
+        self.update_message_field_span(&mut node.qos_latency_threshold_ms_span);
     }
 }

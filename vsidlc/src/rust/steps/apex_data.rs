@@ -89,6 +89,14 @@ pub struct HealthConfigData {
     pub period_ms: u64,
     pub num_periods: u64,
     pub task_duration_ms: u64,
+    pub qos_topics: Vec<QosTopicConfigData>,
+}
+
+#[derive(Serialize, Clone, Default)]
+pub struct QosTopicConfigData {
+    pub topic: String,
+    pub qos_period_threshold_ms: Option<u64>,
+    pub qos_latency_threshold_ms: Option<u64>,
 }
 
 #[derive(Serialize, Clone, Default)]

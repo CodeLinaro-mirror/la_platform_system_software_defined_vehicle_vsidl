@@ -20,22 +20,30 @@ use vsidl_v1::annotations::{sdv_publication::PublisherModel, SdvPublication};
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Client;
 use vsidl_v1::syntax::{
+    apex::ServiceBundleManifest,
+    host::vm::orchestration::OrchestrationGroup,
+    host::vm::Orchestration,
+    host::vm::ServiceBundleInstance,
+    host::Vm,
     service_bundle::{Publisher, Server, Subscriber},
-    ServiceBundle, VsidlEntry,
+    Apex, Host, ServiceBundle, VsidlEntry,
 };
 
-use super::specific_symbols::rpc_client_symbol::RpcClientSymbol;
 use super::symbol_table::GLOBAL_SCOPE_ID;
 use super::symbol_table::{SymbolTableState, TargetApi};
 use super::{
     scope::ScopeId,
     specific_symbols::{
-        proto_enum_symbol::ProtoEnumSymbol, proto_message_symbol::ProtoMessageSymbol,
-        proto_publication_symbol::ProtoPublicationSymbol,
+        apex_symbol::ApexSymbol, host_symbol::HostSymbol,
+        orchestration_group_symbol::OrchestrationGroupSymbol, proto_enum_symbol::ProtoEnumSymbol,
+        proto_message_symbol::ProtoMessageSymbol, proto_publication_symbol::ProtoPublicationSymbol,
         proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
-        rpc_channel_symbol::RpcChannelSymbol, rpc_server_symbol::RpcServerSymbol,
+        rpc_channel_symbol::RpcChannelSymbol, rpc_client_symbol::RpcClientSymbol,
+        rpc_server_symbol::RpcServerSymbol,
+        service_bundle_instance_symbol::ServiceBundleInstanceSymbol,
+        service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
         service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
-        topic_symbol::TopicSymbol,
+        topic_symbol::TopicSymbol, vm_symbol::VmSymbol,
     },
     symbol::{SymbolId, SymbolKind},
     symbol_table::SymbolTable,
@@ -83,6 +91,12 @@ pub struct SymbolTableCreator<F: FileProvider = DiskFileProvider> {
     message_scope_id: Option<ScopeId>,
     /// The ID of the service bundle symbol currently being processed.
     current_service_bundle_symbol_id: Option<SymbolId>,
+    /// The ID of the apex symbol currently being processed.
+    current_apex_symbol_id: Option<SymbolId>,
+    /// The ID of the host symbol currently being processed.
+    current_host_symbol_id: Option<SymbolId>,
+    /// The ID of the vm symbol currently being processed.
+    current_vm_symbol_id: Option<SymbolId>,
     /// Metadata of the current `.proto` file being processed.
     proto_metadata: ProtoMetadata,
     /// The Spans of the currently processed proto file. Maps type + name to Span.
@@ -149,6 +163,9 @@ impl<F: FileProvider> SymbolTableCreator<F> {
             current_scope_id: None,
             message_scope_id: None,
             current_service_bundle_symbol_id: None,
+            current_apex_symbol_id: None,
+            current_host_symbol_id: None,
+            current_vm_symbol_id: None,
             proto_metadata: ProtoMetadata::default(),
             current_proto_spans: HashMap::new(),
             current_proto_doc_strings: HashMap::new(),
@@ -1124,6 +1141,262 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         }
         self.leave_current_scope_to_enclosing_scope();
         self.current_service_bundle_symbol_id = None;
+    }
+
+    fn start_visit_apex(&mut self, node: &Apex) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before visiting apex");
+                return;
+            }
+        };
+        let symbol = ApexSymbol { ast_node: node.clone(), ..Default::default() };
+        let id = self.symbol_table.create_symbol(
+            node.name.clone(),
+            node.span.clone().into_option(),
+            SymbolKind::Apex(symbol),
+        );
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+
+        let scope_id = self.symbol_table.create_scope(node.name.clone());
+        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        self.symbol_table.set_spanning_symbol(&scope_id, &id);
+
+        self.current_scope_id = Some(scope_id);
+        self.current_apex_symbol_id = Some(id);
+    }
+
+    fn start_visit_service_bundle_manifest(&mut self, node: &ServiceBundleManifest) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before visiting service bundle manifest");
+                return;
+            }
+        };
+        let symbol = ServiceBundleManifestSymbol { ast_node: node.clone(), ..Default::default() };
+        let id = self.symbol_table.create_symbol(
+            node.name.clone(),
+            node.span.clone().into_option(),
+            SymbolKind::ServiceBundleManifest(symbol),
+        );
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+
+        if let Some(apex_id) = &self.current_apex_symbol_id {
+            if let Some(SymbolKind::Apex(apex)) = self.symbol_table.get_symbol_mut(apex_id) {
+                apex.service_bundle_manifests.push(id.clone());
+            }
+        } else {
+            eprintln!(
+                "Warning: Could not add service bundle manifest '{}' to APEX",
+                node.name.clone()
+            );
+        }
+
+        let scope_id: ScopeId = self.symbol_table.create_scope(node.name.clone());
+        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        self.symbol_table.set_spanning_symbol(&scope_id, &id);
+        self.current_scope_id = Some(scope_id);
+    }
+
+    fn end_visit_service_bundle_manifest(&mut self, _node: &ServiceBundleManifest) {
+        if !self.should_process_current_file {
+            return;
+        }
+        self.leave_current_scope_to_enclosing_scope();
+    }
+
+    fn end_visit_apex(&mut self, _node: &Apex) {
+        if !self.should_process_current_file {
+            return;
+        }
+        self.leave_current_scope_to_enclosing_scope();
+        self.current_apex_symbol_id = None;
+    }
+
+    fn start_visit_host(&mut self, node: &Host) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before visiting host");
+                return;
+            }
+        };
+        let symbol = HostSymbol { ast_node: node.clone(), ..Default::default() };
+        let id = self.symbol_table.create_symbol(
+            node.name.clone(),
+            node.span.clone().into_option(),
+            SymbolKind::Host(symbol),
+        );
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+
+        let scope_id: ScopeId = self.symbol_table.create_scope(node.name.clone());
+        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        self.symbol_table.set_spanning_symbol(&scope_id, &id);
+
+        self.current_scope_id = Some(scope_id);
+        self.current_host_symbol_id = Some(id);
+    }
+
+    fn start_visit_vm(&mut self, node: &Vm) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before visiting VM");
+                return;
+            }
+        };
+        let symbol = VmSymbol { ast_node: node.clone(), ..Default::default() };
+        let id = self.symbol_table.create_symbol(
+            node.name.clone(),
+            node.span.clone().into_option(),
+            SymbolKind::Vm(symbol),
+        );
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+
+        if let Some(host_id) = &self.current_host_symbol_id {
+            if let Some(SymbolKind::Host(host)) = self.symbol_table.get_symbol_mut(host_id) {
+                host.vms.push(id.clone());
+            }
+        } else {
+            eprintln!("Warning: Could not add host '{}' to VM", node.name.clone());
+        }
+
+        let scope_id: ScopeId = self.symbol_table.create_scope(node.name.clone());
+        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        self.symbol_table.set_spanning_symbol(&scope_id, &id);
+
+        self.current_scope_id = Some(scope_id);
+        self.current_vm_symbol_id = Some(id);
+    }
+
+    fn start_visit_vm_orchestration(&mut self, _node: &Orchestration) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before visiting orchestration");
+                return;
+            }
+        };
+        let scope_id = self.symbol_table.create_scope("".to_string());
+        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        self.current_scope_id = Some(scope_id);
+    }
+
+    fn start_visit_orchestration_group(&mut self, node: &OrchestrationGroup) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before visiting group");
+                return;
+            }
+        };
+        let symbol = OrchestrationGroupSymbol { ast_node: node.clone(), ..Default::default() };
+        let id = self.symbol_table.create_symbol(
+            node.name.clone(),
+            node.span.clone().into_option(),
+            SymbolKind::Group(symbol),
+        );
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+
+        if let Some(vm_id) = &self.current_vm_symbol_id {
+            if let Some(SymbolKind::Vm(vm)) = self.symbol_table.get_symbol_mut(vm_id) {
+                vm.groups.push(id.clone());
+            }
+        }
+
+        let scope_id: ScopeId = self.symbol_table.create_scope(node.name.clone());
+        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        self.symbol_table.set_spanning_symbol(&scope_id, &id);
+        self.current_scope_id = Some(scope_id);
+    }
+
+    fn end_visit_orchestration_group(&mut self, _node: &OrchestrationGroup) {
+        if !self.should_process_current_file {
+            return;
+        }
+        self.leave_current_scope_to_enclosing_scope();
+    }
+
+    fn end_visit_vm_orchestration(&mut self, _node: &Orchestration) {
+        if !self.should_process_current_file {
+            return;
+        }
+        self.leave_current_scope_to_enclosing_scope();
+    }
+
+    fn start_visit_service_bundle_instance(&mut self, node: &ServiceBundleInstance) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Scope must be set before service bundle instance");
+                return;
+            }
+        };
+        for (i, name) in node.name.iter().enumerate() {
+            // Create a specialized clone of the AST node for this specific instance name
+            let mut instance_ast_node = node.clone();
+            instance_ast_node.name = vec![name.clone()];
+            instance_ast_node.name_span =
+                node.name_span.get(i).map(|s| vec![s.clone()]).unwrap_or_default();
+
+            let symbol =
+                ServiceBundleInstanceSymbol { ast_node: instance_ast_node, ..Default::default() };
+            let id = self.symbol_table.create_symbol(
+                name.clone(),
+                node.span.clone().into_option(),
+                SymbolKind::ServiceBundleInstance(symbol),
+            );
+            self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+
+            if let Some(vm_id) = &self.current_vm_symbol_id {
+                if let Some(SymbolKind::Vm(vm)) = self.symbol_table.get_symbol_mut(vm_id) {
+                    vm.service_bundle_instances.push(id);
+                }
+            }
+        }
+    }
+
+    fn end_visit_service_bundle_instance(&mut self, _node: &ServiceBundleInstance) {
+        // Intentionally empty
+    }
+
+    fn end_visit_vm(&mut self, _node: &Vm) {
+        if !self.should_process_current_file {
+            return;
+        }
+        self.leave_current_scope_to_enclosing_scope();
+        self.current_vm_symbol_id = None;
+    }
+
+    fn end_visit_host(&mut self, _node: &Host) {
+        if !self.should_process_current_file {
+            return;
+        }
+        self.leave_current_scope_to_enclosing_scope();
+        self.current_host_symbol_id = None;
     }
 
     fn end_visit_vsidl_entry(&mut self, _node: &VsidlEntry) {

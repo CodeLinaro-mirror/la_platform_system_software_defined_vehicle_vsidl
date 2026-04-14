@@ -33,7 +33,7 @@ IDENTIFIER = ${ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
 vsidl_file = {
     SOI ~
     (COMMENT | WHITESPACE)* ~
-    (package | sdv_service_bundle | some_ip_mapping | vhal_mapping | extension)* ~
+    (package | sdv_service_bundle | some_ip_mapping | vhal_mapping | apex | host | extension)* ~
     EOI
 }
 
@@ -42,6 +42,8 @@ package = { "package" ~ ":" ~ qualified_name_str }
 sdv_service_bundle = { ("sdv_service_bundle" | "service_bundle" ) ~ "{" ~ service_bundle_body ~ "}" }
 some_ip_mapping = { "some_ip_mapping" ~ "{" ~ some_ip_mapping_body ~ "}" }
 vhal_mapping = { "vhal_mapping" ~ "{" ~ vhal_mapping_body ~ "}" }
+apex = { "apex" ~ "{" ~ apex_body ~ "}" }
+host = { "host" ~ "{" ~ host_body ~ "}" }
 extension = { "[" ~ qualified_name ~ "]" ~ "{" ~ message_body ~ "}" }
 
 // ServiceBundle Body
@@ -146,6 +148,172 @@ build_configuration_body = {
 
 build_configuration_target_name = { "target_name" ~ ":" ~ target_name_str }
 build_configuration_skip_codegen = { "skip_codegen" ~ ":" ~ skip_codegen }
+
+// APEX
+apex_body = {
+    (
+        apex_name_prop |
+        apex_service_bundle
+    )*
+}
+apex_name_prop = { "name" ~ ":" ~ string }
+apex_service_bundle = { "service_bundle" ~ "{" ~ apex_service_bundle_body ~ "}" }
+
+apex_service_bundle_body = {
+    (
+        apex_service_bundle_name |
+        apex_service_bundle_version_number |
+        apex_service_bundle_version_name |
+        apex_service_bundle_log_tag |
+        apex_service_bundle_native_library_path |
+        apex_service_bundle_orchestration |
+        apex_service_bundle_authz |
+        apex_service_bundle_concal |
+        apex_service_bundle_preferences |
+        apex_service_bundle_health |
+        apex_service_bundle_diagnostics |
+        apex_service_bundle_someip |
+        apex_service_bundle_vsidl_schema |
+        apex_service_bundle_scheduling |
+        apex_service_bundle_metadata
+    )*
+}
+
+apex_service_bundle_name = { "name" ~ ":" ~ string }
+apex_service_bundle_version_number = { "version_number" ~ ":" ~ integer }
+apex_service_bundle_version_name = { "version_name" ~ ":" ~ string }
+apex_service_bundle_log_tag = { "log_tag" ~ ":" ~ string }
+apex_service_bundle_native_library_path = { "native_library_path" ~ ":" ~ string }
+apex_service_bundle_orchestration = { "orchestration" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_authz = { "authz" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_concal = { "concal" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_preferences = { "preferences" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_health = { "health" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_diagnostics = { "diagnostics" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_someip = { "someip" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_vsidl_schema = { "vsidl_schema" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_scheduling = { "scheduling" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_metadata = { "metadata" ~ "{" ~ metadata_body ~ "}" }
+
+resource_body = {
+    (
+        resource_src |
+        resource_dst
+    )*
+}
+resource_src = { "src" ~ ":" ~ string }
+resource_dst = { "dst" ~ ":" ~ string }
+
+metadata_body = {
+    (
+        metadata_key |
+        metadata_value
+    )*
+}
+metadata_key = { "key" ~ ":" ~ string }
+metadata_value = { "value" ~ ":" ~ string }
+
+// Host
+host_body = {
+    (
+        host_name_prop |
+        host_vm
+    )*
+}
+host_name_prop = { "name" ~ ":" ~ string }
+host_vm = { "vm" ~ "{" ~ host_vm_body ~ "}" }
+
+host_vm_body = {
+    (
+        host_vm_name |
+        host_vm_orchestration |
+        host_vm_service_bundle_instance
+    )*
+}
+
+host_vm_name = { "name" ~ ":" ~ string }
+host_vm_orchestration = { "orchestration" ~ "{" ~ vm_orchestration_body ~ "}" }
+host_vm_service_bundle_instance = { ("service_bundle_instance" | "instance") ~ "{" ~ service_bundle_instance_body ~ "}" }
+
+vm_orchestration_body = {
+    (
+        vm_orchestration_group |
+        vm_orchestration_state
+    )*
+}
+
+vm_orchestration_group = { "group" ~ "{" ~ group_body ~ "}" }
+group_body = {
+    (
+        group_name |
+        group_subgroup |
+        group_subgroup_of
+    )*
+}
+group_name = { "name" ~ ":" ~ string }
+group_subgroup = { "subgroup" ~ ":" ~ string }
+group_subgroup_of = { "subgroup_of" ~ ":" ~ string }
+
+vm_orchestration_state = { "state" ~ "{" ~ state_body ~ "}" }
+state_body = {
+    (
+        state_condition |
+        state_instances_states
+    )*
+}
+state_condition = { "condition" ~ ":" ~ string }
+state_instances_states = { "instances_states" ~ "{" ~ instances_states_body ~ "}" }
+
+instances_states_body = {
+    (
+        instances_states_destroy |
+        instances_states_start |
+        instances_states_create
+    )*
+}
+instances_states_destroy = { "destroy" ~ ":" ~ string }
+instances_states_start = { "start" ~ ":" ~ string }
+instances_states_create = { "create" ~ ":" ~ string }
+
+service_bundle_instance_body = {
+    (
+        service_bundle_instance_service_bundle |
+        service_bundle_instance_name |
+        service_bundle_instance_group |
+        service_bundle_instance_orchestration |
+        service_bundle_instance_health
+    )*
+}
+
+service_bundle_instance_service_bundle = { "service_bundle" ~ ":" ~ string }
+service_bundle_instance_name = { "name" ~ ":" ~ string }
+service_bundle_instance_group = { "group" ~ ":" ~ string }
+service_bundle_instance_orchestration = { "orchestration" ~ "{" ~ instance_orchestration_body ~ "}" }
+service_bundle_instance_health = { "health" ~ "{" ~ health_body ~ "}" }
+
+instance_orchestration_body = {
+    (
+        instance_orchestration_state |
+        instance_orchestration_retries |
+        instance_orchestration_custom_mode
+    )*
+}
+instance_orchestration_state = { "state" ~ "{" ~ state_body ~ "}" }
+instance_orchestration_retries = { "retries" ~ ":" ~ integer }
+instance_orchestration_custom_mode = { "custom_mode" ~ ":" ~ string }
+
+health_body = {
+    (
+        health_initial_delay_ms |
+        health_period_ms |
+        health_num_periods |
+        health_task_duration_ms
+    )*
+}
+health_initial_delay_ms = { "initial_delay_ms" ~ ":" ~ integer }
+health_period_ms = { "period_ms" ~ ":" ~ integer }
+health_num_periods = { "num_periods" ~ ":" ~ integer }
+health_task_duration_ms = { "task_duration_ms" ~ ":" ~ integer }
 
 // String wrappers for textproto-like syntax
 service_bundle_name_str = ${ string }
@@ -726,6 +894,8 @@ impl Rule {
             Rule::sdv_service_bundle => "'service_bundle {'",
             Rule::some_ip_mapping => "'some_ip_mapping {'",
             Rule::vhal_mapping => "'vhal_mapping {'",
+            Rule::apex => "'apex {'",
+            Rule::host => "'host {'",
             Rule::extension => "'[...] {'",
 
             Rule::service_bundle_name_prop => "'name:'",
@@ -735,6 +905,16 @@ impl Rule {
             Rule::client => "'client {'",
             Rule::unit_type => "'unit_type {'",
             Rule::build_configuration => "'build_cfg {'",
+
+            Rule::apex_service_bundle => "'service_bundle {'",
+            Rule::host_vm => "'vm {'",
+            Rule::vm_orchestration_group => "'group {'",
+            Rule::vm_orchestration_state | Rule::instance_orchestration_state => "'state {'",
+            Rule::host_vm_service_bundle_instance => "'service_bundle_instance {' or 'instance {'",
+            Rule::service_bundle_instance_orchestration | Rule::host_vm_orchestration => {
+                "'orchestration {'"
+            }
+            Rule::service_bundle_instance_health => "'health {'",
 
             Rule::some_ip_service_oriented_mapping => "'service_oriented_mapping {'",
             Rule::some_ip_rpc_interface_mapping => "'rpc_interface_mapping {'",

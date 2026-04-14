@@ -120,6 +120,28 @@ pub(crate) fn go_to_definition<F: FileProvider>(
                     }
                     SymbolKind::Topic(topic) => topic.span(),
                     SymbolKind::RpcChannel(channel) => channel.span(),
+                    SymbolKind::Apex(apex) => apex.span(),
+                    SymbolKind::Host(host) => host.span(),
+                    SymbolKind::Vm(vm) => vm.span(),
+                    SymbolKind::Group(group) => group.span(),
+                    SymbolKind::ServiceBundleManifest(apex_sb) => {
+                        if offset >= apex_sb.name_span.start as usize
+                            && offset <= apex_sb.name_span.end as usize
+                        {
+                            apex_sb.service_bundle(symbol_table).and_then(|s| s.span())
+                        } else {
+                            None
+                        }
+                    }
+                    SymbolKind::ServiceBundleInstance(instance) => {
+                        if offset >= instance.service_bundle_span.start as usize
+                            && offset <= instance.service_bundle_span.end as usize
+                        {
+                            instance.service_bundle(symbol_table).and_then(|s| s.span())
+                        } else {
+                            None
+                        }
+                    }
                     _ => None,
                 };
         }

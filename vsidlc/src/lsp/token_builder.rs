@@ -103,6 +103,10 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
 
         // --- High Level Blocks ---
         Rule::sdv_service_bundle
+        | Rule::apex
+        | Rule::host
+        | Rule::host_vm
+        | Rule::vm_orchestration_group
         | Rule::some_ip_mapping
         | Rule::vhal_mapping
         | Rule::publisher
@@ -112,6 +116,26 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::unit_type
         | Rule::build_configuration
         | Rule::diagnostics_declaration
+
+        // --- System Graph Blocks ---
+        | Rule::apex_service_bundle
+        | Rule::apex_service_bundle_orchestration
+        | Rule::apex_service_bundle_authz
+        | Rule::apex_service_bundle_concal
+        | Rule::apex_service_bundle_preferences
+        | Rule::apex_service_bundle_health
+        | Rule::apex_service_bundle_diagnostics
+        | Rule::apex_service_bundle_someip
+        | Rule::apex_service_bundle_vsidl_schema
+        | Rule::apex_service_bundle_scheduling
+        | Rule::apex_service_bundle_metadata
+        | Rule::host_vm_orchestration
+        | Rule::vm_orchestration_state
+        | Rule::host_vm_service_bundle_instance
+        | Rule::service_bundle_instance_orchestration
+        | Rule::service_bundle_instance_health
+        | Rule::instance_orchestration_state
+        | Rule::state_instances_states
 
         // --- Diagnostics Blocks ---
         | Rule::diagnostics_data_item
@@ -204,6 +228,36 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::build_configuration_target_name
         | Rule::build_configuration_skip_codegen
         | Rule::field // Textproto field
+
+        // --- System Graph Properties ---
+        | Rule::apex_name_prop
+        | Rule::apex_service_bundle_name
+        | Rule::apex_service_bundle_version_number
+        | Rule::apex_service_bundle_version_name
+        | Rule::apex_service_bundle_log_tag
+        | Rule::apex_service_bundle_native_library_path
+        | Rule::host_name_prop
+        | Rule::host_vm_name
+        | Rule::group_name
+        | Rule::group_subgroup
+        | Rule::group_subgroup_of
+        | Rule::service_bundle_instance_service_bundle
+        | Rule::service_bundle_instance_name
+        | Rule::service_bundle_instance_group
+        | Rule::resource_src
+        | Rule::resource_dst
+        | Rule::metadata_key
+        | Rule::metadata_value
+        | Rule::state_condition
+        | Rule::instances_states_destroy
+        | Rule::instances_states_start
+        | Rule::instances_states_create
+        | Rule::instance_orchestration_retries
+        | Rule::instance_orchestration_custom_mode
+        | Rule::health_initial_delay_ms
+        | Rule::health_period_ms
+        | Rule::health_num_periods
+        | Rule::health_task_duration_ms
 
         // --- Diagnostics Properties ---
         | Rule::diagnostics_data_item_id

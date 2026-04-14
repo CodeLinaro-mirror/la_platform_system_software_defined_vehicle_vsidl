@@ -75,6 +75,11 @@ impl SymbolTableLinker {
         self.link_rpc_servers_to_channels();
         self.link_rpc_clients_to_channels();
 
+        self.link_service_bundle_manifests_to_service_bundles();
+        self.link_service_bundle_instances_to_service_bundles();
+        self.link_service_bundle_instances_to_groups();
+        self.link_groups_to_parent_groups();
+
         self.clear_topic_links();
         self.link_publishers_to_topics();
         self.link_subscribers_to_topics();
@@ -279,6 +284,192 @@ impl SymbolTableLinker {
             {
                 if !channel_symbol.clients.contains(&client_id) {
                     channel_symbol.clients.push(client_id);
+                }
+            }
+        }
+    }
+
+    /// Links [ServiceBundleManifestSymbol]s to the [ServiceBundleSymbol] they reference.
+    fn link_service_bundle_manifests_to_service_bundles(&mut self) {
+        // Find links
+        let mut links = HashSet::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for manifest_symbol in self
+            .symbol_table
+            .get_all_service_bundle_manifest_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let service_bundle_name = &manifest_symbol.name;
+            let enclosing_scope_id = &manifest_symbol.symbol.enclosing_scope;
+
+            // Resolve the served service name
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, service_bundle_name, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ServiceBundle(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                links.insert((manifest_symbol.id().clone(), resolved_symbol.id().clone()));
+            } else {
+                eprintln!("Warning: Unresolved Service Bundle reference '{}'", service_bundle_name);
+            }
+        }
+
+        // Create links
+        for (manifest, service_bundle) in links {
+            if let Some(SymbolKind::ServiceBundle(service_bundle_symbol)) =
+                self.symbol_table.get_symbol_mut(&service_bundle)
+            {
+                service_bundle_symbol.manifest = Some(manifest.clone());
+            }
+            if let Some(SymbolKind::ServiceBundleManifest(manifest_symbol)) =
+                self.symbol_table.get_symbol_mut(&manifest)
+            {
+                manifest_symbol.service_bundle_id = Some(service_bundle.clone());
+            }
+        }
+    }
+
+    /// Links [ServiceBundleInstanceSymbol]s to the [ServiceBundleSymbol] they reference.
+    fn link_service_bundle_instances_to_service_bundles(&mut self) {
+        let mut links = HashSet::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+
+        for instance_symbol in self
+            .symbol_table
+            .get_all_service_bundle_instance_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let sb_name = instance_symbol.ast_node.service_bundle.clone();
+            if sb_name.is_empty() {
+                continue;
+            }
+
+            let enclosing_scope_id = &instance_symbol.symbol.enclosing_scope;
+
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, &sb_name, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ServiceBundle(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                links.insert((instance_symbol.id().clone(), resolved_symbol.id().clone()));
+            }
+        }
+
+        for (instance_id, sb_id) in links {
+            if let Some(SymbolKind::ServiceBundleInstance(s)) =
+                self.symbol_table.get_symbol_mut(&instance_id)
+            {
+                s.service_bundle_id = Some(sb_id.clone());
+            }
+            if let Some(SymbolKind::ServiceBundle(s)) = self.symbol_table.get_symbol_mut(&sb_id) {
+                if !s.instances.contains(&instance_id) {
+                    s.instances.push(instance_id);
+                }
+            }
+        }
+    }
+
+    /// Links [ServiceBundleInstanceSymbol]s to the [GroupSymbol]s they belong to.
+    fn link_service_bundle_instances_to_groups(&mut self) {
+        let mut links = Vec::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+
+        for instance_symbol in self
+            .symbol_table
+            .get_all_service_bundle_instance_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let group_names = instance_symbol.ast_node.group.clone();
+            let enclosing_scope = &instance_symbol.symbol.enclosing_scope;
+
+            for group_name in group_names {
+                let resolved_symbols: Vec<_> = self
+                    .symbol_table
+                    .resolve(enclosing_scope, &group_name, false)
+                    .into_iter()
+                    .filter(|symbol| matches!(symbol, SymbolKind::Group(_)))
+                    .collect();
+
+                if let Some(resolved_symbol) = resolved_symbols.first() {
+                    links.push((instance_symbol.id().clone(), resolved_symbol.id().clone()));
+                }
+            }
+        }
+
+        for (instance_id, group_id) in links {
+            if let Some(SymbolKind::ServiceBundleInstance(s)) =
+                self.symbol_table.get_symbol_mut(&instance_id)
+            {
+                if !s.groups.contains(&group_id) {
+                    s.groups.push(group_id.clone());
+                }
+            }
+            if let Some(SymbolKind::Group(s)) = self.symbol_table.get_symbol_mut(&group_id) {
+                if !s.instances.contains(&instance_id) {
+                    s.instances.push(instance_id);
+                }
+            }
+        }
+    }
+
+    /// Links [GroupSymbol]s to their parent and subgroups.
+    fn link_groups_to_parent_groups(&mut self) {
+        let mut links = HashSet::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+
+        for group_symbol in self
+            .symbol_table
+            .get_all_group_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let enclosing_scope = &group_symbol.symbol.enclosing_scope;
+
+            // subgroups
+            for subgroup_name in &group_symbol.ast_node.subgroup {
+                let resolved: Vec<_> = self
+                    .symbol_table
+                    .resolve(enclosing_scope, subgroup_name, false)
+                    .into_iter()
+                    .filter(|s| matches!(s, SymbolKind::Group(_)))
+                    .collect();
+                if let Some(res) = resolved.first() {
+                    links.insert((group_symbol.id().clone(), res.id().clone()));
+                }
+            }
+
+            // subgroup_of
+            for parent_name in &group_symbol.ast_node.subgroup_of {
+                let resolved: Vec<_> = self
+                    .symbol_table
+                    .resolve(enclosing_scope, parent_name, false)
+                    .into_iter()
+                    .filter(|s| matches!(s, SymbolKind::Group(_)))
+                    .collect();
+                if let Some(res) = resolved.first() {
+                    links.insert((res.id().clone(), group_symbol.id().clone()));
+                }
+            }
+        }
+
+        for (parent_id, child_id) in links {
+            if let Some(SymbolKind::Group(p)) = self.symbol_table.get_symbol_mut(&parent_id) {
+                if !p.subgroups.contains(&child_id) {
+                    p.subgroups.push(child_id.clone());
+                }
+            }
+            if let Some(SymbolKind::Group(c)) = self.symbol_table.get_symbol_mut(&child_id) {
+                if !c.supergroups.contains(&parent_id) {
+                    c.supergroups.push(parent_id);
                 }
             }
         }
@@ -1170,5 +1361,48 @@ mod tests {
             symbol_table.get_all_topic_symbols().into_iter().find(|s| s.name() == "two").unwrap();
         assert!(vsidl_subscriber_symbol.topics.contains(&topic_two_symbol.id()));
         assert!(topic_two_symbol.subscribers.contains(&vsidl_subscriber_symbol.id()));
+    }
+
+    #[test]
+    fn test_link_system_graph() {
+        // GIVEN a catalog with a service bundle and an APEX referring to it
+        let mut catalog = Catalog::new();
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_SYSTEM_GRAPH_VALID.clone());
+
+        // WHEN creating and linking the symbol table
+        let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(crate::TargetApi::Latest);
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        let symbol_table = linker.symbol_table();
+
+        // THEN Check APEX to Service Bundle link
+        let apex_symbol = symbol_table.get_all_apex_symbols()[0].clone();
+        assert_eq!(symbol_table.get_all_apex_symbols().len(), 1);
+        let manifest_id = apex_symbol.service_bundle_manifests[0].clone();
+        assert_eq!(apex_symbol.service_bundle_manifests.len(), 1);
+        let manifest_symbol =
+            symbol_table.get_service_bundle_manifest_symbol(&manifest_id).unwrap();
+
+        let bundle_symbol = manifest_symbol.service_bundle(symbol_table).unwrap();
+        assert_eq!(bundle_symbol.full_name(symbol_table), "sdv.test.ServiceBundleOne");
+
+        // THEN Check Host to VM link
+        let host_symbol = symbol_table.get_all_host_symbols()[0].clone();
+        let vm_id = host_symbol.vms[0].clone();
+        let vm_symbol = symbol_table.get_vm_symbol(&vm_id).unwrap();
+        assert_eq!(vm_symbol.name(), "MyVM");
+
+        // THEN Check VM to Instance link
+        let instance_id = vm_symbol.service_bundle_instances[0].clone();
+        let instance_symbol =
+            symbol_table.get_service_bundle_instance_symbol(&instance_id).unwrap();
+        assert_eq!(instance_symbol.name(), "inst1");
+
+        // THEN Check Instance to Service Bundle link
+        let inst_bundle_symbol = instance_symbol.service_bundle(symbol_table).unwrap();
+        assert_eq!(inst_bundle_symbol.full_name(symbol_table), "sdv.test.ServiceBundleOne");
     }
 }

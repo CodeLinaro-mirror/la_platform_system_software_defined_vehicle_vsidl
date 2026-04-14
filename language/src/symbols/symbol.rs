@@ -17,12 +17,16 @@
 use super::{
     scope::{Scope, ScopeId},
     specific_symbols::{
-        proto_enum_symbol::ProtoEnumSymbol, proto_message_symbol::ProtoMessageSymbol,
-        proto_publication_symbol::ProtoPublicationSymbol,
+        apex_symbol::ApexSymbol, host_symbol::HostSymbol,
+        orchestration_group_symbol::OrchestrationGroupSymbol, proto_enum_symbol::ProtoEnumSymbol,
+        proto_message_symbol::ProtoMessageSymbol, proto_publication_symbol::ProtoPublicationSymbol,
         proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
         rpc_channel_symbol::RpcChannelSymbol, rpc_client_symbol::RpcClientSymbol,
-        rpc_server_symbol::RpcServerSymbol, service_bundle_symbol::ServiceBundleSymbol,
-        subscriber_symbol::SubscriberSymbol, topic_symbol::TopicSymbol,
+        rpc_server_symbol::RpcServerSymbol,
+        service_bundle_instance_symbol::ServiceBundleInstanceSymbol,
+        service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
+        service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
+        topic_symbol::TopicSymbol, vm_symbol::VmSymbol,
     },
     symbol_table::SymbolTable,
 };
@@ -65,6 +69,19 @@ pub enum SymbolKind {
     RpcServer(RpcServerSymbol),
     /// Represents a VSIDL RPC client definition within a service bundle. See [RpcClientSymbol].
     RpcClient(RpcClientSymbol),
+
+    /// Represents a VSIDL APEX build rule. See [ApexSymbol].
+    Apex(ApexSymbol),
+    /// Represents a Service Bundle Manifest within an APEX. See [ServiceBundleManifestSymbol].
+    ServiceBundleManifest(ServiceBundleManifestSymbol),
+    /// Represents a VSIDL Host. See [HostSymbol].
+    Host(HostSymbol),
+    /// Represents a VM within a host. See [VmSymbol].
+    Vm(VmSymbol),
+    /// Represents a Group within a VM. See [GroupSymbol].
+    Group(OrchestrationGroupSymbol),
+    /// Represents a Service Bundle Instance within a VM. See [ServiceBundleInstanceSymbol].
+    ServiceBundleInstance(ServiceBundleInstanceSymbol),
 
     // ---- PROTO specific symbols (derived from Protobuf definitions) ----
     /// Represents a Protobuf message definition. See [ProtoMessageSymbol].
@@ -222,6 +239,12 @@ implement_symbol_kind_methods!(
     (Subscriber, SubscriberSymbol),
     (RpcServer, RpcServerSymbol),
     (RpcClient, RpcClientSymbol),
+    (Apex, ApexSymbol),
+    (ServiceBundleManifest, ServiceBundleManifestSymbol),
+    (Host, HostSymbol),
+    (Vm, VmSymbol),
+    (Group, GroupSymbol),
+    (ServiceBundleInstance, ServiceBundleInstanceSymbol),
     (ProtoMessage, ProtoMessageSymbol),
     (ProtoEnum, ProtoEnumSymbol),
     (ProtoPublication, ProtoPublicationSymbol),

@@ -511,6 +511,7 @@ vsidl_file!(
     "proto_message_without_annotation.vsidl"
 );
 vsidl_file!(VSIDL_RPC_UNIQUE_CHANNEL, "tests_vsidl_v1/vsidl", "rpc_unique_channel.vsidl");
+vsidl_file!(VSIDL_SYSTEM_GRAPH_VALID, "tests_vsidl_v1/vsidl", "system_graph.vsidl");
 
 /*
     PROTOBUF FILE DESCRIPTORS

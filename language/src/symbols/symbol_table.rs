@@ -14,21 +14,25 @@
  * limitations under the License.
  */
 
-use crate::{
-    proto_enum_symbol::ProtoEnumSymbol, proto_message_symbol::ProtoMessageSymbol,
-    proto_publication_symbol::ProtoPublicationSymbol,
+use crate::specific_symbols::{
+    apex_symbol::ApexSymbol, host_symbol::HostSymbol,
+    orchestration_group_symbol::OrchestrationGroupSymbol, proto_enum_symbol::ProtoEnumSymbol,
+    proto_message_symbol::ProtoMessageSymbol, proto_publication_symbol::ProtoPublicationSymbol,
     proto_rpc_service_symbol::ProtoRpcServiceSymbol, publisher_symbol::PublisherSymbol,
     rpc_channel_symbol::RpcChannelSymbol, rpc_client_symbol::RpcClientSymbol,
-    rpc_server_symbol::RpcServerSymbol, subscriber_symbol::SubscriberSymbol,
-    topic_symbol::TopicSymbol, SymbolCommon,
+    rpc_server_symbol::RpcServerSymbol,
+    service_bundle_instance_symbol::ServiceBundleInstanceSymbol,
+    service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
+    service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
+    topic_symbol::TopicSymbol, vm_symbol::VmSymbol,
 };
 
 use super::{
     scope::{Scope, ScopeId},
-    specific_symbols::service_bundle_symbol::ServiceBundleSymbol,
     symbol::{SymbolId, SymbolKind},
     symbol_table_checker::SymbolTableChecker,
 };
+use crate::SymbolCommon;
 use indexmap::IndexMap;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -371,6 +375,12 @@ impl SymbolTable {
             SymbolKind::ProtoRpcService(proto_rpc_service_symbol) => {
                 proto_rpc_service_symbol.symbol = symbol
             }
+            SymbolKind::Apex(s) => s.symbol = symbol,
+            SymbolKind::ServiceBundleManifest(s) => s.symbol = symbol,
+            SymbolKind::Host(s) => s.symbol = symbol,
+            SymbolKind::Vm(s) => s.symbol = symbol,
+            SymbolKind::Group(s) => s.symbol = symbol,
+            SymbolKind::ServiceBundleInstance(s) => s.symbol = symbol,
         }
 
         // Store the symbol
@@ -687,6 +697,12 @@ impl SymbolTable {
                     s.subscribers.retain(|id| !deleted_ids.contains(id));
                     s.servers.retain(|id| !deleted_ids.contains(id));
                     s.clients.retain(|id| !deleted_ids.contains(id));
+                    s.instances.retain(|id| !deleted_ids.contains(id));
+                    if let Some(id) = &s.manifest {
+                        if deleted_ids.contains(id) {
+                            s.manifest = None;
+                        }
+                    }
                 }
                 SymbolKind::Publisher(s) => {
                     if let Some(id) = &s.owning_service_bundle {
@@ -762,6 +778,36 @@ impl SymbolTable {
                         }
                     }
                 }
+                SymbolKind::ServiceBundleManifest(s) => {
+                    if let Some(id) = &s.service_bundle_id {
+                        if deleted_ids.contains(id) {
+                            s.service_bundle_id = None;
+                        }
+                    }
+                }
+                SymbolKind::ServiceBundleInstance(s) => {
+                    if let Some(id) = &s.service_bundle_id {
+                        if deleted_ids.contains(id) {
+                            s.service_bundle_id = None;
+                        }
+                    }
+                    s.groups.retain(|id| !deleted_ids.contains(id));
+                }
+                SymbolKind::Apex(s) => {
+                    s.service_bundle_manifests.retain(|id| !deleted_ids.contains(id));
+                }
+                SymbolKind::Host(s) => {
+                    s.vms.retain(|id| !deleted_ids.contains(id));
+                }
+                SymbolKind::Vm(s) => {
+                    s.service_bundle_instances.retain(|id| !deleted_ids.contains(id));
+                    s.groups.retain(|id| !deleted_ids.contains(id));
+                }
+                SymbolKind::Group(s) => {
+                    s.subgroups.retain(|id| !deleted_ids.contains(id));
+                    s.supergroups.retain(|id| !deleted_ids.contains(id));
+                    s.instances.retain(|id| !deleted_ids.contains(id));
+                }
                 SymbolKind::ProtoPublication(s) => {
                     if let Some(id) = &s.channels_enum {
                         if deleted_ids.contains(id) {
@@ -795,6 +841,20 @@ impl SymbolTable {
     get_all_symbols!(get_all_subscriber_symbols, SymbolKind::Subscriber, SubscriberSymbol);
     get_all_symbols!(get_all_rpc_server_symbols, SymbolKind::RpcServer, RpcServerSymbol);
     get_all_symbols!(get_all_rpc_client_symbols, SymbolKind::RpcClient, RpcClientSymbol);
+    get_all_symbols!(get_all_apex_symbols, SymbolKind::Apex, ApexSymbol);
+    get_all_symbols!(
+        get_all_service_bundle_manifest_symbols,
+        SymbolKind::ServiceBundleManifest,
+        ServiceBundleManifestSymbol
+    );
+    get_all_symbols!(get_all_host_symbols, SymbolKind::Host, HostSymbol);
+    get_all_symbols!(get_all_vm_symbols, SymbolKind::Vm, VmSymbol);
+    get_all_symbols!(get_all_group_symbols, SymbolKind::Group, OrchestrationGroupSymbol);
+    get_all_symbols!(
+        get_all_service_bundle_instance_symbols,
+        SymbolKind::ServiceBundleInstance,
+        ServiceBundleInstanceSymbol
+    );
     get_all_symbols!(get_all_proto_message_symbols, SymbolKind::ProtoMessage, ProtoMessageSymbol);
     get_all_symbols!(get_all_proto_enum_symbols, SymbolKind::ProtoEnum, ProtoEnumSymbol);
     get_all_symbols!(
@@ -816,6 +876,20 @@ impl SymbolTable {
     get_symbol!(get_subscriber_symbol, SymbolKind::Subscriber, SubscriberSymbol);
     get_symbol!(get_rpc_server_symbol, SymbolKind::RpcServer, RpcServerSymbol);
     get_symbol!(get_rpc_client_symbol, SymbolKind::RpcClient, RpcClientSymbol);
+    get_symbol!(get_apex_symbol, SymbolKind::Apex, ApexSymbol);
+    get_symbol!(
+        get_service_bundle_manifest_symbol,
+        SymbolKind::ServiceBundleManifest,
+        ServiceBundleManifestSymbol
+    );
+    get_symbol!(get_host_symbol, SymbolKind::Host, HostSymbol);
+    get_symbol!(get_vm_symbol, SymbolKind::Vm, VmSymbol);
+    get_symbol!(get_orchestration_group_symbol, SymbolKind::Group, OrchestrationGroupSymbol);
+    get_symbol!(
+        get_service_bundle_instance_symbol,
+        SymbolKind::ServiceBundleInstance,
+        ServiceBundleInstanceSymbol
+    );
     get_symbol!(get_proto_message_symbol, SymbolKind::ProtoMessage, ProtoMessageSymbol);
     get_symbol!(get_proto_enum_symbol, SymbolKind::ProtoEnum, ProtoEnumSymbol);
     get_symbol!(get_proto_publication_symbol, SymbolKind::ProtoPublication, ProtoPublicationSymbol);
@@ -956,6 +1030,20 @@ impl SymbolTable {
     implement_fqn_resolver!(resolve_subscriber_fqn, SymbolKind::Subscriber, SubscriberSymbol);
     implement_fqn_resolver!(resolve_rpc_server_fqn, SymbolKind::RpcServer, RpcServerSymbol);
     implement_fqn_resolver!(resolve_rpc_client_fqn, SymbolKind::RpcClient, RpcClientSymbol);
+    implement_fqn_resolver!(resolve_apex_fqn, SymbolKind::Apex, ApexSymbol);
+    implement_fqn_resolver!(
+        resolve_apex_service_bundle_fqn,
+        SymbolKind::ServiceBundleManifest,
+        ServiceBundleManifestSymbol
+    );
+    implement_fqn_resolver!(resolve_host_fqn, SymbolKind::Host, HostSymbol);
+    implement_fqn_resolver!(resolve_vm_fqn, SymbolKind::Vm, VmSymbol);
+    implement_fqn_resolver!(resolve_group_fqn, SymbolKind::Group, OrchestrationGroupSymbol);
+    implement_fqn_resolver!(
+        resolve_service_bundle_instance_fqn,
+        SymbolKind::ServiceBundleInstance,
+        ServiceBundleInstanceSymbol
+    );
     implement_fqn_resolver!(
         resolve_proto_message_fqn,
         SymbolKind::ProtoMessage,
@@ -1207,8 +1295,19 @@ impl SymbolTable {
                 SymbolKind::ProtoRpcService(rpc_service) => {
                     checker.check_proto_rpc_service(self, rpc_service)
                 }
+                SymbolKind::Apex(apex) => checker.check_apex(self, apex),
+                SymbolKind::ServiceBundleManifest(apex_sb) => {
+                    checker.check_apex_service_bundle(self, apex_sb)
+                }
+                SymbolKind::Host(host) => checker.check_host(self, host),
+                SymbolKind::Vm(vm) => checker.check_vm(self, vm),
+                SymbolKind::Group(group) => checker.check_group(self, group),
+                SymbolKind::ServiceBundleInstance(instance) => {
+                    checker.check_service_bundle_instance(self, instance)
+                }
             }
         }
+
         checker.after_checks(self);
     }
 }

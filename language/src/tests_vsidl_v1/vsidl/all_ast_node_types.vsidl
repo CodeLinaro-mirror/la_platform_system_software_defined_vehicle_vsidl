@@ -553,3 +553,117 @@ vhal_mapping {
     publication_instance: "REAR_RIGHT"
   }
 }
+
+apex {
+  name: "com.android.sdv.example"
+  service_bundle {
+    name: "TireZoneController"
+  }
+  service_bundle {
+    name: "TireAnalytics"
+    version_number: 2
+    version_name: "2.7.0-beta"
+    log_tag: "ta-bundle"
+    native_library_path: "lib/libtpms_service.so"
+    orchestration {
+      src: "configs/orch.textproto"
+      dst: "etc/orch_config.textproto"
+    }
+    authz {
+      src: "configs/access_policy.textproto"
+    }
+    concal {
+      dst: "configs/concal.conf"
+    }
+    preferences {
+      dst: "configs/prefs.conf"
+    }
+    health {
+      dst: "configs/health_check.conf"
+    }
+    diagnostics {
+      dst: "configs/diagnostics-config.binpb"
+    }
+    someip {
+      dst: "configs/someip-config.binpb"
+    }
+    vsidl_schema {
+      dst: "configs/schema.pb"
+    }
+    scheduling {
+      dst: "configs/schema.pb"
+    }
+    metadata {
+      key: "manufacturer"
+      value: "Google"
+    }
+    metadata {
+      key: "model"
+      value: "ModelXYZ"
+    }
+  }
+}
+
+host {
+  name: "TireMonitoringSystem"
+  vm {
+    name: "ZoneController"
+    orchestration {
+      group {
+        name: "AllInstances"
+        subgroup: "CriticalInstances"
+      }
+      group {
+        name: "CriticalInstances"
+        subgroup_of: "AllInstances"
+        subgroup_of: "OtherServices"
+      }
+      state {
+        condition: "DOOR OPEN && BATTERY CRITICAL"
+        instances_states {
+          destroy: "CriticalInstances"
+          start: "AllInstances"
+          create: "CriticalInstances"
+        }
+      }
+    }
+    service_bundle_instance {
+      service_bundle: "TireZoneController"
+      name: "tpms_driver"
+      name: "tpms_driver2"
+      name: "tpms_driver3"
+      group: "CriticalInstances"
+      group: "OtherServices"
+      orchestration {
+        state {
+          condition: "BATTERY_CRITICAL"
+          instances_states {
+            destroy: "tpms_driver"
+            start: "tpms_driver2"
+            create: "tpms_driver3"
+          }
+        }
+        retries: 2
+        custom_mode: "BATTERY_CRITICAL"
+        custom_mode: "DOOR_CLOSED"
+      }
+      health {
+        initial_delay_ms: 20
+        period_ms: 200
+        num_periods: 4
+        task_duration_ms: 500
+      }
+    }
+  }
+  vm {
+    name: "AnalyticsController"
+    service_bundle_instance {
+      service_bundle: "TireAnalytics"
+      name: "instance1"
+    }
+    service_bundle_instance {
+      service_bundle: "TireAnalytics"
+      name: "instance2"
+    }
+  }
+}

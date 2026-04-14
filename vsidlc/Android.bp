@@ -44,6 +44,7 @@ rust_defaults {
         "libtempfile",
         "libregenerator_proto",
         "libtokio",
+        "libwalkdir",
     ],
     proc_macros: ["libserde_derive"],
     compile_multilib: "first",

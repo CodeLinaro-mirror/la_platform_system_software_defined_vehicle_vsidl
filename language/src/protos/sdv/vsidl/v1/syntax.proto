@@ -196,8 +196,237 @@ message VsidlEntry {
   // List of SDV service bundles defined in the file.
   repeated ServiceBundle service_bundle = 6;
 
+  // List of APEXes defined in the file.
+  repeated Apex apex = 7;
+  // List of hosts defined in the file.
+  repeated Host host = 8;
+
   // Parsing metadata that describes where the syntax element was found in the
   // input. Do not fill fields of this type manually.
   Span span = 10000;
   Span package_span = 10001;
+}
+
+// Defines a resource (local source and remote destination paths)
+message Resource {
+  optional string src = 1;
+  optional string dst = 2;
+
+  // Parsing metadata that describes where the syntax element was found in the
+  // input. Do not fill fields of this type manually.
+  Span span = 10000;
+  Span src_span = 10001;
+  Span dst_span = 10002;
+}
+
+// Defines a metadata entry (key-value pair)
+message Metadata {
+  string key = 1;
+  string value = 2;
+
+  // Parsing metadata that describes where the syntax element was found in the
+  // input. Do not fill fields of this type manually.
+  Span span = 10000;
+  Span key_span = 10001;
+  Span value_span = 10002;
+}
+
+// Defines an APEX build rule
+message Apex {
+  // Defines a service bundle manifest within an APEX
+  message ServiceBundleManifest {
+    // Required. Name of the service bundle.
+    string name = 1;
+    // Optional. Version number.
+    optional int32 version_number = 2;
+    // Optional. Version name.
+    optional string version_name = 3;
+    // Optional. Log tag.
+    optional string log_tag = 4;
+    // Optional. Path to the native library.
+    optional string native_library_path = 5;
+    // Optional. Orchestration configuration.
+    optional Resource orchestration = 6;
+    // Optional. Authorization configuration.
+    optional Resource authz = 7;
+    // Optional. Configuration and Calibration configuration.
+    optional Resource concal = 8;
+    // Optional. User Preferences configuration.
+    optional Resource preferences = 9;
+    // Optional. Health monitoring configuration.
+    optional Resource health = 10;
+    // Optional. Diagnostics configuration.
+    optional Resource diagnostics = 11;
+    // Optional. SOME/IP configuration.
+    optional Resource someip = 12;
+    // Optional. VSIDL schema configuration.
+    optional Resource vsidl_schema = 13;
+    // Optional. Scheduling configuration.
+    optional Resource scheduling = 14;
+    // Optional. Custom metadata.
+    repeated Metadata metadata = 15;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    Span span = 10000;
+    Span name_span = 10001;
+    Span version_number_span = 10002;
+    Span version_name_span = 10003;
+    Span log_tag_span = 10004;
+    Span native_library_path_span = 10005;
+  }
+
+  // Required. Name of the APEX.
+  string name = 1;
+  // List of service bundles included in the APEX.
+  repeated ServiceBundleManifest service_bundle = 2;
+
+  // Parsing metadata that describes where the syntax element was found in the
+  // input. Do not fill fields of this type manually.
+  Span span = 10000;
+  Span name_span = 10001;
+}
+
+// Defines a host (runtime architecture)
+message Host {
+  // Defines a VM within a host
+  message Vm {
+    // Defines orchestration configuration for a VM
+    message Orchestration {
+      // Defines a group of service bundle instances
+      message OrchestrationGroup {
+        // Required. Name of the group.
+        string name = 1;
+        // Deprecated. Use subgroup_of instead.
+        repeated string subgroup = 2 [ deprecated = true ];
+        // List of groups this group is a subgroup of.
+        repeated string subgroup_of = 3;
+
+        // Parsing metadata that describes where the syntax element was found
+        // in the input. Do not fill fields of this type manually.
+        Span span = 10000;
+        Span name_span = 10001;
+        repeated Span subgroup_span = 10002;
+        repeated Span subgroup_of_span = 10003;
+      }
+
+      // Defines a lifecycle state transition
+      message OrchestrationState {
+        // Defines target states for instance groups
+        message InstancesStates {
+          // List of groups/instances to destroy.
+          repeated string destroy = 1;
+          // List of groups/instances to start.
+          repeated string start = 2;
+          // List of groups/instances to create.
+          repeated string create = 3;
+
+          // Parsing metadata that describes where the syntax element was found
+          // in the input. Do not fill fields of this type manually.
+          Span span = 10000;
+          repeated Span destroy_span = 10001;
+          repeated Span start_span = 10002;
+          repeated Span create_span = 10003;
+        }
+
+        // Optional. Condition for the state transition.
+        optional string condition = 1;
+        // Required. Target states for instances.
+        InstancesStates instances_states = 2;
+
+        // Parsing metadata that describes where the syntax element was found in
+        // the input. Do not fill fields of this type manually.
+        Span span = 10000;
+        Span condition_span = 10001;
+      }
+
+      // List of groups defined for the VM.
+      repeated OrchestrationGroup group = 1;
+      // List of state transitions defined for the VM.
+      repeated OrchestrationState state = 2;
+
+      // Parsing metadata that describes where the syntax element was found in
+      // the input. Do not fill fields of this type manually.
+      Span span = 10000;
+    }
+
+    // Defines a service bundle instance within a VM
+    message ServiceBundleInstance {
+      // Defines orchestration configuration for an instance
+      message InstanceOrchestration {
+        // List of state transitions for the instance.
+        repeated Host.Vm.Orchestration.OrchestrationState state = 1;
+        // Optional. Number of retries.
+        optional int32 retries = 2;
+        // List of custom modes.
+        repeated string custom_mode = 3;
+
+        // Parsing metadata that describes where the syntax element was found in
+        // the input. Do not fill fields of this type manually.
+        Span span = 10000;
+        Span retries_span = 10001;
+        repeated Span custom_mode_span = 10002;
+      }
+
+      // Defines health monitoring configuration for an instance
+      message Health {
+        // Required. Initial delay in milliseconds.
+        uint64 initial_delay_ms = 1;
+        // Required. Heartbeat period in milliseconds.
+        uint64 period_ms = 2;
+        // Required. Number of periods before unhealthy.
+        uint64 num_periods = 3;
+        // Required. Duration the SDV service bundle executes in milliseconds.
+        uint64 task_duration_ms = 4;
+
+        // Parsing metadata that describes where the syntax element was found in
+        // the input. Do not fill fields of this type manually.
+        Span span = 10000;
+        Span initial_delay_ms_span = 10001;
+        Span period_ms_span = 10002;
+        Span num_periods_span = 10003;
+        Span task_duration_ms_span = 10004;
+      }
+
+      // Required. Name of the service bundle.
+      string service_bundle = 1;
+      // Required. List of instance names.
+      repeated string name = 2;
+      // List of groups the instances belong to.
+      repeated string group = 3;
+      // Optional. InstanceOrchestration configuration.
+      optional InstanceOrchestration orchestration = 4;
+      // Optional. Health monitoring configuration.
+      optional Health health = 5;
+
+      // Parsing metadata that describes where the syntax element was found in
+      // the input. Do not fill fields of this type manually.
+      Span span = 10000;
+      Span service_bundle_span = 10001;
+      repeated Span name_span = 10002;
+      repeated Span group_span = 10003;
+    }
+
+    // Required. Name of the VM.
+    string name = 1;
+    // Optional. Orchestration configuration.
+    optional Orchestration orchestration = 2;
+    // List of service bundle instances in the VM.
+    repeated ServiceBundleInstance service_bundle_instance = 3;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    Span span = 10000;
+    Span name_span = 10001;
+  }
+
+  // Required. Name of the host.
+  string name = 1;
+  // List of VMs in the host.
+  repeated Vm vm = 2;
+
+  // Parsing metadata that describes where the syntax element was found in the
+  // input. Do not fill fields of this type manually.
+  Span span = 10000;
+  Span name_span = 10001;
 }

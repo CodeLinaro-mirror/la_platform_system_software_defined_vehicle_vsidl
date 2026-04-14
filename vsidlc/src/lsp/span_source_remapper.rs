@@ -37,8 +37,17 @@ use vsidl_v1::someip::some_ip_mapping::{
 };
 use vsidl_v1::someip::SomeIpMapping;
 use vsidl_v1::span::Span;
+use vsidl_v1::syntax::apex::ServiceBundleManifest;
+use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
+use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
+use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
+use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
-use vsidl_v1::syntax::{BuildConfiguration, ServiceBundle, VsidlEntry};
+use vsidl_v1::syntax::{
+    Apex, BuildConfiguration, Host, Metadata, Resource, ServiceBundle, VsidlEntry,
+};
 use vsidl_v1_parser::visitors::visitor_mut::VsidlVisitorMut;
 use vsidl_v1_parser::Catalog;
 
@@ -246,5 +255,85 @@ impl<'a> VsidlVisitorMut for SpanSourceRemapper<'a> {
         self.update_message_field_span(&mut node.sdv_unit_type_span);
         self.update_message_field_span(&mut node.service_unit_span);
         self.update_message_field_span(&mut node.topic_span);
+    }
+
+    fn start_visit_apex(&mut self, node: &mut Apex) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.name_span);
+    }
+
+    fn start_visit_service_bundle_manifest(&mut self, node: &mut ServiceBundleManifest) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.name_span);
+        self.update_message_field_span(&mut node.version_number_span);
+        self.update_message_field_span(&mut node.version_name_span);
+        self.update_message_field_span(&mut node.log_tag_span);
+        self.update_message_field_span(&mut node.native_library_path_span);
+    }
+
+    fn start_visit_resource(&mut self, node: &mut Resource) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.src_span);
+        self.update_message_field_span(&mut node.dst_span);
+    }
+
+    fn start_visit_metadata(&mut self, node: &mut Metadata) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.key_span);
+        self.update_message_field_span(&mut node.value_span);
+    }
+
+    fn start_visit_host(&mut self, node: &mut Host) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.name_span);
+    }
+
+    fn start_visit_vm(&mut self, node: &mut Vm) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.name_span);
+    }
+
+    fn start_visit_vm_orchestration(&mut self, node: &mut Orchestration) {
+        self.update_message_field_span(&mut node.span);
+    }
+
+    fn start_visit_orchestration_group(&mut self, node: &mut OrchestrationGroup) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.name_span);
+        self.update_spans(&mut node.subgroup_span);
+        self.update_spans(&mut node.subgroup_of_span);
+    }
+
+    fn start_visit_orchestration_state(&mut self, node: &mut OrchestrationState) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.condition_span);
+    }
+
+    fn start_visit_instances_states(&mut self, node: &mut InstancesStates) {
+        self.update_message_field_span(&mut node.span);
+        self.update_spans(&mut node.destroy_span);
+        self.update_spans(&mut node.start_span);
+        self.update_spans(&mut node.create_span);
+    }
+
+    fn start_visit_service_bundle_instance(&mut self, node: &mut ServiceBundleInstance) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.service_bundle_span);
+        self.update_spans(&mut node.name_span);
+        self.update_spans(&mut node.group_span);
+    }
+
+    fn start_visit_instance_orchestration(&mut self, node: &mut InstanceOrchestration) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.retries_span);
+        self.update_spans(&mut node.custom_mode_span);
+    }
+
+    fn start_visit_health(&mut self, node: &mut Health) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.initial_delay_ms_span);
+        self.update_message_field_span(&mut node.period_ms_span);
+        self.update_message_field_span(&mut node.num_periods_span);
+        self.update_message_field_span(&mut node.task_duration_ms_span);
     }
 }

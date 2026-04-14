@@ -32,6 +32,7 @@ use vsidl_v1_parser::line_col_to_offset;
 use vsidl_v1_parser::pest_parser::Rule;
 use vsidl_v1_parser::Scope;
 use vsidl_v1_parser::SymbolTable;
+use walkdir::WalkDir;
 
 /// Handles a textDocument/completion request.
 pub(crate) fn on_completion(
@@ -68,9 +69,11 @@ enum PropertyType {
 enum SymbolCompletionType {
     ProtoMessageOrEnum,
     ProtoRpcService,
+    ServiceBundle,
     PubSubChannel,
     RpcChannel,
     Topic,
+    File,
     None,
 }
 
@@ -144,7 +147,20 @@ impl LanguageConfig {
                     Some("Enables custom extensions beyond the standard VSIDL model"),
                     false,
                 ),
-                ("import", false, &[], Some("Imports another VSIDL or proto file"), false),
+                (
+                    "apex",
+                    true,
+                    &["name"],
+                    Some("Defines an APEX package containing service bundles"),
+                    false,
+                ),
+                (
+                    "host",
+                    true,
+                    &["name"],
+                    Some("Defines a host system (runtime architecture)"),
+                    false,
+                ),
             ],
             Rule::service_bundle_body | Rule::sdv_service_bundle => vec![
                 (
@@ -817,6 +833,148 @@ impl LanguageConfig {
                     false,
                 ),
             ],
+            Rule::apex_body | Rule::apex => vec![
+                ("name", false, &[], Some("Name of the APEX package"), false),
+                (
+                    "service_bundle",
+                    true,
+                    &["name"],
+                    Some("Service bundle to include in the APEX"),
+                    false,
+                ),
+            ],
+            Rule::apex_service_bundle_body | Rule::apex_service_bundle => vec![
+                ("name", false, &[], Some("Name of the service bundle"), false),
+                ("version_number", false, &[], Some("Optional version number"), false),
+                ("version_name", false, &[], Some("Optional version name"), false),
+                ("log_tag", false, &[], Some("Optional log tag"), false),
+                ("native_library_path", false, &[], Some("Path to the native library"), false),
+                ("orchestration", true, &[], Some("Orchestration configuration"), false),
+                ("authz", true, &[], Some("Access control policy configuration"), false),
+                ("concal", true, &[], Some("Configuration and calibration"), false),
+                ("preferences", true, &[], Some("User preferences"), false),
+                ("health", true, &[], Some("Health monitoring"), false),
+                ("diagnostics", true, &[], Some("Diagnostics configuration"), false),
+                ("someip", true, &[], Some("SOME/IP configuration"), false),
+                ("vsidl_schema", true, &[], Some("VSIDL schema configuration"), false),
+                ("scheduling", true, &[], Some("Scheduling configuration"), false),
+                ("metadata", true, &["key", "value"], Some("Custom metadata"), false),
+            ],
+            Rule::host_body | Rule::host => vec![
+                ("name", false, &[], Some("Name of the host"), false),
+                ("vm", true, &["name"], Some("Virtual machine on this host"), false),
+            ],
+            Rule::host_vm_body | Rule::host_vm => vec![
+                ("name", false, &[], Some("Name of the VM"), false),
+                ("orchestration", true, &[], Some("VM orchestration configuration"), false),
+                (
+                    "service_bundle_instance",
+                    true,
+                    &["service_bundle", "name"],
+                    Some("Instance of a service bundle on this VM (use 'instance' instead)"),
+                    true,
+                ),
+                (
+                    "instance",
+                    true,
+                    &["service_bundle", "name"],
+                    Some("Instance of a service bundle on this VM"),
+                    false,
+                ),
+            ],
+            Rule::vm_orchestration_body | Rule::host_vm_orchestration => vec![
+                ("group", true, &["name"], Some("Orchestration group"), false),
+                ("state", true, &[], Some("Orchestration state"), false),
+            ],
+            Rule::group_body | Rule::vm_orchestration_group => vec![
+                ("name", false, &[], Some("Name of the group"), false),
+                ("subgroup", false, &[], Some("Subgroups belonging to this group"), false),
+                ("subgroup_of", false, &[], Some("Parent groups of this group"), false),
+            ],
+            Rule::service_bundle_instance_body | Rule::host_vm_service_bundle_instance => vec![
+                ("service_bundle", false, &[], Some("Service bundle to instantiate"), false),
+                ("name", false, &[], Some("Name(s) of the instance"), false),
+                ("group", false, &[], Some("Group(s) this instance belongs to"), false),
+                ("orchestration", true, &[], Some("Orchestration configuration"), false),
+                (
+                    "health",
+                    true,
+                    &["initial_delay_ms", "period_ms", "num_periods", "task_duration_ms"],
+                    Some("Health monitoring configuration"),
+                    false,
+                ),
+            ],
+            Rule::resource_body
+            | Rule::apex_service_bundle_orchestration
+            | Rule::apex_service_bundle_authz
+            | Rule::apex_service_bundle_concal
+            | Rule::apex_service_bundle_preferences
+            | Rule::apex_service_bundle_health
+            | Rule::apex_service_bundle_diagnostics
+            | Rule::apex_service_bundle_someip
+            | Rule::apex_service_bundle_vsidl_schema
+            | Rule::apex_service_bundle_scheduling => vec![
+                ("src", false, &[], Some("Source path"), false),
+                ("dst", false, &[], Some("Destination path"), false),
+            ],
+            Rule::metadata_body | Rule::apex_service_bundle_metadata => vec![
+                ("key", false, &[], Some("Metadata key"), false),
+                ("value", false, &[], Some("Metadata value"), false),
+            ],
+            Rule::instance_orchestration_body | Rule::service_bundle_instance_orchestration => {
+                vec![
+                    ("retries", false, &[], Some("Number of start retries"), false),
+                    (
+                        "custom_mode",
+                        false,
+                        &[],
+                        Some("Custom mode(s) this instance can set"),
+                        false,
+                    ),
+                    ("state", true, &[], Some("Instance-specific orchestration state"), false),
+                ]
+            }
+            Rule::state_body
+            | Rule::vm_orchestration_state
+            | Rule::instance_orchestration_state => vec![
+                ("condition", false, &[], Some("Expression that triggers this state"), false),
+                (
+                    "instances_states",
+                    true,
+                    &[],
+                    Some("Desired states for instances or groups"),
+                    false,
+                ),
+            ],
+            Rule::instances_states_body | Rule::state_instances_states => vec![
+                (
+                    "destroy",
+                    false,
+                    &[],
+                    Some("Transition instances/groups to DESTROYED state"),
+                    false,
+                ),
+                ("start", false, &[], Some("Transition instances/groups to STARTED state"), false),
+                ("create", false, &[], Some("Transition instances/groups to CREATED state"), false),
+            ],
+            Rule::health_body | Rule::service_bundle_instance_health => vec![
+                (
+                    "initial_delay_ms",
+                    false,
+                    &[],
+                    Some("Registration-to-first-heartbeat delay (milliseconds)"),
+                    false,
+                ),
+                ("period_ms", false, &[], Some("Heartbeat interval (milliseconds)"), false),
+                ("num_periods", false, &[], Some("Max missed heartbeats before unhealthy"), false),
+                (
+                    "task_duration_ms",
+                    false,
+                    &[],
+                    Some("Service logic execution duration (milliseconds)"),
+                    false,
+                ),
+            ],
             _ => vec![],
         };
 
@@ -856,6 +1014,12 @@ impl LanguageConfig {
             | "min_float_value"
             | "max_float_value"
             | "supported_enum_values"
+            | "version_number"
+            | "retries"
+            | "initial_delay_ms"
+            | "period_ms"
+            | "num_periods"
+            | "task_duration_ms"
             | "message_count" => PropertyType::Numeric,
             "skip_codegen"
             | "register_reflection_metadata"
@@ -886,6 +1050,7 @@ impl LanguageConfig {
             | "extended_data_message_name"
             | "unit_type" => SymbolCompletionType::ProtoMessageOrEnum,
             "interface" | "service" => SymbolCompletionType::ProtoRpcService,
+            "service_bundle" => SymbolCompletionType::ServiceBundle,
             "topic" => SymbolCompletionType::Topic,
             "channel" | "instance" => {
                 if matches!(
@@ -900,6 +1065,7 @@ impl LanguageConfig {
                     SymbolCompletionType::PubSubChannel
                 }
             }
+            "src" | "dst" => SymbolCompletionType::File,
             _ => SymbolCompletionType::None,
         }
     }
@@ -924,6 +1090,36 @@ impl LanguageConfig {
             "interface" | "service" => {
                 matches!(parent, Rule::server_body | Rule::client_body | Rule::vsidl_file)
             }
+            "service_bundle" => matches!(parent, Rule::service_bundle_instance_body),
+            "version_number" | "version_name" | "log_tag" | "native_library_path" => {
+                matches!(parent, Rule::apex_service_bundle_body | Rule::apex_service_bundle)
+            }
+            "retries" | "custom_mode" => {
+                matches!(
+                    parent,
+                    Rule::instance_orchestration_body | Rule::service_bundle_instance_orchestration
+                )
+            }
+            "initial_delay_ms" | "period_ms" | "num_periods" | "task_duration_ms" => {
+                matches!(parent, Rule::health_body | Rule::service_bundle_instance_health)
+            }
+            "condition" => matches!(
+                parent,
+                Rule::state_body
+                    | Rule::vm_orchestration_state
+                    | Rule::instance_orchestration_state
+            ),
+            "destroy" | "start" | "create" => {
+                matches!(parent, Rule::instances_states_body | Rule::state_instances_states)
+            }
+            "src" | "dst" => matches!(parent, Rule::resource_body),
+            "key" | "value" => matches!(
+                parent,
+                Rule::metadata_body
+                    | Rule::some_ip_sdv_service_unit_parameterization_block
+                    | Rule::some_ip_sdv_topic_parameterization_block
+            ),
+            "subgroup" | "subgroup_of" => matches!(parent, Rule::group_body),
             "topic" | "channel" | "instance" => matches!(
                 parent,
                 Rule::publisher_body
@@ -937,6 +1133,14 @@ impl LanguageConfig {
                     | Rule::some_ip_event_part
                     | Rule::some_ip_rpc_channel_mapping
                     | Rule::some_ip_topic_mapping
+                    | Rule::sdv_topic_parameters_ref
+            ),
+            "capacity" => matches!(
+                parent,
+                Rule::publisher_body
+                    | Rule::some_ip_simple_event
+                    | Rule::some_ip_event_part
+                    | Rule::sdv_topic_parameters_ref
             ),
             _ => false,
         }
@@ -1414,6 +1618,17 @@ impl<'a> CompletionSession<'a> {
                     ));
                 }
             }
+            SymbolCompletionType::ServiceBundle => {
+                for s in table.get_all_service_bundle_symbols() {
+                    candidates.push((
+                        s.full_name(table),
+                        s.package(table),
+                        s.name(),
+                        s.symbol.span.clone(),
+                        CompletionItemKind::CLASS,
+                    ));
+                }
+            }
             SymbolCompletionType::PubSubChannel => {
                 if !table.uses_pdk29() {
                     // Channels are not available after PDK29
@@ -1528,6 +1743,9 @@ impl<'a> CompletionSession<'a> {
                     }
                 }
             }
+            SymbolCompletionType::File => {
+                self.suggest_files(cursor_ctx, items);
+            }
             SymbolCompletionType::None => return,
         }
 
@@ -1538,6 +1756,36 @@ impl<'a> CompletionSession<'a> {
                 || display_name.contains(&cursor_ctx.search_term)
             {
                 items.push(CompletionBuilder::symbol(display_name, fqn, span, kind, cursor_ctx));
+            }
+        }
+    }
+
+    /// Suggests file paths from the catalog directory.
+    fn suggest_files(&self, cursor_ctx: &CursorContext, items: &mut Vec<CompletionItem>) {
+        let catalog_path = match &self.context.cli.catalog_path {
+            Some(path) => path,
+            None => return,
+        };
+
+        for entry in WalkDir::new(catalog_path).into_iter().filter_map(|e| e.ok()) {
+            if entry.file_type().is_file() {
+                let path = entry.path();
+                let relative_path = match path.strip_prefix(catalog_path) {
+                    Ok(p) => p.to_string_lossy().to_string(),
+                    Err(_) => continue,
+                };
+
+                if cursor_ctx.search_term.is_empty()
+                    || relative_path.contains(&cursor_ctx.search_term)
+                {
+                    items.push(CompletionBuilder::symbol(
+                        relative_path.clone(),
+                        relative_path,
+                        None,
+                        CompletionItemKind::FILE,
+                        cursor_ctx,
+                    ));
+                }
             }
         }
     }
@@ -1971,6 +2219,57 @@ service_bundle {
         // THEN the character offset calculation remains accurate and the request completes successfully
         let result = on_completion(&file_provider, &mut context, params);
         assert!(result.is_ok());
+        Ok(())
+    }
+
+    #[test]
+    fn test_completion_file_path() -> anyhow::Result<()> {
+        let (file_provider, mut context, temp_dir) = setup_test_state();
+
+        // Create a subdirectory and a file in it
+        let sub_dir = temp_dir.path().join("configs");
+        std::fs::create_dir(&sub_dir)?;
+        let custom_config_path = sub_dir.join("my_orch.textproto");
+        std::fs::write(&custom_config_path, "content")?;
+
+        let vsidl_file_path = temp_dir.path().join("test_apex.vsidl");
+        let content = r#"package: "com.sdv.tm"
+apex {
+  name: "my_apex"
+  service_bundle {
+    name: "MyBundle"
+    orchestration {
+      src: ""
+    }
+  }
+}"#;
+        std::fs::write(&vsidl_file_path, content)?;
+
+        // Request completion inside src: ""
+        let params = CompletionParams {
+            text_document_position: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: Url::from_file_path(&vsidl_file_path).unwrap(),
+                },
+                position: Position { line: 6, character: 11 },
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+            context: None,
+        };
+
+        let result = on_completion(&file_provider, &mut context, params)?;
+        assert!(result.is_some(), "Result should be Some for file path completion");
+
+        if let CompletionResponse::Array(items) = result.unwrap() {
+            let labels: Vec<String> = items.iter().map(|i| i.label.clone()).collect();
+            // Should contain the relative path to our created file
+            // Note: CompletionBuilder adds quotes if not present, but here we are already inside quotes
+            // because character 11 is after the first ".
+            assert!(labels.iter().any(|l| l.contains("configs/my_orch.textproto")));
+        } else {
+            panic!("Expected array response");
+        }
         Ok(())
     }
 }

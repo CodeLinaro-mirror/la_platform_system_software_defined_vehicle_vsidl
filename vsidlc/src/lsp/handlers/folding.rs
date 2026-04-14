@@ -84,12 +84,35 @@ fn extract_ranges(ranges: &mut Vec<FoldingRange>, pair: pest::iterators::Pair<Ru
             .find(|p| p.as_rule() == Rule::some_ip_topic_mapping_topic)
             .and_then(|p| p.into_inner().next())
             .map(|p| p.as_str().trim_matches('"').to_string()),
+        Rule::apex => pair
+            .clone()
+            .into_inner()
+            .find(|p| p.as_rule() == Rule::apex_body)
+            .and_then(|body| body.into_inner().find(|p| p.as_rule() == Rule::apex_name_prop))
+            .and_then(|p| p.into_inner().next())
+            .map(|p| p.as_str().trim_matches('"').to_string()),
+        Rule::host => pair
+            .clone()
+            .into_inner()
+            .find(|p| p.as_rule() == Rule::host_body)
+            .and_then(|body| body.into_inner().find(|p| p.as_rule() == Rule::host_name_prop))
+            .and_then(|p| p.into_inner().next())
+            .map(|p| p.as_str().trim_matches('"').to_string()),
+        Rule::host_vm => pair
+            .clone()
+            .into_inner()
+            .find(|p| p.as_rule() == Rule::host_vm_body)
+            .and_then(|body| body.into_inner().find(|p| p.as_rule() == Rule::host_vm_name))
+            .and_then(|p| p.into_inner().next())
+            .map(|p| p.as_str().trim_matches('"').to_string()),
         _ => None,
     };
 
     let range = match pair.as_rule() {
         // --- Top Level ---
         Rule::sdv_service_bundle
+        | Rule::apex
+        | Rule::host
         | Rule::some_ip_mapping
         | Rule::vhal_mapping
         | Rule::extension
@@ -103,6 +126,27 @@ fn extract_ranges(ranges: &mut Vec<FoldingRange>, pair: pest::iterators::Pair<Ru
         | Rule::unit_type
         | Rule::build_configuration
         | Rule::message_field // Textproto-like field
+
+        // --- System Graph ---
+        | Rule::apex_service_bundle
+        | Rule::apex_service_bundle_orchestration
+        | Rule::apex_service_bundle_authz
+        | Rule::apex_service_bundle_concal
+        | Rule::apex_service_bundle_preferences
+        | Rule::apex_service_bundle_health
+        | Rule::apex_service_bundle_diagnostics
+        | Rule::apex_service_bundle_someip
+        | Rule::apex_service_bundle_vsidl_schema
+        | Rule::apex_service_bundle_scheduling
+        | Rule::apex_service_bundle_metadata
+        | Rule::host_vm
+        | Rule::host_vm_orchestration
+        | Rule::vm_orchestration_group
+        | Rule::vm_orchestration_state
+        | Rule::host_vm_service_bundle_instance
+        | Rule::service_bundle_instance_orchestration
+        | Rule::service_bundle_instance_health
+        | Rule::instance_orchestration_state
 
         // --- Diagnostics ---
         | Rule::diagnostics_data_item

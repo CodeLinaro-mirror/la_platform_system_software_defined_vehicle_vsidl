@@ -70,10 +70,12 @@ enum SymbolCompletionType {
     ProtoMessageOrEnum,
     ProtoRpcService,
     ServiceBundle,
+    ServiceBundleInstance,
     PubSubChannel,
     RpcChannel,
     Topic,
     File,
+    OrchestrationGroup,
     None,
 }
 
@@ -1074,6 +1076,21 @@ impl LanguageConfig {
             | "unit_type" => SymbolCompletionType::ProtoMessageOrEnum,
             "interface" | "service" => SymbolCompletionType::ProtoRpcService,
             "service_bundle" => SymbolCompletionType::ServiceBundle,
+            "name" => {
+                if matches!(parent, Rule::apex_service_bundle_body | Rule::apex_service_bundle) {
+                    SymbolCompletionType::ServiceBundle
+                } else {
+                    SymbolCompletionType::None
+                }
+            }
+            "start" | "destroy" | "create" => {
+                if matches!(parent, Rule::vm_orchestration_state) {
+                    SymbolCompletionType::OrchestrationGroup
+                } else {
+                    SymbolCompletionType::ServiceBundleInstance
+                }
+            }
+            "subgroup" | "subgroup_of" => SymbolCompletionType::OrchestrationGroup,
             "topic" => SymbolCompletionType::Topic,
             "channel" | "instance" => {
                 if matches!(
@@ -1088,7 +1105,7 @@ impl LanguageConfig {
                     SymbolCompletionType::PubSubChannel
                 }
             }
-            "src" | "dst" => SymbolCompletionType::File,
+            "src" => SymbolCompletionType::File,
             _ => SymbolCompletionType::None,
         }
     }
@@ -1113,7 +1130,17 @@ impl LanguageConfig {
             "interface" | "service" => {
                 matches!(parent, Rule::server_body | Rule::client_body | Rule::vsidl_file)
             }
-            "service_bundle" => matches!(parent, Rule::service_bundle_instance_body),
+            "service_bundle" => matches!(
+                parent,
+                Rule::service_bundle_instance_body | Rule::host_vm_service_bundle_instance
+            ),
+            "name" => matches!(
+                parent,
+                Rule::service_bundle_instance_body
+                    | Rule::host_vm_service_bundle_instance
+                    | Rule::apex_service_bundle_body
+                    | Rule::apex_service_bundle
+            ),
             "version_number" | "version_name" | "log_tag" | "native_library_path" => {
                 matches!(parent, Rule::apex_service_bundle_body | Rule::apex_service_bundle)
             }
@@ -1664,6 +1691,40 @@ impl<'a> CompletionSession<'a> {
                         s.symbol.span.clone(),
                         CompletionItemKind::CLASS,
                     ));
+                }
+            }
+            SymbolCompletionType::OrchestrationGroup => {
+                for s in table.get_all_group_symbols() {
+                    candidates.push((
+                        s.full_name(table),
+                        s.package(table),
+                        s.name(),
+                        s.symbol.span.clone(),
+                        CompletionItemKind::CLASS,
+                    ));
+                }
+            }
+            SymbolCompletionType::ServiceBundleInstance => {
+                // Find local instance names from the AST
+                for pair in hierarchy.iter().rev() {
+                    let rule = pair.as_rule();
+                    if matches!(rule, Rule::service_bundle_instance_body) {
+                        for item in pair.clone().into_inner() {
+                            if item.as_rule() == Rule::service_bundle_instance_name {
+                                if let Some(string_pair) = item.into_inner().next() {
+                                    let name = string_pair.as_str().trim_matches('"').to_string();
+                                    candidates.push((
+                                        name.clone(),
+                                        "".to_string(),
+                                        name,
+                                        None,
+                                        CompletionItemKind::ENUM_MEMBER,
+                                    ));
+                                }
+                            }
+                        }
+                        break;
+                    }
                 }
             }
             SymbolCompletionType::PubSubChannel => {
@@ -2319,6 +2380,205 @@ apex {
         } else {
             panic!("Expected array response");
         }
+        Ok(())
+    }
+
+    fn setup_orch_test_state() -> (LspFileProvider, CatalogContext, TempDir) {
+        let temp_dir = setup_test_catalog();
+
+        // Add a group and a bundle to the catalog
+        let vsidl_path = temp_dir.path().join("test_orch_catalog.vsidl");
+        let catalog_content = r#"package: "com.sdv.tm"
+service_bundle {
+  name: "TargetBundle"
+}
+host {
+  name: "MyHost"
+  vm {
+    name: "MyVM"
+    orchestration {
+      group {
+        name: "TargetGroup"
+      }
+    }
+  }
+}"#;
+        std::fs::write(&vsidl_path, catalog_content).expect("Failed to write catalog");
+
+        let cli = setup_mock_cli(&temp_dir);
+        let common_cli = VsidlcCommonCli::from(cli.clone());
+        let symbol_table = common_cli
+            .create_symbol_table(Some(".".into()))
+            .expect("Failed to create symbol table");
+
+        let document_store = Arc::new(Mutex::new(HashMap::new()));
+        let file_provider = LspFileProvider {
+            document_store: Arc::clone(&document_store),
+            file_hashes: Arc::new(Mutex::new(HashMap::new())),
+            disk_fallback: DiskFileProvider,
+        };
+
+        let context = CatalogContext {
+            cli: cli.clone(),
+            symbol_table: symbol_table.clone(),
+            catalog: Catalog::new(),
+            last_valid_symbol_table: Some(symbol_table),
+            recovered_syntax_errors: HashMap::new(),
+            active_findings: HashMap::new(),
+            shadow_workspace: None,
+        };
+
+        (file_provider, context, temp_dir)
+    }
+
+    #[test]
+    fn test_completion_orchestration_group_subgroup() -> anyhow::Result<()> {
+        let (file_provider, mut context, temp_dir) = setup_orch_test_state();
+        let test_file_path = temp_dir.path().join("test_completion.vsidl");
+
+        let content = r#"package: "com.sdv.tm"
+host {
+  vm {
+    orchestration {
+      group {
+        name: "OtherGroup"
+        subgroup: ""
+      }
+    }
+  }
+}"#;
+        std::fs::write(&test_file_path, content)?;
+        let params = CompletionParams {
+            text_document_position: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: Url::from_file_path(&test_file_path).unwrap(),
+                },
+                position: Position { line: 6, character: 19 },
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+            context: None,
+        };
+        let result = on_completion(&file_provider, &mut context, params)?;
+        let items = match result.unwrap() {
+            CompletionResponse::Array(i) => i,
+            _ => panic!("Expected array"),
+        };
+        assert!(items.iter().any(|i| i.label.contains("TargetGroup")));
+        Ok(())
+    }
+
+    #[test]
+    fn test_completion_service_bundle_instance_selection() -> anyhow::Result<()> {
+        let (file_provider, mut context, temp_dir) = setup_orch_test_state();
+        let test_file_path = temp_dir.path().join("test_completion.vsidl");
+
+        let content = r#"package: "com.sdv.tm"
+host {
+  vm {
+    instance {
+      service_bundle: ""
+    }
+  }
+}"#;
+        std::fs::write(&test_file_path, content)?;
+        let params = CompletionParams {
+            text_document_position: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: Url::from_file_path(&test_file_path).unwrap(),
+                },
+                position: Position { line: 4, character: 23 },
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+            context: None,
+        };
+        let result = on_completion(&file_provider, &mut context, params)?;
+        let items = match result.unwrap() {
+            CompletionResponse::Array(i) => i,
+            _ => panic!("Expected array"),
+        };
+        assert!(items.iter().any(|i| i.label.contains("TargetBundle")));
+        Ok(())
+    }
+
+    #[test]
+    fn test_completion_instance_level_orchestration_states() -> anyhow::Result<()> {
+        let (file_provider, mut context, temp_dir) = setup_orch_test_state();
+        let test_file_path = temp_dir.path().join("test_completion.vsidl");
+
+        let content = r#"package: "com.sdv.tm"
+host {
+  vm {
+    instance {
+      service_bundle: "TargetBundle"
+      name: "local_inst1",
+      name: "local_inst2"
+      orchestration {
+        state {
+          instances_states {
+            start: ""
+          }
+        }
+      }
+    }
+  }
+}"#;
+        std::fs::write(&test_file_path, content)?;
+        let params = CompletionParams {
+            text_document_position: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: Url::from_file_path(&test_file_path).unwrap(),
+                },
+                position: Position { line: 10, character: 20 },
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+            context: None,
+        };
+        let result = on_completion(&file_provider, &mut context, params)?;
+        let items = match result.unwrap() {
+            CompletionResponse::Array(i) => i,
+            _ => panic!("Expected array"),
+        };
+        let labels: Vec<String> = items.iter().map(|i| i.label.clone()).collect();
+        assert!(labels.contains(&"local_inst1".to_string()));
+        assert!(labels.contains(&"local_inst2".to_string()));
+        // Should NOT contain global groups
+        assert!(!labels.iter().any(|l| l.contains("TargetGroup")));
+        Ok(())
+    }
+
+    #[test]
+    fn test_completion_apex_service_bundle_name() -> anyhow::Result<()> {
+        let (file_provider, mut context, temp_dir) = setup_orch_test_state();
+        let test_file_path = temp_dir.path().join("test_completion.vsidl");
+
+        let content = r#"package: "com.sdv.tm"
+apex {
+  name: "MyApex"
+  service_bundle {
+    name: ""
+  }
+}"#;
+        std::fs::write(&test_file_path, content)?;
+        let params = CompletionParams {
+            text_document_position: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: Url::from_file_path(&test_file_path).unwrap(),
+                },
+                position: Position { line: 4, character: 11 },
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+            context: None,
+        };
+        let result = on_completion(&file_provider, &mut context, params)?;
+        let items = match result.unwrap() {
+            CompletionResponse::Array(i) => i,
+            _ => panic!("Expected array"),
+        };
+        assert!(items.iter().any(|i| i.label.contains("TargetBundle")));
         Ok(())
     }
 }

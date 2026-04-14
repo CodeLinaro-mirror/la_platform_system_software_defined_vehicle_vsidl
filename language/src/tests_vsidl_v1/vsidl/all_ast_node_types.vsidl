@@ -288,93 +288,6 @@ some_ip_mapping {
         service_unit_name: "com-android-sdv-someip-sample-name"
       }
       instance_id: 0x0001
-      fire_and_forget_method {
-        service_id: 0x3700
-        instance_id: 0x1000
-        version_major: 0x1
-        version_minor: 0x0
-        method_id: 0x1000
-      }
-    }
-  }
-}
-
-some_ip_mapping {
-  sdv_type_mapping {
-    unit_type {
-      package_name: "com.android.sdv.someip.sample"
-      service_bundle_name: "ServiceBundleFoo"
-      type_name: "SdvInterface"
-    }
-    someip_service_id: 0x48
-    version_major: 0x1
-    version_minor: 0x0
-    offered_interface {
-      method {
-        procedure: "AddTen"
-        method_id: 0x1600
-        request_payload_mapping {
-          field {
-            field_name: "request"
-            field_type {
-              someip_primitive: UINT32
-            }
-          }
-        }
-        response_payload_mapping {
-          field {
-            field_name: "response"
-            field_type {
-              someip_primitive: UINT32
-            }
-          }
-        }
-      }
-    }
-    service_unit_mapping {
-      service_unit_id {
-        package_name: "com.android.sdv.someip.sample"
-        service_bundle_name: "ServiceBundleName"
-        service_unit_name: "com-android-sdv-someip-sample-name"
-      }
-      instance_id: 0x0001
-    }
-    service_oriented_mapping {
-      rpc_interface_mapping {
-        rpc_channel_mapping {
-          channel: "rpc-channel-1"
-          instance_id: 10
-        }
-        rpc_channel_mapping {
-          channel: "rpc-channel-2"
-          instance_id: 11
-        }
-      }
-    }
-  }
-}
-
-some_ip_mapping {
-  sdv_type_mapping {
-    unit_type {
-      package_name: "com.android.sdv.someip.sample"
-      service_bundle_name: "ServiceBundleFoo"
-      type_name: "SdvInterface"
-    }
-    someip_service_id: 0x48
-    version_major: 0x1
-    version_minor: 0x0
-    service_oriented_mapping {
-      publication_mapping {
-        topic_mapping {
-          topic: "pressure-topic"
-          instance_id: 20
-        }
-        topic_mapping {
-          topic: "temperature-topic"
-          instance_id: 21
-        }
-      }
     }
   }
 }
@@ -458,6 +371,10 @@ some_ip_mapping {
           channel: "test_rpc_channel"
           instance_id: 0x0001
         }
+        rpc_channel_mapping {
+          channel: "test_rpc_channel_2"
+          instance_id: 0x0002
+        }
       }
     }
   }
@@ -492,6 +409,49 @@ some_ip_mapping {
         topic_mapping {
           topic: "soa-simple-mapping-topic"
           instance_id: 0x1
+        }
+        topic_mapping {
+          topic: "soa-simple-mapping-different-topic"
+          instance_id: 0x2
+        }
+      }
+    }
+  }
+}
+
+some_ip_mapping {
+  sdv_type_mapping {
+    unit_type {
+      package_name: "com.android.sdv.sample.someip.test"
+      type_name: "TestMessage"
+    }
+    someip_service_id: 0x15
+    version_major: 0x2
+    version_minor: 0x1
+    service_oriented_mapping {
+      publication_mapping {
+        offered_topic {
+          type_definition {
+            length_field_size: ZERO
+            field {
+              field_name: "test_int"
+              field_type {
+                someip_primitive: UINT32
+              }
+            }
+          }
+          someip_ff_methods: true
+        }
+        topic_mapping {
+          topic: "soa-fire-and-forget-topic"
+          instance_id: 0x4
+          fire_and_forget_method {
+            service_id: 0x3800
+            instance_id: 0x1010
+            version_major: 0x6
+            version_minor: 0x7
+            method_id: 0x1100
+          }
         }
       }
     }

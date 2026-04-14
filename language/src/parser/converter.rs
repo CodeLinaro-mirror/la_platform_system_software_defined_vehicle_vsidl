@@ -1934,7 +1934,7 @@ mod test {
             converter::convert_to_vsidl_entry(parsed_file.into_iter().next().unwrap(), FILE_PATH);
 
         // THEN the some_ip_mapping is correct
-        assert_eq!(vsidl_entry.some_ip_mapping.len(), 7);
+        assert_eq!(vsidl_entry.some_ip_mapping.len(), 6);
         let some_ip_mapping = &vsidl_entry.some_ip_mapping[0];
         let service_mapping = some_ip_mapping.mapping_type.as_ref().unwrap();
         match service_mapping {
@@ -2077,48 +2077,6 @@ mod test {
         let service_mapping_3 = some_ip_mapping_3.mapping_type.as_ref().unwrap();
         match service_mapping_3 {
             vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
-                assert_eq!(mapping.someip_service_id, 0x48);
-                // Check service_oriented_mapping -> RpcInterfaceMapping
-                let som = mapping.service_oriented_mapping.as_ref().unwrap();
-                match som.soa_mapping_type.as_ref().unwrap() {
-                    vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::service_oriented_mapping::Soa_mapping_type::RpcInterfaceMapping(rpc_mapping) => {
-                        assert_eq!(rpc_mapping.rpc_channel_mapping.len(), 2);
-                        assert_eq!(rpc_mapping.rpc_channel_mapping[0].channel, "rpc-channel-1");
-                        assert_eq!(rpc_mapping.rpc_channel_mapping[0].instance_id, 10);
-                        assert_eq!(rpc_mapping.rpc_channel_mapping[1].channel, "rpc-channel-2");
-                        assert_eq!(rpc_mapping.rpc_channel_mapping[1].instance_id, 11);
-                    }
-                    _ => panic!("Expected RpcInterfaceMapping"),
-                }
-            }
-            _ => panic!("Expected SdvTypeMapping for mapping 3"),
-        }
-
-        let some_ip_mapping_4 = &vsidl_entry.some_ip_mapping[3];
-        let service_mapping_4 = some_ip_mapping_4.mapping_type.as_ref().unwrap();
-        match service_mapping_4 {
-            vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
-                assert_eq!(mapping.someip_service_id, 0x48);
-                // Check service_oriented_mapping -> PublicationMapping
-                let som = mapping.service_oriented_mapping.as_ref().unwrap();
-                match som.soa_mapping_type.as_ref().unwrap() {
-                    vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::service_oriented_mapping::Soa_mapping_type::PublicationMapping(pub_mapping) => {
-                        assert_eq!(pub_mapping.topic_mapping.len(), 2);
-                        assert_eq!(pub_mapping.topic_mapping[0].topic, "pressure-topic");
-                        assert_eq!(pub_mapping.topic_mapping[0].instance_id, 20);
-                        assert_eq!(pub_mapping.topic_mapping[1].topic, "temperature-topic");
-                        assert_eq!(pub_mapping.topic_mapping[1].instance_id, 21);
-                    }
-                    _ => panic!("Expected PublicationMapping"),
-                }
-            }
-            _ => panic!("Expected SdvTypeMapping for mapping 4"),
-        }
-
-        let some_ip_mapping_5 = &vsidl_entry.some_ip_mapping[4];
-        let service_mapping_5 = some_ip_mapping_5.mapping_type.as_ref().unwrap();
-        match service_mapping_5 {
-            vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
                 assert_eq!(
                     mapping.unit_type.as_ref().unwrap().package_name,
                     "com.android.sdv.someip.sample"
@@ -2155,11 +2113,11 @@ mod test {
                 assert_eq!(ff_method.version_minor, 0x0);
                 assert_eq!(ff_method.method_id, 0x1000);
             }
-            _ => panic!("Expected SdvTypeMapping for mapping 5"),
+            _ => panic!("Expected SdvTypeMapping for mapping 3"),
         }
-        let some_ip_mapping_6 = &vsidl_entry.some_ip_mapping[5];
-        let service_mapping_6 = some_ip_mapping_6.mapping_type.as_ref().unwrap();
-        match service_mapping_6 {
+        let some_ip_mapping_4 = &vsidl_entry.some_ip_mapping[3];
+        let service_mapping_4 = some_ip_mapping_4.mapping_type.as_ref().unwrap();
+        match service_mapping_4 {
             vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
                 assert_eq!(
                     mapping.unit_type.as_ref().unwrap().package_name,
@@ -2173,9 +2131,11 @@ mod test {
                 let som = mapping.service_oriented_mapping.as_ref().unwrap();
                 match som.soa_mapping_type.as_ref().unwrap() {
                     vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::service_oriented_mapping::Soa_mapping_type::RpcInterfaceMapping(rpc_mapping) => {
-                        assert_eq!(rpc_mapping.rpc_channel_mapping.len(), 1);
+                        assert_eq!(rpc_mapping.rpc_channel_mapping.len(), 2);
                         assert_eq!(rpc_mapping.rpc_channel_mapping[0].channel, "test_rpc_channel");
                         assert_eq!(rpc_mapping.rpc_channel_mapping[0].instance_id, 0x0001);
+                        assert_eq!(rpc_mapping.rpc_channel_mapping[1].channel, "test_rpc_channel_2");
+                        assert_eq!(rpc_mapping.rpc_channel_mapping[1].instance_id, 0x0002);
 
                         let offered_interface = rpc_mapping.offered_interface.as_ref().unwrap();
                         assert_eq!(offered_interface.method.len(), 1);
@@ -2198,12 +2158,12 @@ mod test {
                     _ => panic!("Expected RpcInterfaceMapping"),
                 }
             }
-            _ => panic!("Expected SdvTypeMapping for mapping 6"),
+            _ => panic!("Expected SdvTypeMapping for mapping 4"),
         }
 
-        let some_ip_mapping_7 = &vsidl_entry.some_ip_mapping[6];
-        let service_mapping_7 = some_ip_mapping_7.mapping_type.as_ref().unwrap();
-        match service_mapping_7 {
+        let some_ip_mapping_5 = &vsidl_entry.some_ip_mapping[4];
+        let service_mapping_5 = some_ip_mapping_5.mapping_type.as_ref().unwrap();
+        match service_mapping_5 {
             vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
                 assert_eq!(
                     mapping.unit_type.as_ref().unwrap().package_name,
@@ -2216,9 +2176,11 @@ mod test {
                 let som = mapping.service_oriented_mapping.as_ref().unwrap();
                 match som.soa_mapping_type.as_ref().unwrap() {
                     vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::service_oriented_mapping::Soa_mapping_type::PublicationMapping(pub_mapping) => {
-                        assert_eq!(pub_mapping.topic_mapping.len(), 1);
+                        assert_eq!(pub_mapping.topic_mapping.len(), 2);
                         assert_eq!(pub_mapping.topic_mapping[0].topic, "soa-simple-mapping-topic");
                         assert_eq!(pub_mapping.topic_mapping[0].instance_id, 0x1);
+                        assert_eq!(pub_mapping.topic_mapping[1].topic, "soa-simple-mapping-different-topic");
+                        assert_eq!(pub_mapping.topic_mapping[1].instance_id, 0x2);
                         let offered_topic = pub_mapping.offered_topic.as_ref().unwrap();
                         let type_def = offered_topic.type_definition.as_ref().unwrap();
                         assert_eq!(type_def.length_field_size, Some(vsidl_v1::someip_type::some_ip_type::LengthFieldSize::ZERO.into()));
@@ -2236,7 +2198,51 @@ mod test {
                     _ => panic!("Expected PublicationMapping"),
                 }
             }
-            _ => panic!("Expected SdvTypeMapping for mapping 7"),
+            _ => panic!("Expected SdvTypeMapping for mapping 5"),
+        }
+
+        let some_ip_mapping_6 = &vsidl_entry.some_ip_mapping[5];
+        let service_mapping_6 = some_ip_mapping_6.mapping_type.as_ref().unwrap();
+        match service_mapping_6 {
+            vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
+                assert_eq!(
+                    mapping.unit_type.as_ref().unwrap().package_name,
+                    "com.android.sdv.sample.someip.test"
+                );
+                assert_eq!(mapping.unit_type.as_ref().unwrap().type_name, "TestMessage");
+                assert_eq!(mapping.someip_service_id, 0x15);
+                assert_eq!(mapping.version_major, 0x2);
+                assert_eq!(mapping.version_minor, 0x1);
+                let som = mapping.service_oriented_mapping.as_ref().unwrap();
+                match som.soa_mapping_type.as_ref().unwrap() {
+                    vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::service_oriented_mapping::Soa_mapping_type::PublicationMapping(pub_mapping) => {
+                        assert_eq!(pub_mapping.topic_mapping.len(), 1);
+                        assert_eq!(pub_mapping.topic_mapping[0].topic, "soa-fire-and-forget-topic");
+                        assert_eq!(pub_mapping.topic_mapping[0].instance_id, 0x4);
+                        // Assertions for the new fire_and_forget_method
+                        assert_eq!(pub_mapping.topic_mapping[0].fire_and_forget_method.len(), 1);
+                        let ff_method = &pub_mapping.topic_mapping[0].fire_and_forget_method[0];
+                        assert_eq!(ff_method.service_id, 0x3800);
+                        assert_eq!(ff_method.instance_id, 0x1010);
+                        assert_eq!(ff_method.version_major, 0x6);
+                        assert_eq!(ff_method.version_minor, 0x7);
+                        assert_eq!(ff_method.method_id, 0x1100);
+
+                        let offered_topic = pub_mapping.offered_topic.as_ref().unwrap();
+                        let type_def = offered_topic.type_definition.as_ref().unwrap();
+                        assert_eq!(type_def.length_field_size, Some(vsidl_v1::someip_type::some_ip_type::LengthFieldSize::ZERO.into()));
+                        assert_eq!(type_def.field.len(), 1);
+                        assert_eq!(type_def.field[0].field_name, "test_int");
+                        assert_eq!(type_def.field[0].field_type.as_ref().unwrap().someip_type.as_ref().unwrap(), &vsidl_v1::someip_type::some_ip_type::Someip_type::SomeipPrimitive(vsidl_v1::someip_type::some_ip_type::SomeIpPrimitive::UINT32.into()));
+                        match offered_topic.topic_mapping.as_ref().unwrap() {
+                            vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::topic::Topic_mapping::SomeipFfMethods(val) => assert!(val),
+                            _ => panic!("Expected SomeipFfMethods"),
+                        }
+                    }
+                    _ => panic!("Expected PublicationMapping"),
+                }
+            }
+            _ => panic!("Expected SdvTypeMapping for mapping 6"),
         }
     }
 
@@ -2600,6 +2606,15 @@ mod test {
                             m.instance_id_span.clear();
                             m.fire_and_forget_method_span.clear();
                             m.special_fields.clear();
+                            for f in &mut m.fire_and_forget_method {
+                                f.span.clear();
+                                f.service_id_span.clear();
+                                f.instance_id_span.clear();
+                                f.version_major_span.clear();
+                                f.version_minor_span.clear();
+                                f.method_id_span.clear();
+                                f.special_fields.clear();
+                            }
                         }
                     }
                 }

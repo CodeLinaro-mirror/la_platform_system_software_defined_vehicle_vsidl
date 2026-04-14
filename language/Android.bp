@@ -326,7 +326,6 @@ rust_protobuf {
         "//apex_available:anyapex",
     ],
     min_sdk_version: "35",
-    header_libs: ["libprotobuf-cpp-lite"],
     exported_include_dirs: ["src/protos"],
     rustlibs: [
         "libvehicle_hal_property_protos",
@@ -353,7 +352,6 @@ rust_protobuf {
         "//apex_available:anyapex",
     ],
     min_sdk_version: "35",
-    header_libs: ["libprotobuf-cpp-lite"],
     exported_include_dirs: ["src/protos"],
     proto_flags: [
         "-I external/protobuf/src",
@@ -374,7 +372,6 @@ rust_protobuf {
         "//apex_available:anyapex",
     ],
     min_sdk_version: "35",
-    header_libs: ["libprotobuf-cpp-lite"],
     exported_include_dirs: ["src/protos"],
     proto_flags: [
         "-I external/protobuf/src",

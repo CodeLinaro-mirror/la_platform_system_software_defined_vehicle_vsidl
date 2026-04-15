@@ -40,7 +40,8 @@ impl SymbolTableChecker for SubscriberRequiresPublisher {
                     "There is no publisher for the message of subscriber '{}'",
                     subscriber.full_name(symbol_table)
                 ),
-                vec![subscriber.span.clone().into_option()],
+                Some("There is no publisher for this message".to_string()),
+                vec![subscriber.ast_node.message_span.clone().into_option()],
             );
             return;
         }
@@ -48,7 +49,13 @@ impl SymbolTableChecker for SubscriberRequiresPublisher {
         // Case 2: Subscriber has explicit topics, some of them are not published
         let message_topics = subscriber.message(symbol_table).topics(symbol_table);
         for (index, topic) in subscriber.topics(symbol_table).iter().enumerate() {
-            if !message_topics.iter().any(|c| c.name() == *topic) {
+            let topic_has_publisher = message_topics
+                .iter()
+                .find(|c| c.name() == *topic)
+                .map(|c| !c.publishers(symbol_table).is_empty())
+                .unwrap_or(false);
+
+            if !topic_has_publisher {
                 // WARN: There's no publisher for the topic requested by the subscriber
                 self.finding_collector.warn(
                     FindingId::SubscriberRequiresPublisher,
@@ -56,6 +63,7 @@ impl SymbolTableChecker for SubscriberRequiresPublisher {
                         "Topic '{topic}' of subscriber '{}' does not have a corresponding publisher",
                         subscriber.full_name(symbol_table)
                     ),
+                    Some("Topic does not have a corresponding publisher".to_string()),
                     vec![subscriber.topic_span.get(index).cloned()],
                 );
             }

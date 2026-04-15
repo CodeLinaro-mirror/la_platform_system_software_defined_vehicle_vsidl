@@ -17,6 +17,7 @@
 use super::{FindingCollector, FindingId};
 use crate::impl_context_condition;
 use sdv_comms_id_validator::topic_name_validation::validate_topic_name;
+use vsidl_v1::diagnostics_syntax::diagnostics_declaration::Event;
 use vsidl_v1::syntax::service_bundle::{Publisher, Subscriber};
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 
@@ -36,26 +37,39 @@ fn is_kebab_case(s: &str) -> bool {
 
 impl VsidlVisitor for TopicNameKebabCase {
     fn start_visit_publisher(&mut self, node: &Publisher) {
-        for topic in &node.topic {
+        for (index, topic) in node.topic.iter().enumerate() {
             if !is_kebab_case(topic) {
                 self.finding_collector.error(
                     FindingId::TopicNameKebabCase,
                     format!("Topic '{}' must be in lowercase kebab case", topic),
-                    vec![node.span.clone().into_option()],
+                    Some("Must be in lowercase kebab case".to_string()),
+                    vec![node.topic_span.get(index).cloned()],
                 );
             }
         }
     }
 
     fn start_visit_subscriber(&mut self, node: &Subscriber) {
-        for topic in &node.topic {
+        for (index, topic) in node.topic.iter().enumerate() {
             if !is_kebab_case(topic) {
                 self.finding_collector.error(
                     FindingId::TopicNameKebabCase,
                     format!("Topic '{}' must be in lowercase kebab case", topic),
-                    vec![node.span.clone().into_option()],
+                    Some("Must be in lowercase kebab case".to_string()),
+                    vec![node.topic_span.get(index).cloned()],
                 );
             }
+        }
+    }
+
+    fn start_visit_diagnostics_event(&mut self, node: &Event) {
+        if !is_kebab_case(&node.topic) {
+            self.finding_collector.error(
+                FindingId::TopicNameKebabCase,
+                format!("Topic '{}' must be in lowercase kebab case", &node.topic),
+                None,
+                vec![],
+            );
         }
     }
 }
@@ -99,6 +113,14 @@ mod tests {
 
             check.start_visit_subscriber(&subscriber);
             assert!(check.is_err(), "Should have rejected invalid topic name: '{}'", topic);
+
+            // GIVEN a diagnostics event WITHOUT a topic
+            let mut check = TopicNameKebabCase::default();
+            let event = Event { topic: topic.to_string(), ..Default::default() };
+
+            // WHEN visiting the event
+            check.start_visit_diagnostics_event(&event);
+            assert!(check.is_err(), "Should have rejected invalid topic name: '{}'", topic);
         }
     }
 
@@ -119,6 +141,14 @@ mod tests {
             subscriber.topic.push(topic.to_string());
 
             check.start_visit_subscriber(&subscriber);
+            assert!(check.is_ok(), "Should have accepted valid topic name: '{}'", topic);
+
+            // GIVEN a diagnostics event WITHOUT a topic
+            let mut check = TopicNameKebabCase::default();
+            let event = Event { topic: topic.to_string(), ..Default::default() };
+
+            // WHEN visiting the event
+            check.start_visit_diagnostics_event(&event);
             assert!(check.is_ok(), "Should have accepted valid topic name: '{}'", topic);
         }
     }

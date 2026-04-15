@@ -94,6 +94,10 @@ pub use service_bundle_fqn_duplicate::ServiceBundleFqnDuplicate;
 mod proto_descriptor_name_too_long;
 pub use proto_descriptor_name_too_long::ProtoDescriptorNameTooLong;
 
+// Checks that Proto package names are not longer than buffer size
+mod proto_package_name_too_long;
+pub use proto_package_name_too_long::ProtoPackageNameTooLong;
+
 /// Checks that the fully-qualified names of each Protobuf message / RPC service is unique
 mod proto_fqn_duplicate;
 pub use proto_fqn_duplicate::ProtoFqnDuplicate;
@@ -193,6 +197,15 @@ pub use rpc_channel_naming_convention::RpcChannelNamingConvention;
 
 mod rpc_channel_mandatory;
 pub use rpc_channel_mandatory::RpcChannelMandatory;
+
+mod someip_mapping_type_conflict;
+pub use someip_mapping_type_conflict::SomeIpMappingTypeConflict;
+
+mod someip_event_capacity;
+pub use someip_event_capacity::SomeIpEventCapacity;
+
+mod someip_event_topic_capacity_mandatory;
+pub use someip_event_topic_capacity_mandatory::SomeIpEventTopicCapacityMandatory;
 
 mod rpc_channel_unique_per_service;
 pub use rpc_channel_unique_per_service::RpcChannelUniquePerService;

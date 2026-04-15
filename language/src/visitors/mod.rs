@@ -21,5 +21,6 @@ pub mod hide_channel_syntax;
 pub mod hide_pdk29_syntax;
 pub mod keyword_converter;
 pub mod remove_non_google_options;
+pub mod span_clear_visitor;
 pub mod visitor;
 pub mod visitor_mut;

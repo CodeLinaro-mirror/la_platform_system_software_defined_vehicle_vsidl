@@ -22,7 +22,7 @@ use anyhow::Result;
 
 fn get_main_catalog_name(filegroups: &AndroidBpFileGroups) -> String {
     if filegroups.catalog.is_empty() {
-        panic!("--genrule requires a filegroup defining the full catalog");
+        panic!("genrule mode requires a filegroup defining the full catalog");
     }
 
     // 1. Search for "catalog"
@@ -45,7 +45,7 @@ pub struct GenerateMainAndroidBp;
 
 impl GeneratorStepExecution for GenerateMainAndroidBp {
     fn should_run(&self, state: &GeneratorToolState) -> bool {
-        state.cli.genrule
+        state.cli.genrule()
     }
 
     fn action(&self, state: &mut GeneratorToolState) -> Result<()> {

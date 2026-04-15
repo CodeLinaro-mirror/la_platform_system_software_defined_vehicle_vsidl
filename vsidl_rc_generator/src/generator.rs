@@ -1259,6 +1259,7 @@ mod test {
             dependency_catalog_path: Vec::from([
                 Path::new("diagnostics_v1_catalog_files/").to_path_buf()
             ]),
+            genrule: false,
             ..Default::default()
         }
     }
@@ -1295,6 +1296,7 @@ mod test {
             catalog_path: Path::new("src/tests/soa/catalog/").to_path_buf(),
             dependency_catalog_path: [].to_vec(),
             target_api: "latest".to_string(),
+            genrule: false,
             ..Default::default()
         }
     }

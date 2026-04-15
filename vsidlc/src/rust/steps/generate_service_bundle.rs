@@ -73,7 +73,7 @@ impl GeneratorStepExecution for GenerateServiceBundle {
                 output_dir.push(&service_name_snake_case);
                 fs::create_dir_all(&output_dir)?;
 
-                if !skip_codegen && !cli.genrule {
+                if !skip_codegen && !cli.genrule() {
                     write_rust_file(
                         &service_bundle::render(service_bundle, symbol_table, cli, handlebars),
                         &output_dir.join("service_bundle.rs"),

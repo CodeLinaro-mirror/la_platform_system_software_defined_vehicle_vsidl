@@ -28,7 +28,7 @@ pub struct GenerateDiagnostics;
 
 impl GeneratorStepExecution for GenerateDiagnostics {
     fn should_run(&self, state: &GeneratorToolState) -> bool {
-        !state.cli.genrule // Do not generate rust code when --genrule flag is set
+        !state.cli.genrule() // Do not generate rust code when --no-genrule flag is NOT set
     }
 
     fn action(&self, state: &mut GeneratorToolState) -> Result<()> {

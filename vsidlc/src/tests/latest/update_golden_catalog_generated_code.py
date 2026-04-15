@@ -73,7 +73,7 @@ def process_directory(catalog_path, dependencies=None, output_dir=VSIDLC_OUTPUT_
         catalog_path: Path to the main catalog directory.
         dependencies: (Optional) A list of paths to additional dependency catalogs.  Defaults to None.
         output_dir: (Optional) Directory where the generated code will be placed. Defaults to VSIDLC_OUTPUT_DIR.
-        genrule: (Optional) Flag that runs vsidlc with --genrule flag when set.
+        genrule: (Optional) Flag that runs vsidlc with --no-genrule flag when NOT set.
     """
     print(f"Processing catalog: {catalog_path}")
     os.makedirs(output_dir, exist_ok=True)
@@ -88,8 +88,8 @@ def process_directory(catalog_path, dependencies=None, output_dir=VSIDLC_OUTPUT_
         for dep in dependencies:
             cmd.extend(["--dependency-catalog-path", dep])
 
-    if genrule:
-        cmd.append("--genrule")
+    if not genrule:
+        cmd.append("--no-genrule")
 
     try:
         subprocess.run(cmd, check=True, capture_output=True, text=True)

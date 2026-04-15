@@ -52,7 +52,7 @@ pub struct VsidlcCommonCli {
     /// Suppress all compiler warnings. Errors stay enabled.
     pub no_warn: bool,
 
-    /// Optional. Enable validation of ContextCondition related to Genrule. Default false.
+    /// Optional. Enable validation of ContextCondition related to Genrule. Default true.
     pub genrule: bool,
 
     /// Optional. Specifies the target API level for code generation.
@@ -70,7 +70,7 @@ impl Default for VsidlcCommonCli {
             no_pest: false,
             dependency_catalog_path: Vec::new(),
             no_warn: false,
-            genrule: false,
+            genrule: true,
             target_api: "pdk29".to_string(),
         }
     }
@@ -264,6 +264,10 @@ sdv_service_bundle {
         name: \"test_proto\",
         protos: [\"protos/test.proto\"],
         crate_name: \"test_proto\",
+    }
+    filegroup {
+        name: \"catalog_test\",
+        srcs: [\"**/*\"],
     }",
             )
             .expect("Failed to write to Android.bp");
@@ -283,7 +287,7 @@ sdv_service_bundle {
             no_pest: false,
             dependency_catalog_path: vec![],
             no_warn: false,
-            genrule: false,
+            genrule: true,
             target_api: "pdk29".into(),
         };
 
@@ -307,7 +311,7 @@ sdv_service_bundle {
             no_pest: false,
             dependency_catalog_path: vec![],
             no_warn: false,
-            genrule: false,
+            genrule: true,
             target_api: "pdk29".into(),
         };
 
@@ -330,7 +334,7 @@ sdv_service_bundle {
             no_pest: false,
             dependency_catalog_path: vec![],
             no_warn: false,
-            genrule: false,
+            genrule: true,
             target_api: "pdk29".into(),
         };
 
@@ -353,7 +357,7 @@ sdv_service_bundle {
             no_pest: false,
             dependency_catalog_path: vec![],
             no_warn: false,
-            genrule: false,
+            genrule: true,
             target_api: "pdk29".into(),
         };
 
@@ -378,7 +382,7 @@ sdv_service_bundle {
             no_pest: false,
             dependency_catalog_path: vec![],
             no_warn: false,
-            genrule: false,
+            genrule: true,
             target_api: "pdk29".into(),
         };
 
@@ -403,7 +407,7 @@ sdv_service_bundle {
             no_pest: false,
             dependency_catalog_path: vec![],
             no_warn: false,
-            genrule: false,
+            genrule: true,
             target_api: "pdk29".into(),
         };
 
@@ -428,6 +432,7 @@ sdv_service_bundle {
         assert!(!cli.purge);
         assert_eq!(cli.ignore, Vec::<String>::default());
         assert_eq!(cli.dependency_catalog_path, Vec::<PathBuf>::default());
+        assert!(cli.genrule);
         assert_eq!(cli.target_api, "pdk29".to_string());
     }
 }

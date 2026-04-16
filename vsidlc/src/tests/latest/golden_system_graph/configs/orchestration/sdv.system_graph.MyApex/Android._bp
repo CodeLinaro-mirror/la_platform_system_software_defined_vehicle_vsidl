@@ -18,9 +18,9 @@ package {
 // Orchestration configuration for Manager service bundle on VM MyVM.
 prebuilt_etc {
     name: "MyVM.Manager.orch.config",
-    src: "manager.config",
+    src: "manager.textproto",
     relative_install_path: "orch",
-    filename: "manager.config",
+    filename: "manager.textproto",
     installable: false,
 }
 

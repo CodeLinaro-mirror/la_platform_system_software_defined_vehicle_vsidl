@@ -19,7 +19,7 @@ package {
 prebuilt_etc {
     name: "sdv.system_graph.Manager.permissions.config",
     relative_install_path: "permissions",
-    src: "sdv.system_graph.Manager.permissions",
-    filename: "sdv.system_graph.Manager.permissions",
+    src: "sdv.system_graph.Manager.textproto",
+    filename: "sdv.system_graph.Manager.textproto",
     installable: false,
 }

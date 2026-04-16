@@ -86,7 +86,6 @@ impl CollectApexData {
                 Some(manifest),
                 &package_name,
                 &base_package_name,
-                "config",
             ));
         }
 
@@ -135,7 +134,6 @@ impl CollectApexData {
                 None,
                 &package_name,
                 &base_package_name,
-                "textproto",
             ));
         }
 
@@ -171,7 +169,6 @@ impl CollectApexData {
                     None,
                     SDV_PACKAGE_NAME,
                     SDV_PACKAGE_NAME,
-                    "config",
                 )
             })
             .collect();
@@ -200,7 +197,6 @@ impl CollectApexData {
         manifest: Option<&ServiceBundleManifestSymbol>,
         package_name: &str,
         base_package_name: &str,
-        default_orch_ext: &str,
     ) -> ServiceBundleApexData {
         let name = s.name();
         let full_name = s.full_name(symbol_table);
@@ -241,13 +237,13 @@ impl CollectApexData {
                 "orchestration",
                 manifest.and_then(|m| m.orchestration.as_ref()),
                 Some("orch"),
-                Some(default_orch_ext),
+                Some("textproto"),
             ),
             (
                 "authz",
                 manifest.and_then(|m| m.authz.as_ref()),
                 Some("permissions"),
-                Some("permissions"),
+                Some("textproto"),
             ),
             ("concal", manifest.and_then(|m| m.concal.as_ref()), None, None),
             ("preferences", manifest.and_then(|m| m.preferences.as_ref()), None, None),

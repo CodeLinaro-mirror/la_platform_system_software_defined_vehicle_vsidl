@@ -24,7 +24,7 @@ prebuilt_etc {
     sub_dir: "acls",
     src: "{{package_name}}_acls.textproto",
     // Filename is used in sdv service bundle metadata manifest.
-    filename: "{{package_name}}.acl",
+    filename: "{{package_name}}.textproto",
     // Disable direct installation of the manifest to one of the partitions.
     // The manifest will be used only inside of service bundles registry apexes.
     installable: false,

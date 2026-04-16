@@ -44,7 +44,7 @@ sdv_service_bundle_metadata {
   {{#if this.resources.authz.src}}
   authorization_policy_path: "etc/{{#if this.resources.authz.sub_dir}}{{this.resources.authz.sub_dir}}/{{/if}}{{this.resources.authz.filename}}"
   {{else}}
-  authorization_policy_path: "etc/acls/{{../package_name}}.acl"
+  authorization_policy_path: "etc/acls/{{../package_name}}.textproto"
   {{/if}}
   {{/if}}
   orchestration_config_path: "etc/{{#if this.resources.orchestration.sub_dir}}{{this.resources.orchestration.sub_dir}}/{{/if}}{{this.resources.orchestration.filename}}"

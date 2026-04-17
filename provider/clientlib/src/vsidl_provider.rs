@@ -562,10 +562,10 @@ mod test {
 
     #[tokio::test]
     #[should_panic(
-        expected = "Duplicate file descriptor proto file with different contents detected: Some(\"overwritten_messages.proto\")"
+        expected = "Duplicate file descriptor proto file with different contents detected: Some(\"some_messages.proto\")"
     )]
     async fn test_overwrites_check() {
-        check_for_overwrites_in_directory("test_data/v1/with_overwrites");
+        check_for_overwrites_in_directory(".");
     }
 
     #[tokio::test]

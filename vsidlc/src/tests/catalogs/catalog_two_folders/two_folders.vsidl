@@ -21,12 +21,15 @@ service_bundle {
     name: "GoldenTwoFoldersClientSubscriber"
     client {
         service: "sdv.golden.rpc.TireStatus"
+        channel: "sdv-golden-rpc-tire-status"
     }
     subscriber {
         message: "VehicleSpeedA"
+        topic: "vehicle-speed-a"
     }
     subscriber {
         message: "sdv.golden.VehicleSpeedB"
+        topic: "vehicle-speed-b"
     }
 }
 
@@ -34,9 +37,13 @@ service_bundle {
     name: "GoldenTwoFoldersServerPublisher"
     publisher {
         message: "VehicleSpeedA"
+        channel: "VEHICLE_SPEED_A"
+        topic: "vehicle-speed-a"
+        capacity: 8
     }
     server {
         service: "sdv.golden.rpc.TireStatus"
+        channel: "sdv-golden-rpc-tire-status"
     }
 }
 
@@ -44,5 +51,8 @@ service_bundle {
     name: "GoldenTwoFoldersPublisher"
     publisher {
         message: "VehicleSpeedB"
+        channel: "VEHICLE_SPEED_B"
+        topic: "vehicle-speed-b"
+        capacity: 8
     }
 }

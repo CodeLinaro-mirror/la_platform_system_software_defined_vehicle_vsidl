@@ -28,8 +28,8 @@
 # limitations under the License.
 #
 # See <https://source.android.com/docs/security/features/selinux/concepts#security_contexts>
-# proto-file: //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/acl_policy.proto
-# proto-message: AclPolicy
+# proto-file: //system/software_defined_vehicle/middleware/service_authz/proto/sdv/authz/policy/authz_policy.proto
+# proto-message: AuthzPolicy
 
 # ---------------------- Publications ----------------------
 {{#each acls.message_unit_types}}
@@ -95,4 +95,13 @@ service_units {
     name: "{{this.name}}"
     acl_names: "{{this.acl_name}}"
 }
+
+# TODO: b/490087524 remove channel name when permission is done
+{{#if this.channel_name}}
+# {{this.channel_name}} RPC service unit (channel name).
+service_units {
+    name: "{{this.channel_name}}"
+    acl_names: "{{this.acl_name}}"
+}
+{{/if}}
 {{/each}}

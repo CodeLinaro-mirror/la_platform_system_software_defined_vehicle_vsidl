@@ -14,15 +14,17 @@
 //! Generates services Rust code for service bundles.
 
 use crate::rust::android_bp;
+use crate::rust::generator::SERVICES_DIR;
 use crate::rust::generator_step::GeneratorStepExecution;
 use crate::rust::generator_tool_state::GeneratorToolState;
 use crate::rust::service_bundle::{extract_proto_typename_from_unit_type, ServiceBundleContext};
-use crate::util::{write_bytes_to_file, write_rust_file};
+use crate::util::write_bytes_to_file;
 use anyhow::{Ok, Result};
 use serde_derive::Serialize;
 use std::collections::BTreeSet;
 use std::fs;
 use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
+use vsidl_v1_parser::FindingId;
 
 #[derive(Serialize)]
 struct ServicesTemplateData {
@@ -48,7 +50,7 @@ impl GeneratorStepExecution for GenerateServices {
         let handlebars = state.handlebars.as_ref().unwrap();
 
         // Setup rustfmt before generating anything that would stay unformatted if environment variables are incorrect
-        let mut rust_formatter = formatter::get_rust_formatter(format.clone());
+        let mut rust_formatter = formatter::get_rust_formatter(*format);
 
         for service_bundle in symbol_table
             .get_all_service_bundle_symbols()
@@ -125,18 +127,53 @@ impl GeneratorStepExecution for GenerateServices {
                 proto_imports: proto_imports_set.into_iter().collect(),
             };
 
-            let service_dir = output_path.join("services").join(&data.context.service_bundle_name);
+            let service_dir =
+                output_path.join(SERVICES_DIR).join(&data.context.service_bundle_name);
             fs::create_dir_all(service_dir.join("src"))?;
 
             let bp_content = handlebars.render("services_android_bp", &data)?;
-            write_bytes_to_file(&bp_content, &service_dir.join("Android.bp"))?;
+            write_bytes_to_file(
+                &bp_content,
+                &service_dir.join("Android.bp"),
+                state.cli.android_bp_formatter,
+                state.cli.textproto_formatter,
+            )?;
 
             let main_rs_content = handlebars.render("services_main_rs", &data)?;
-            write_rust_file(
-                &main_rs_content,
-                &service_dir.join("src/main.rs"),
-                rust_formatter.as_mut(),
-            )?;
+            let formatted_content = rust_formatter.format(&main_rs_content)?;
+
+            let main_rs_path = service_dir.join("src/main.rs");
+            if main_rs_path.exists() {
+                let existing_content = fs::read_to_string(&main_rs_path).unwrap_or_default();
+                if existing_content != formatted_content {
+                    let gen_path = service_dir.join("src/main.rs.new");
+                    state.finding_collector.warn(
+                        FindingId::ExistingMainRsDetected,
+                        format!(
+                            "Warning: {path} already exists. To prevent data loss, the new version was saved to: {gen_path}.\n    \
+                            ACTION REQUIRED:\n    \
+                            Review and merge the changes by running:\n    \
+                            diff -u -p --minimal --color {path} {gen_path}",
+                            path = main_rs_path.display(),
+                            gen_path = gen_path.display()
+                        ),
+                        vec![],
+                    );
+                    write_bytes_to_file(
+                        &formatted_content,
+                        &gen_path,
+                        state.cli.android_bp_formatter,
+                        state.cli.textproto_formatter,
+                    )?;
+                }
+            } else {
+                write_bytes_to_file(
+                    &formatted_content,
+                    &main_rs_path,
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
+            }
         }
 
         Ok(())

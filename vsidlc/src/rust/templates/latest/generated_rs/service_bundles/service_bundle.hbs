@@ -43,15 +43,15 @@ use crate::diagnostics::Diagnostics;
 {{> service_bundles/subscriber/subscriber}}
 {{/if}}
 
+{{#if is_client}}
+{{> service_bundles/rpc_client/client}}
+{{/if}}
+
 {{> service_bundles/struct}}
 
 impl {{service_bundle_name}} {
 {{> service_bundles/functions/new}}
 {{> service_bundles/functions/service_bundle_builder}}
-
-{{#if is_publisher}}
-    {{> service_bundles/functions/take_publisher}}
-{{/if}}
 }
 
 {{> service_bundles/service_bundle_builder/builder}}

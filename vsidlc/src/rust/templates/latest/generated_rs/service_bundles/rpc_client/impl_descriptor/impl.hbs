@@ -13,6 +13,12 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 --}}
-fn get_service_bundle_package(&self) -> &str {
-    self.service_bundle_package
+impl Descriptor<{{this.0.unit_type.crate_name}}::Client> {
+    {{#each this.1}}
+    /// {{this.channel}} channel
+    pub const {{upper_snake_case this.channel}}: &Self = &Self {
+        channel: "{{this.channel}}",
+        _phantom: std::marker::PhantomData,
+    };
+    {{/each}}
 }

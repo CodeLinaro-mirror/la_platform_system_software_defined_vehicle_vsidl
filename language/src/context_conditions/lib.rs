@@ -44,13 +44,35 @@ pub use empty_catalog::EmptyCatalog;
 
 // ERRORS
 
+mod rpc_client_channel_requires_server_channel;
+pub use rpc_client_channel_requires_server_channel::RpcClientChannelRequiresServerChannel;
+
+// Topics must be globally unique
+mod topic_name_unique;
+pub use topic_name_unique::TopicNameUnique;
+
+mod topic_name_kebab_case;
+pub use topic_name_kebab_case::TopicNameKebabCase;
+
+mod topic_name_too_long;
+pub use topic_name_too_long::TopicNameTooLong;
+
 // Publishers may not user-defined names without specifying the channel if the type has multiple channels
-mod no_user_defined_names_for_multi_channel_publishers;
-pub use no_user_defined_names_for_multi_channel_publishers::NoUserDefinedNamesForMultiChannelPublishers;
+mod no_user_defined_names_for_multi_topic_publishers;
+pub use no_user_defined_names_for_multi_topic_publishers::NoUserDefinedNamesForMultiChannelPublishers;
 
 /// Issues an error if the type of a publisher is either not defined at all or not a publication
 mod publication_type;
 pub use publication_type::PublicationType;
+
+mod publisher_capacity;
+pub use publisher_capacity::PublisherCapacity;
+
+mod publisher_capacity_mandatory;
+pub use publisher_capacity_mandatory::PublisherCapacityMandatory;
+
+mod topic_mandatory;
+pub use topic_mandatory::TopicMandatory;
 
 /// Issues an error if the unit type specified for an RPC client is unknown
 mod rpc_client_type;
@@ -67,6 +89,14 @@ pub use rpc_server_type::RpcServerType;
 /// Checks that the fully-qualified names of each service bundle name is unique
 mod service_bundle_fqn_duplicate;
 pub use service_bundle_fqn_duplicate::ServiceBundleFqnDuplicate;
+
+// Checks that Proto message names are not longer than buffer size
+mod proto_descriptor_name_too_long;
+pub use proto_descriptor_name_too_long::ProtoDescriptorNameTooLong;
+
+// Checks that Proto package names are not longer than buffer size
+mod proto_package_name_too_long;
+pub use proto_package_name_too_long::ProtoPackageNameTooLong;
 
 /// Checks that the fully-qualified names of each Protobuf message / RPC service is unique
 mod proto_fqn_duplicate;
@@ -109,8 +139,8 @@ mod service_bundle_naming_convention;
 pub use service_bundle_naming_convention::ServiceBundleNamingConvention;
 
 // User-defined service unit names may not be used in publishers with multiple channels
-mod user_defined_names_only_one_channel;
-pub use user_defined_names_only_one_channel::UserDefinedNamesOnlyOneChannel;
+mod user_defined_names_only_one_topic;
+pub use user_defined_names_only_one_topic::UserDefinedNamesOnlyOneTopic;
 
 // User-defined build_cfg target_name must be snake case
 mod user_defined_target_name_snake_case;
@@ -152,16 +182,21 @@ pub use vsidl_unnecessary_fully_qualified_name::VsidlUnnecessaryFullyQualifiedNa
 mod proto_message_exceeds_max_size;
 pub use proto_message_exceeds_max_size::ProtoMessageExceedsMaxSize;
 
-// VSIDL redundant explicit channel listing
-mod vsidl_redundant_explicit_channel_listing;
-pub use vsidl_redundant_explicit_channel_listing::VsidlRedundantExplicitChannelListing;
-
 // Subscriber channel should not redeclare in same service bundle
-mod subscriber_channels_redeclaration;
-pub use subscriber_channels_redeclaration::SubscriberChannelsRedeclaration;
+mod subscriber_topic_redeclaration;
+pub use subscriber_topic_redeclaration::SubscriberChannelsRedeclaration;
 
 mod rpc_streaming;
 pub use rpc_streaming::RpcStreaming;
 
 mod rpc_duplicate_method_name;
 pub use rpc_duplicate_method_name::RpcDuplicateMethodName;
+
+mod rpc_channel_naming_convention;
+pub use rpc_channel_naming_convention::RpcChannelNamingConvention;
+
+mod rpc_channel_mandatory;
+pub use rpc_channel_mandatory::RpcChannelMandatory;
+
+mod rpc_channel_unique_per_service;
+pub use rpc_channel_unique_per_service::RpcChannelUniquePerService;

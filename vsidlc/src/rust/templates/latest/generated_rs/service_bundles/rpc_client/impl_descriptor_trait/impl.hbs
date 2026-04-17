@@ -13,6 +13,11 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 --}}
-fn get_service_bundle_name(&self) -> &str {
-    self.service_bundle_name
+impl<T> sdv::mw::clientlib::rpc_descriptor::client::Descriptor for Descriptor<T>
+where
+    Descriptor<T>: sdv::mw::clientlib::ToTypeName,
+    T: std::fmt::Debug + sdv::mw::RpcClient,
+{
+    type ClientType = T;
+    {{> service_bundles/rpc_client/impl_descriptor_trait/functions/get_channel}}
 }

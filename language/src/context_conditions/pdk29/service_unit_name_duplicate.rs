@@ -18,7 +18,7 @@ use crate::impl_context_condition_symtab;
 use crate::{FindingCollector, FindingId};
 use heck::ToKebabCase;
 use std::collections::{HashMap, HashSet};
-use vsidl_v1::syntax::Span;
+use vsidl_v1::span::Span;
 use vsidl_v1_common::constants::UNIQUE_CHANNEL;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::specific_symbols::proto_publication_symbol::ProtoPublicationSymbol;
@@ -83,7 +83,7 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
             let service_unit_name = if event.service_unit_name.is_empty() {
                 // Check generated name
                 format!(
-                    "com-sdv-google-diagnostics-event-event-{}",
+                    "com-android-sdv-diagnostics-event-event-{}",
                     event.id.replace('.', "-").to_kebab_case()
                 )
             } else {
@@ -272,7 +272,7 @@ mod tests {
         assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
-            "com-sdv-google-diagnostics-event-event-name"
+            "com-android-sdv-diagnostics-event-event-name"
         ));
     }
 

@@ -42,6 +42,9 @@ pub(super) struct ServiceUnitContext {
     pub(super) unit_type: UnitTypeContext,
     pub(super) has_user_defined_name: bool,
     pub(super) user_defined_name: String,
+    pub(super) servers: Vec<(String, String)>,
+    pub(super) has_alternative_servers: bool,
+    pub(super) channel: String,
 }
 
 impl ServiceUnitContext {
@@ -56,6 +59,13 @@ impl ServiceUnitContext {
             ),
             has_user_defined_name: rpc_server.has_user_defined_name(),
             user_defined_name: rpc_server.service_unit_name(symbol_table).clone(),
+            servers: Vec::new(),
+            has_alternative_servers: false,
+            channel: if symbol_table.uses_pdk29() {
+                "".to_string()
+            } else {
+                RpcServerSymbol::channel(rpc_server, symbol_table).name()
+            },
         }
     }
 
@@ -63,6 +73,17 @@ impl ServiceUnitContext {
         rpc_client: &RpcClientSymbol,
         symbol_table: &SymbolTable,
     ) -> Self {
+        let mut servers: Vec<(String, String)> = rpc_client
+            .service(symbol_table)
+            .servers(symbol_table)
+            .iter()
+            .map(|s| s.owning_service_bundle(symbol_table))
+            .map(|sb| (sb.package(symbol_table).to_string(), sb.name.to_string()))
+            .collect();
+
+        servers.sort();
+        servers.dedup();
+
         Self {
             unit_type: UnitTypeContext::from_rpc_service(
                 rpc_client.service(symbol_table),
@@ -70,6 +91,13 @@ impl ServiceUnitContext {
             ),
             has_user_defined_name: false, // RPC clients don't have user-defined names
             user_defined_name: "".to_string(),
+            servers: servers.clone(),
+            has_alternative_servers: servers.len() > 1,
+            channel: if symbol_table.uses_pdk29() {
+                "".to_string()
+            } else {
+                RpcClientSymbol::channel(rpc_client, symbol_table).name()
+            },
         }
     }
 }
@@ -201,14 +229,17 @@ impl PublicationTypeContext {
             // same type shared a common 'message_count'. Now, every publisher can set its own capacity.
             // For backwards compatibility, temporarily use the maximum of all channels.
             message_count: proto_message
-                .channels(symbol_table)
+                .topics(symbol_table)
                 .iter()
                 .map(|c| c.capacity as u32)
                 .max()
                 .unwrap_or_default(),
             // TODO: b/477164517 - Set the is_multipub flag to true once all types of subscribers / observers
             // support the new channel concept. Then test with atest sdv_core_middleware_unit_vsidl_pubsub_e2e_test
-            is_multipub: false,
+            is_multipub: proto_message
+                .topics(symbol_table)
+                .iter()
+                .any(|channel| channel.publishers(symbol_table).len() > 1),
             message_fqn: proto_message.full_name(symbol_table),
             proto_dependencies: proto_message
                 .proto_dependencies
@@ -287,6 +318,7 @@ pub(super) struct ServiceBundleContext {
     year: i32,
     pub(super) service_bundle_name: String,
     has_unit_types: bool,
+    has_clients_or_subscriptions: bool,
     is_publisher: bool,
     is_subscriber: bool,
     is_server: bool,
@@ -296,6 +328,7 @@ pub(super) struct ServiceBundleContext {
     pub(super) unit_types: IndexSet<UnitTypeContext>,
     pub(super) rpc_servers: IndexSet<ServiceUnitContext>,
     pub(super) rpc_clients: IndexSet<ServiceUnitContext>,
+    pub(super) rpc_client_groups: Vec<(ServiceUnitContext, Vec<ServiceUnitContext>)>,
     pub(super) publications: Vec<(PublicationTypeContext, Vec<PublicationChannelContext>)>,
     pub(super) subscriptions: Vec<(PublicationTypeContext, Vec<SubscriptionChannelContext>)>,
     mutable_service: bool,
@@ -322,6 +355,7 @@ impl ServiceBundleContext {
             year: crate::rust::generator::get_current_year(),
             service_bundle_name: service_bundle.name.clone(),
             has_unit_types: !unit_types.is_empty(),
+            has_clients_or_subscriptions: is_subscriber || is_client,
             is_publisher,
             is_subscriber,
             is_server,
@@ -341,7 +375,8 @@ impl ServiceBundleContext {
                 .iter()
                 .map(|server| ServiceUnitContext::from_rpc_server(server, symbol_table))
                 .collect(),
-            mutable_service: is_publisher || is_server,
+            rpc_client_groups: Self::get_rpc_client_groups(service_bundle, symbol_table),
+            mutable_service: is_server || (is_publisher && cli.target_api == "pdk29"),
             used_comms: (is_subscriber || is_publisher || is_client || is_server)
                 && cli.target_api == "pdk29",
             register_reflection_metadata: service_bundle.register_reflection_metadata,
@@ -408,11 +443,11 @@ impl ServiceBundleContext {
                         ));
                     }
                 } else {
-                    for channel in &publisher.channel_symbols(symbol_table) {
+                    for topic in &publisher.topic_symbols(symbol_table) {
                         let service_unit_name =
-                            publisher.service_unit_name(symbol_table, &channel.name());
+                            publisher.service_unit_name(symbol_table, &topic.name());
                         channel_contexts.push(PublicationChannelContext::new(
-                            channel.name().to_string(),
+                            topic.name().to_string(),
                             service_unit_name,
                             publisher.capacity,
                         ));
@@ -458,18 +493,29 @@ impl ServiceBundleContext {
         for (publication_fqn, subscribers) in &subscribers_for_publication {
             let mut channel_contexts = Vec::new();
             for subscriber in subscribers {
-                for channel_name in subscriber.channels(symbol_table) {
-                    let publisher_for_channel =
-                        subscriber.publisher_for_channel(symbol_table, &channel_name);
-                    let publisher_service_bundle_symbol =
-                        publisher_for_channel.owning_service_bundle(symbol_table);
+                if symbol_table.uses_pdk29() {
+                    for channel_name in subscriber.channels(symbol_table) {
+                        let publisher_for_channel =
+                            subscriber.publisher_for_channel(symbol_table, &channel_name);
+                        let publisher_service_bundle_symbol =
+                            publisher_for_channel.owning_service_bundle(symbol_table);
 
-                    channel_contexts.push(SubscriptionChannelContext::new(
-                        channel_name.clone(),
-                        publisher_for_channel.service_unit_name(symbol_table, &channel_name),
-                        publisher_service_bundle_symbol.name.clone(),
-                        publisher_service_bundle_symbol.package(symbol_table),
-                    ));
+                        channel_contexts.push(SubscriptionChannelContext::new(
+                            channel_name.clone(),
+                            publisher_for_channel.service_unit_name(symbol_table, &channel_name),
+                            publisher_service_bundle_symbol.name.clone(),
+                            publisher_service_bundle_symbol.package(symbol_table),
+                        ));
+                    }
+                } else {
+                    for topic in subscriber.topics(symbol_table) {
+                        channel_contexts.push(SubscriptionChannelContext::new(
+                            topic.clone(),
+                            "".to_string(),
+                            "".to_string(),
+                            "".to_string(),
+                        ));
+                    }
                 }
             }
 
@@ -492,6 +538,19 @@ impl ServiceBundleContext {
             }
         }
         subscriptions
+    }
+
+    fn get_rpc_client_groups(
+        service_bundle: &ServiceBundleSymbol,
+        symbol_table: &SymbolTable,
+    ) -> Vec<(ServiceUnitContext, Vec<ServiceUnitContext>)> {
+        let mut groups: IndexMap<UnitTypeContext, Vec<ServiceUnitContext>> = IndexMap::new();
+        for client in &service_bundle.clients(symbol_table) {
+            let context = ServiceUnitContext::from_rpc_client(client, symbol_table);
+            groups.entry(context.unit_type.clone()).or_default().push(context);
+        }
+
+        groups.into_iter().map(|(_, clients)| (clients[0].clone(), clients)).collect()
     }
 }
 

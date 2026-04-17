@@ -26,9 +26,6 @@ pub mod subscriber {
         _proto: std::marker::PhantomData<Proto>,
         /// Unique name of a channel
         pub name: &'static str,
-        service_bundle_package: &'static str,
-        service_bundle_name: &'static str,
-        service_unit: &'static str,
     }
     impl<Proto: ::protobuf::Message> sdv::mw::clientlib::channel::subscriber::Identity
     for Channel<Proto> {
@@ -36,19 +33,6 @@ pub mod subscriber {
         fn get_name(&self) -> &str {
             self.name
         }
-        fn get_service_unit_name(&self) -> &str {
-            self.service_unit
-        }
-        fn get_service_bundle_package(&self) -> &str {
-            self.service_bundle_package
-        }
-        fn get_service_bundle_name(&self) -> &str {
-            self.service_bundle_name
-        }
-    }
-    impl sdv::mw::clientlib::channel::subscriber::Metadata
-    for Channel<sdv_vsidlc_goldens_single_filegroup_catalog::speed_a::VehicleSpeedA> {
-        const IS_MULTIPUB: bool = false;
     }
     impl sdv::mw::clientlib::ToTypeName
     for Channel<sdv_vsidlc_goldens_single_filegroup_catalog::speed_a::VehicleSpeedA> {
@@ -61,20 +45,13 @@ pub mod subscriber {
         }
     }
     impl Channel<sdv_vsidlc_goldens_single_filegroup_catalog::speed_a::VehicleSpeedA> {
-        /// Enables access to subscription channel 'UNIQUE' of 'sdv.golden.VehicleSpeedA'
-        pub const UNIQUE: &Self = &Self {
+        /// Enables access to subscription channel 'vehicle-speed-a' of 'sdv.golden.VehicleSpeedA'
+        pub const VEHICLE_SPEED_A: &Self = &Self {
             _proto: std::marker::PhantomData,
-            name: "unique",
-            service_bundle_package: "sdv.golden",
-            service_bundle_name: "GoldenSingleFileGroupServerPublisher",
-            service_unit: "sdv-golden-vehicle-speed-a-unique",
+            name: "vehicle-speed-a",
         };
         /// List of all subscription channels of 'sdv.golden.VehicleSpeedA' available to the service bundle
-        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::UNIQUE];
-    }
-    impl sdv::mw::clientlib::channel::subscriber::Metadata
-    for Channel<sdv_vsidlc_goldens_single_filegroup_catalog::speed_b::VehicleSpeedB> {
-        const IS_MULTIPUB: bool = false;
+        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::VEHICLE_SPEED_A];
     }
     impl sdv::mw::clientlib::ToTypeName
     for Channel<sdv_vsidlc_goldens_single_filegroup_catalog::speed_b::VehicleSpeedB> {
@@ -87,16 +64,52 @@ pub mod subscriber {
         }
     }
     impl Channel<sdv_vsidlc_goldens_single_filegroup_catalog::speed_b::VehicleSpeedB> {
-        /// Enables access to subscription channel 'UNIQUE' of 'sdv.golden.VehicleSpeedB'
-        pub const UNIQUE: &Self = &Self {
+        /// Enables access to subscription channel 'vehicle-speed-b' of 'sdv.golden.VehicleSpeedB'
+        pub const VEHICLE_SPEED_B: &Self = &Self {
             _proto: std::marker::PhantomData,
-            name: "unique",
-            service_bundle_package: "sdv.golden",
-            service_bundle_name: "GoldenSingleFileGroupServerPublisher",
-            service_unit: "sdv-golden-vehicle-speed-b-unique",
+            name: "vehicle-speed-b",
         };
         /// List of all subscription channels of 'sdv.golden.VehicleSpeedB' available to the service bundle
-        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::UNIQUE];
+        pub const ALL_VARIANTS: &'static [&'static Self] = &[Self::VEHICLE_SPEED_B];
+    }
+}
+/// Provides access to RPC clients available to the service bundle
+pub mod client {
+    /// A strongly-typed handle identifying a specific RPC client channel.
+    ///
+    /// This struct carries the channel information required to connect to the service
+    /// and enforces type safety by associating the channel with its specific `ClientType`.
+    /// It is intended for use with middleware functions like `create_rpc_client`.
+    #[derive(Debug)]
+    pub struct Descriptor<T> {
+        channel: &'static str,
+        _phantom: std::marker::PhantomData<T>,
+    }
+    impl<T> sdv::mw::clientlib::rpc_descriptor::client::Descriptor for Descriptor<T>
+    where
+        Descriptor<T>: sdv::mw::clientlib::ToTypeName,
+        T: std::fmt::Debug + sdv::mw::RpcClient,
+    {
+        type ClientType = T;
+        fn get_channel(&self) -> &str {
+            self.channel
+        }
+    }
+    impl Descriptor<sdv_golden_rpc_tire_status_rpc::Client> {
+        /// sdv-golden-rpc-tire-status channel
+        pub const SDV_GOLDEN_RPC_TIRE_STATUS: &Self = &Self {
+            channel: "sdv-golden-rpc-tire-status",
+            _phantom: std::marker::PhantomData,
+        };
+    }
+    impl sdv::mw::clientlib::ToTypeName
+    for Descriptor<sdv_golden_rpc_tire_status_rpc::Client> {
+        fn type_name() -> sdv::status::SdvResult<sdv::mw::TypeName> {
+            sdv::mw::TypeName::builder()
+                .package_name("sdv.golden.rpc")
+                .type_name("TireStatus")
+                .build()
+        }
     }
 }
 /// Service bundle

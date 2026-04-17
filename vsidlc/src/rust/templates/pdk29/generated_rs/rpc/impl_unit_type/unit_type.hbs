@@ -13,6 +13,9 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 --}}
-fn get_service_unit_name(&self) -> &str {
-    self.service_unit
+fn type_name() -> sdv::status::SdvResult<sdv::mw::TypeName> {
+    sdv::mw::TypeName::builder()
+        .package_name("{{service_package}}")
+        .type_name("{{service_type}}")
+        .build()
 }

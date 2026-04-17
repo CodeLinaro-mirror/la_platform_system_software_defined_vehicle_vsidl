@@ -17,7 +17,6 @@
 use super::{FindingCollector, FindingId};
 use crate::impl_context_condition_symtab;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
-use vsidl_v1_symbols::channel_symbol::ChannelSymbol;
 use vsidl_v1_symbols::specific_symbols::proto_message_symbol::ProtoMessageSymbol;
 use vsidl_v1_symbols::specific_symbols::subscriber_symbol::SubscriberSymbol;
 use vsidl_v1_symbols::symbol_table::SymbolTable;
@@ -49,26 +48,6 @@ impl SymbolTableChecker for SubscriberType {
                 ),
                 vec![subscriber.message_span.clone().into_option()],
             );
-            return;
-        }
-
-        for (index, channel) in subscriber.channel.iter().enumerate() {
-            let channels: Vec<ChannelSymbol> =
-                subscriber.enclosing_scope(symbol_table).resolve_channel(symbol_table, channel);
-
-            // ERROR: Channel specified by subscriber does not exist for message
-            if channels.is_empty() {
-                self.finding_collector.error(
-                    FindingId::SubscriberTypeDoesNotHaveRequestedChannel,
-                    format!(
-                        "Subscriber '{}' uses undefined channel '{}' for message '{}'",
-                        subscriber.full_name(symbol_table),
-                        channel,
-                        subscriber.message
-                    ),
-                    vec![subscriber.channel_span.get(index).cloned()],
-                );
-            }
         }
     }
 }
@@ -83,8 +62,8 @@ mod tests {
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]
-    fn test_should_accept_subscriber_with_valid_channel() {
-        // GIVEN A catalog with a subscriber that has a valid channel
+    fn test_should_accept_subscriber_with_valid_topic() {
+        // GIVEN A catalog with a subscriber that has a valid topic
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
@@ -102,31 +81,6 @@ mod tests {
 
         // THEN Should not have found any errors
         assert!(check.is_ok());
-    }
-
-    #[test]
-    fn test_should_reject_subscriber_with_invalid_channel() {
-        // GIVEN A catalog with a subscriber that has a invalid channel
-        let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([
-            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
-        ]);
-        catalog
-            .catalog_vsidl_files
-            .push(vsidl_v1_test_data::VSIDL_NON_EXISTING_SUBSCRIBER_CHANNEL.clone());
-        let mut creator = SymbolTableCreator::new();
-        catalog.accept(&mut creator);
-
-        // WHEN Executing context condition
-        let mut check = SubscriberType::default();
-        check.check_symbol_table(creator.symbol_table());
-
-        // THEN Should have found an error
-        assert!(check.is_err());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "INVALID_CHANNEL"));
     }
 
     #[test]

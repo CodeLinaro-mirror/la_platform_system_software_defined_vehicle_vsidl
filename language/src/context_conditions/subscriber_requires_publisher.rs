@@ -28,13 +28,13 @@ pub struct SubscriberRequiresPublisher {
 impl_context_condition_symtab!(SubscriberRequiresPublisher);
 impl VsidlVisitor for SubscriberRequiresPublisher {}
 
-/// Issues an error if there is no publisher for a subscriber's message
+/// Issues a warning if there is no publisher for a subscriber's message
 impl SymbolTableChecker for SubscriberRequiresPublisher {
     fn check_subscriber(&mut self, symbol_table: &SymbolTable, subscriber: &SubscriberSymbol) {
         // Case 1: The message has no publishers at all
         if subscriber.message(symbol_table).publishers(symbol_table).is_empty() {
-            // ERROR: There's no publisher for the channel requested by the subscriber
-            self.finding_collector.error(
+            // WARN: There's no publisher for the topic requested by the subscriber
+            self.finding_collector.warn(
                 FindingId::SubscriberRequiresPublisher,
                 format!(
                     "There is no publisher for the message of subscriber '{}'",
@@ -45,18 +45,18 @@ impl SymbolTableChecker for SubscriberRequiresPublisher {
             return;
         }
 
-        // Case 2: Subscriber has explicit channels, some of them are not published
-        let message_channels = subscriber.message(symbol_table).channels(symbol_table);
-        for (index, channel) in subscriber.channels(symbol_table).iter().enumerate() {
-            if !message_channels.iter().any(|c| c.name() == *channel) {
-                // ERROR: There's no publisher for the channel requested by the subscriber
-                self.finding_collector.error(
+        // Case 2: Subscriber has explicit topics, some of them are not published
+        let message_topics = subscriber.message(symbol_table).topics(symbol_table);
+        for (index, topic) in subscriber.topics(symbol_table).iter().enumerate() {
+            if !message_topics.iter().any(|c| c.name() == *topic) {
+                // WARN: There's no publisher for the topic requested by the subscriber
+                self.finding_collector.warn(
                     FindingId::SubscriberRequiresPublisher,
                     format!(
-                        "Channel '{channel}' of subscriber '{}' does not have a corresponding publisher",
+                        "Topic '{topic}' of subscriber '{}' does not have a corresponding publisher",
                         subscriber.full_name(symbol_table)
                     ),
-                    vec![subscriber.channel_span.get(index).cloned()],
+                    vec![subscriber.topic_span.get(index).cloned()],
                 );
             }
         }
@@ -72,6 +72,7 @@ mod test {
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
     use vsidl_v1_symbols::symbol_table_linker::SymbolTableLinker;
+    use vsidl_v1_symbols::TargetApi;
 
     #[test]
     fn test_should_reject_subscriber_without_publisher() {
@@ -82,6 +83,7 @@ mod test {
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_SUBSCRIBER_WITHOUT_PUBLISHER.clone());
         let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(TargetApi::Latest);
         catalog.accept(&mut creator);
         let mut linker = SymbolTableLinker::from(creator);
         linker.execute();
@@ -91,19 +93,20 @@ mod test {
         check.check_symbol_table(linker.symbol_table());
 
         // THEN Should have found errors
-        assert!(check.is_err());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.Pressure"));
+        assert!(check.is_ok());
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "sdv.test.Pressure"));
     }
 
     #[test]
-    fn test_should_reject_subscriber_without_publisher_for_one_channel() {
-        // GIVEN A catalog with a service bundle that contains a subscriber with no publishers for one of the requested channels
+    fn test_should_reject_subscriber_without_publisher_for_topic_one() {
+        // GIVEN A catalog with a service bundle that contains a subscriber with no publishers for one of the requested topics
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
         catalog
             .catalog_vsidl_files
-            .push(vsidl_v1_test_data::VSIDL_SUBSCRIBER_WITHOUT_PUBLISHER_FOR_ONE_CHANNEL.clone());
+            .push(vsidl_v1_test_data::VSIDL_SUBSCRIBER_WITHOUT_PUBLISHER_FOR_TOPIC_ONE.clone());
         let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(TargetApi::Latest);
         catalog.accept(&mut creator);
         let mut linker = SymbolTableLinker::from(creator);
         linker.execute();
@@ -113,13 +116,13 @@ mod test {
         check.check_symbol_table(linker.symbol_table());
 
         // THEN Should have found errors
-        assert!(check.is_err());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.Pressure"));
-        assert!(check.any_finding_contains(FindingSeverity::Error, "ONE"));
+        assert!(check.is_ok());
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "sdv.test.Pressure"));
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "one"));
     }
 
     #[test]
-    fn test_should_accept_valid_service_bundle_with_explicit_publisher_channels() {
+    fn test_should_accept_valid_service_bundle_with_explicit_publisher_topics() {
         // GIVEN A valid catalog
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
@@ -130,6 +133,7 @@ mod test {
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
         let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(TargetApi::Latest);
         catalog.accept(&mut creator);
         let mut linker = SymbolTableLinker::from(creator);
         linker.execute();
@@ -143,7 +147,7 @@ mod test {
     }
 
     #[test]
-    fn test_should_accept_valid_service_bundle_with_implicit_publisher_channels() {
+    fn test_should_accept_valid_service_bundle_with_implicit_publisher_topics() {
         // GIVEN A valid catalog
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
@@ -156,6 +160,7 @@ mod test {
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_SUBSCRIBER_REQUIRES_PUBLISHER_VALID.clone());
         let mut creator: SymbolTableCreator = SymbolTableCreator::new();
+        creator.set_target_api(TargetApi::Latest);
         catalog.accept(&mut creator);
         let mut linker: SymbolTableLinker = SymbolTableLinker::from(creator);
         linker.execute();

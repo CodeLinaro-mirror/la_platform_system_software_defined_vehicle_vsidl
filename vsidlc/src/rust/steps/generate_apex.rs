@@ -13,6 +13,8 @@
 // limitations under the License.
 //! Generates apex files for a VSIDL project.
 
+use crate::cli::{AndroidBpFormat, TextprotoFormat};
+use crate::rust::generator::{APEX_DIR, CONFIGS_DIR};
 use crate::rust::generator_step::GeneratorStepExecution;
 use crate::rust::generator_tool_state::GeneratorToolState;
 use crate::util::write_bytes_to_file;
@@ -21,10 +23,11 @@ use handlebars::Handlebars;
 use heck::ToSnakeCase;
 use serde_derive::Serialize;
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use vsidl_v1_parser::rpc_server_symbol::RpcServerSymbol;
 use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
 use vsidl_v1_parser::SymbolTable;
 
@@ -32,14 +35,15 @@ use vsidl_v1_parser::SymbolTable;
 struct AclUnitType {
     name: String,
     acl_name: String,
-    members: Vec<String>,
+    members: BTreeSet<String>,
 }
 
 #[derive(Serialize)]
 struct AclServiceUnit {
     name: String,
+    channel_name: String,
     acl_name: String,
-    members: Vec<String>,
+    members: BTreeSet<String>,
 }
 
 #[derive(Serialize)]
@@ -48,6 +52,42 @@ struct AclData {
     message_service_units: Vec<AclServiceUnit>,
     rpc_unit_types: Vec<AclUnitType>,
     rpc_service_units: Vec<AclServiceUnit>,
+}
+
+#[derive(Serialize, Default)]
+struct PermissionPublisher {
+    message: String,
+    topics: Vec<String>,
+    allow_all_topics: bool,
+}
+
+#[derive(Serialize, Default)]
+struct PermissionSubscriber {
+    message: String,
+    topics: Vec<String>,
+    allow_all_topics: bool,
+}
+
+#[derive(Serialize, Default)]
+struct PermissionServer {
+    service: String,
+    channels: Vec<String>,
+    allow_all_channels: bool,
+}
+
+#[derive(Serialize, Default)]
+struct PermissionClient {
+    service: String,
+    channels: Vec<String>,
+    allow_all_channels: bool,
+}
+
+#[derive(Serialize, Default)]
+struct PermissionBundleData {
+    publishers: Vec<PermissionPublisher>,
+    subscribers: Vec<PermissionSubscriber>,
+    servers: Vec<PermissionServer>,
+    clients: Vec<PermissionClient>,
 }
 
 pub struct GenerateApex;
@@ -77,12 +117,16 @@ impl GeneratorStepExecution for GenerateApex {
         let service_bundle_names: Vec<String> =
             service_bundles_symbols.iter().map(|s| s.name().to_string()).collect();
 
-        let service_bundles_data: Vec<_> = service_bundle_names
+        let service_bundles_data: Vec<_> = service_bundles_symbols
             .iter()
-            .map(|name| {
-                let short_name = name.strip_prefix("ServiceBundle").unwrap_or(name).to_snake_case();
+            .map(|s| {
+                let name = s.name();
+                let full_name = s.full_name(symbol_table);
+                let short_name =
+                    name.strip_prefix("ServiceBundle").unwrap_or(&name).to_snake_case();
                 json!({
                     "name": name,
+                    "full_name": full_name,
                     "short_name": short_name,
                     "snake_case_name": name.to_snake_case(),
                 })
@@ -90,8 +134,12 @@ impl GeneratorStepExecution for GenerateApex {
             .collect();
 
         let acl_data = generate_acl_data(symbol_table);
+        let permissions_data = generate_permissions_data(symbol_table);
         let base_package_name =
             package_name.rsplit_once('.').map(|(p, _)| p).unwrap_or(&package_name);
+
+        let use_permissions =
+            !state.cli.use_acls && state.cli.target_api.to_lowercase() == "latest";
 
         let data = json!({
             "year": crate::rust::generator::get_current_year(),
@@ -100,20 +148,60 @@ impl GeneratorStepExecution for GenerateApex {
             "service_bundle_names": service_bundle_names,
             "service_bundles": service_bundles_data,
             "acls": acl_data,
+            "permissions": permissions_data,
+            "use_permissions": use_permissions,
+            "use_acls": !use_permissions,
         });
 
-        generate_apex_files(output_path, handlebars, &data)?;
-        generate_config_files(output_path, handlebars, &data)?;
-        generate_orchestration_files(output_path, handlebars, &data)?;
+        generate_apex_files(
+            output_path,
+            handlebars,
+            &data,
+            state.cli.android_bp_formatter,
+            state.cli.textproto_formatter,
+        )?;
+        if use_permissions {
+            generate_permissions_files(
+                output_path,
+                handlebars,
+                &data,
+                state.cli.android_bp_formatter,
+                state.cli.textproto_formatter,
+            )?;
+        } else {
+            generate_config_files(
+                output_path,
+                handlebars,
+                &data,
+                state.cli.android_bp_formatter,
+                state.cli.textproto_formatter,
+            )?;
+        }
+        generate_orchestration_files(
+            output_path,
+            handlebars,
+            &data,
+            state.cli.android_bp_formatter,
+            state.cli.textproto_formatter,
+        )?;
         Ok(())
     }
 }
 
 fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
-    let mut message_unit_types_map: HashMap<String, AclUnitType> = HashMap::new();
+    let mut message_unit_types_map: BTreeMap<String, AclUnitType> = BTreeMap::new();
     let mut message_service_units = Vec::new();
 
-    for publisher in symbol_table.get_all_publisher_symbols() {
+    // Keep stable order across multiple runs of VSIDLC
+    let mut publishers = symbol_table.get_all_publisher_symbols();
+    publishers.sort_by_cached_key(|p| {
+        (
+            p.message(symbol_table).name().to_string(),
+            p.owning_service_bundle(symbol_table).full_name(symbol_table),
+        )
+    });
+
+    for publisher in publishers {
         let message = publisher.message(symbol_table);
         let message_name = message.name().to_string();
         let publisher_bundle_fqn =
@@ -124,13 +212,19 @@ fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
             message_unit_types_map.entry(message_name.clone()).or_insert_with(|| AclUnitType {
                 name: message_name.clone(),
                 acl_name: format!("{}-topic-acl", message_name.to_lowercase().replace('_', "-")),
-                members: Vec::new(),
+                members: BTreeSet::new(),
             });
-        unit_type.members.push(format!("*:{}", publisher_bundle_fqn));
+        unit_type.members.insert(format!("*:{}", publisher_bundle_fqn));
 
         // Service Unit for each channel of the Publisher
-        for channel in publisher.channels(symbol_table) {
-            let subscribers: Vec<String> = message
+        let channels_or_topics = if symbol_table.uses_pdk29() {
+            publisher.channels(symbol_table)
+        } else {
+            publisher.topics(symbol_table)
+        };
+
+        for channel in channels_or_topics {
+            let subscribers: BTreeSet<String> = message
                 .subscribers(symbol_table)
                 .iter()
                 .map(|s| {
@@ -141,16 +235,26 @@ fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
             let service_unit_name = publisher.service_unit_name(symbol_table, &channel);
             message_service_units.push(AclServiceUnit {
                 name: service_unit_name.clone(),
+                channel_name: channel.clone(),
                 acl_name: format!("{}-publisher-acl", service_unit_name.replace('_', "-")),
                 members: subscribers,
             });
         }
     }
 
-    let mut rpc_unit_types_map: HashMap<String, AclUnitType> = HashMap::new();
+    let mut rpc_unit_types_map: BTreeMap<String, AclUnitType> = BTreeMap::new();
     let mut rpc_service_units = Vec::new();
 
-    for server in symbol_table.get_all_rpc_server_symbols() {
+    // Keep stable order across multiple runs of VSIDLC
+    let mut rpc_servers = symbol_table.get_all_rpc_server_symbols();
+    rpc_servers.sort_by_cached_key(|s| {
+        (
+            s.service(symbol_table).name().to_string(),
+            s.owning_service_bundle(symbol_table).full_name(symbol_table),
+        )
+    });
+
+    for server in rpc_servers {
         let service = server.service(symbol_table);
         let service_name = service.name().to_string();
         let server_bundle_fqn = server.owning_service_bundle(symbol_table).full_name(symbol_table);
@@ -160,12 +264,12 @@ fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
             rpc_unit_types_map.entry(service_name.clone()).or_insert_with(|| AclUnitType {
                 name: service_name.clone(),
                 acl_name: format!("{}-service-acl", service_name.to_lowercase().replace('_', "-")),
-                members: Vec::new(),
+                members: BTreeSet::new(),
             });
-        unit_type.members.push(format!("*:{}", server_bundle_fqn));
+        unit_type.members.insert(format!("*:{}", server_bundle_fqn));
 
         // Service Unit for the specific Server
-        let clients: Vec<String> = service
+        let clients: BTreeSet<String> = service
             .clients(symbol_table)
             .iter()
             .map(|c| format!("*:{}", c.owning_service_bundle(symbol_table).full_name(symbol_table)))
@@ -174,6 +278,11 @@ fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
         let service_unit_name = server.service_unit_name(symbol_table);
         rpc_service_units.push(AclServiceUnit {
             name: service_unit_name.clone(),
+            channel_name: if symbol_table.uses_pdk29() {
+                "".to_string()
+            } else {
+                RpcServerSymbol::channel(server, symbol_table).name()
+            },
             acl_name: format!("{}-client-acl", service_unit_name.replace('_', "-")),
             members: clients,
         });
@@ -187,36 +296,129 @@ fn generate_acl_data(symbol_table: &SymbolTable) -> AclData {
     }
 }
 
+fn generate_permissions_data(symbol_table: &SymbolTable) -> BTreeMap<String, PermissionBundleData> {
+    let mut permissions_map: BTreeMap<String, PermissionBundleData> = BTreeMap::new();
+
+    // Publishers
+    for publisher in symbol_table.get_all_publisher_symbols() {
+        let bundle_fqn = publisher.owning_service_bundle(symbol_table).full_name(symbol_table);
+        let bundle_perms = permissions_map.entry(bundle_fqn).or_default();
+
+        let message = publisher.message(symbol_table).full_name(symbol_table);
+        let topics = publisher.topics(symbol_table);
+
+        bundle_perms.publishers.push(PermissionPublisher {
+            message,
+            topics,
+            allow_all_topics: false,
+        });
+    }
+
+    // Subscribers
+    for subscriber in symbol_table.get_all_subscriber_symbols() {
+        let bundle_fqn = subscriber.owning_service_bundle(symbol_table).full_name(symbol_table);
+        let bundle_perms = permissions_map.entry(bundle_fqn).or_default();
+
+        let message = subscriber.message(symbol_table).full_name(symbol_table);
+        let topics = subscriber.topics(symbol_table);
+
+        bundle_perms.subscribers.push(PermissionSubscriber {
+            message,
+            topics,
+            allow_all_topics: false,
+        });
+    }
+
+    // Servers
+    for server in symbol_table.get_all_rpc_server_symbols() {
+        let bundle_fqn = server.owning_service_bundle(symbol_table).full_name(symbol_table);
+        let bundle_perms = permissions_map.entry(bundle_fqn).or_default();
+
+        let service = server.service(symbol_table).full_name(symbol_table);
+        let channel = RpcServerSymbol::channel(server, symbol_table).name().to_string();
+
+        bundle_perms.servers.push(PermissionServer {
+            service,
+            channels: vec![channel],
+            allow_all_channels: false,
+        });
+    }
+
+    // Clients
+    for client in symbol_table.get_all_rpc_client_symbols() {
+        let bundle_fqn = client.owning_service_bundle(symbol_table).full_name(symbol_table);
+        let bundle_perms = permissions_map.entry(bundle_fqn).or_default();
+
+        let service = client.service(symbol_table).full_name(symbol_table);
+        let channel = client.channel(symbol_table).name().to_string();
+
+        bundle_perms.clients.push(PermissionClient {
+            service,
+            channels: vec![channel],
+            allow_all_channels: false,
+        });
+    }
+
+    permissions_map
+}
+
 /// Generates the files in the `apex` directory.
 fn generate_apex_files(
     output_path: &Path,
     handlebars: &Handlebars,
     data: &serde_json::Value,
+    android_bp_format: AndroidBpFormat,
+    textproto_format: TextprotoFormat,
 ) -> anyhow::Result<()> {
-    let apex_dir = output_path.join("apex");
+    let apex_dir = output_path.join(APEX_DIR);
     fs::create_dir_all(&apex_dir)?;
 
     let package_name = data["package_name"].as_str().unwrap();
 
-    create_private_key(package_name, &apex_dir)?;
-    extract_public_key(package_name, &apex_dir)?;
+    let created_private = create_private_key(package_name, &apex_dir)?;
+    let pubkey_path = apex_dir.join(format!("{}.avbpubkey", package_name));
+    if created_private || !pubkey_path.exists() {
+        extract_public_key(package_name, &apex_dir)?;
+    }
 
     let bp_content = handlebars.render("apex_android_bp", data)?;
-    write_bytes_to_file(&bp_content, &apex_dir.join("Android.bp"))?;
+    write_bytes_to_file(
+        &bp_content,
+        &apex_dir.join("Android.bp"),
+        android_bp_format,
+        textproto_format,
+    )?;
 
     let manifest_content = handlebars.render("apex_manifest_json", data)?;
-    write_bytes_to_file(&manifest_content, &apex_dir.join("apex_manifest.json"))?;
+    write_bytes_to_file(
+        &manifest_content,
+        &apex_dir.join("apex_manifest.json"),
+        android_bp_format,
+        textproto_format,
+    )?;
 
     let file_contexts_content = handlebars.render("file_contexts", data)?;
-    write_bytes_to_file(&file_contexts_content, &apex_dir.join("file_contexts"))?;
+    write_bytes_to_file(
+        &file_contexts_content,
+        &apex_dir.join("file_contexts"),
+        android_bp_format,
+        textproto_format,
+    )?;
 
     let linker_config_content = handlebars.render("linker_config_json", data)?;
-    write_bytes_to_file(&linker_config_content, &apex_dir.join("linker.config.json"))?;
+    write_bytes_to_file(
+        &linker_config_content,
+        &apex_dir.join("linker.config.json"),
+        android_bp_format,
+        textproto_format,
+    )?;
 
     let sdv_manifest_content = handlebars.render("sdv_service_bundles_manifest", data)?;
     write_bytes_to_file(
         &sdv_manifest_content,
         &apex_dir.join("sdv_service_bundles_manifest.textproto"),
+        android_bp_format,
+        textproto_format,
     )?;
 
     Ok(())
@@ -227,16 +429,90 @@ fn generate_config_files(
     output_path: &Path,
     handlebars: &Handlebars,
     data: &serde_json::Value,
+    android_bp_format: AndroidBpFormat,
+    textproto_format: TextprotoFormat,
 ) -> anyhow::Result<()> {
-    let config_dir = output_path.join("configs/acls");
+    let config_dir = output_path.join(CONFIGS_DIR).join("acls");
     fs::create_dir_all(&config_dir)?;
 
     let bp_content = handlebars.render("acls_android_bp", data)?;
-    write_bytes_to_file(&bp_content, &config_dir.join("Android.bp"))?;
+    write_bytes_to_file(
+        &bp_content,
+        &config_dir.join("Android.bp"),
+        android_bp_format,
+        textproto_format,
+    )?;
 
     let acl_file_name = format!("{}_acls.textproto", data["package_name"].as_str().unwrap());
     let acl_content = handlebars.render("service_bundles_acls", data)?;
-    write_bytes_to_file(&acl_content, &config_dir.join(acl_file_name))?;
+    write_bytes_to_file(
+        &acl_content,
+        &config_dir.join(acl_file_name),
+        android_bp_format,
+        textproto_format,
+    )?;
+
+    Ok(())
+}
+
+/// Generates the files in the `configs/permissions` directory.
+fn generate_permissions_files(
+    output_path: &Path,
+    handlebars: &Handlebars,
+    data: &serde_json::Value,
+    android_bp_format: AndroidBpFormat,
+    textproto_format: TextprotoFormat,
+) -> anyhow::Result<()> {
+    let config_dir = output_path.join("configs/permissions");
+    fs::create_dir_all(&config_dir)?;
+
+    let bp_content = handlebars.render("permissions_android_bp", data)?;
+    write_bytes_to_file(
+        &bp_content,
+        &config_dir.join("Android.bp"),
+        android_bp_format,
+        textproto_format,
+    )?;
+
+    let service_bundles = data["service_bundles"].as_array().unwrap();
+    let permissions_data = data["permissions"].as_object().unwrap();
+
+    for service_bundle_data in service_bundles {
+        let service_bundle_full_name = service_bundle_data["full_name"].as_str().unwrap();
+        let file_name = format!("{}.permissions.textproto", service_bundle_full_name);
+
+        if let Some(bundle_perms) = permissions_data.get(service_bundle_full_name) {
+            let mut template_data = bundle_perms.clone();
+            template_data
+                .as_object_mut()
+                .unwrap()
+                .insert("year".to_string(), json!(crate::rust::generator::get_current_year()));
+
+            let content = handlebars.render("service_bundle_permissions", &template_data)?;
+            write_bytes_to_file(
+                &content,
+                &config_dir.join(file_name),
+                android_bp_format,
+                textproto_format,
+            )?;
+        } else {
+            // Write an empty permissions file if no permissions are defined for this bundle
+            let empty_perms = json!({
+                "year": crate::rust::generator::get_current_year(),
+                "publishers": [],
+                "subscribers": [],
+                "servers": [],
+                "clients": [],
+            });
+            let content = handlebars.render("service_bundle_permissions", &empty_perms)?;
+            write_bytes_to_file(
+                &content,
+                &config_dir.join(file_name),
+                android_bp_format,
+                textproto_format,
+            )?;
+        }
+    }
 
     Ok(())
 }
@@ -246,8 +522,10 @@ fn generate_orchestration_files(
     output_path: &Path,
     handlebars: &Handlebars,
     data: &serde_json::Value,
+    android_bp_format: AndroidBpFormat,
+    textproto_format: TextprotoFormat,
 ) -> anyhow::Result<()> {
-    let config_dir = output_path.join("configs/orchestration");
+    let config_dir = output_path.join(CONFIGS_DIR).join("orchestration");
     fs::create_dir_all(&config_dir)?;
 
     let package_name = data["package_name"].as_str().unwrap();
@@ -256,7 +534,12 @@ fn generate_orchestration_files(
     bp_data.as_object_mut().unwrap().insert("vm_name".to_string(), json!(vm_name));
 
     let bp_content = handlebars.render("orchestration_android_bp", &bp_data)?;
-    write_bytes_to_file(&bp_content, &config_dir.join("Android.bp"))?;
+    write_bytes_to_file(
+        &bp_content,
+        &config_dir.join("Android.bp"),
+        android_bp_format,
+        textproto_format,
+    )?;
 
     let service_bundles = data["service_bundles"].as_array().unwrap();
 
@@ -271,7 +554,12 @@ fn generate_orchestration_files(
         map.insert("vm_name".to_string(), json!(vm_name));
 
         let content = handlebars.render("service_bundle_orchestration_config", &template_data)?;
-        write_bytes_to_file(&content, &config_dir.join(file_name))?;
+        write_bytes_to_file(
+            &content,
+            &config_dir.join(file_name),
+            android_bp_format,
+            textproto_format,
+        )?;
     }
 
     let vm_config_file_name = format!("vm_{}_orch_config.textproto", vm_name);
@@ -279,23 +567,34 @@ fn generate_orchestration_files(
     vm_template_data.as_object_mut().unwrap().insert("vm_name".to_string(), json!(vm_name));
 
     let vm_config_content = handlebars.render("vm_orchestration_config", &vm_template_data)?;
-    write_bytes_to_file(&vm_config_content, &config_dir.join(vm_config_file_name))?;
+    write_bytes_to_file(
+        &vm_config_content,
+        &config_dir.join(vm_config_file_name),
+        android_bp_format,
+        textproto_format,
+    )?;
 
     Ok(())
 }
 
-fn create_private_key(package_name: &str, apex_dir: &Path) -> anyhow::Result<()> {
+fn create_private_key(package_name: &str, apex_dir: &Path) -> anyhow::Result<bool> {
+    let key_name = format!("{}.pem", package_name);
+    let key_path = apex_dir.join(&key_name);
+    if key_path.exists() {
+        return Ok(false);
+    }
+
     let output = Command::new("openssl")
         .current_dir(apex_dir)
         .arg("genrsa")
         .arg("-out")
-        .arg(format!("{}.pem", package_name))
+        .arg(key_name)
         .arg("4096")
         .output()?;
     if !output.status.success() {
         anyhow::bail!("Failed to generate private key: {:?}", output);
     }
-    Ok(())
+    Ok(true)
 }
 
 fn extract_public_key(package_name: &str, apex_dir: &Path) -> anyhow::Result<()> {

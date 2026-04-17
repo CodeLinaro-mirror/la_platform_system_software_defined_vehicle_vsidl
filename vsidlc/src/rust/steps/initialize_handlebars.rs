@@ -16,7 +16,7 @@ use crate::rust::generator_step::GeneratorStepExecution;
 use crate::rust::generator_tool_state::GeneratorToolState;
 use anyhow::Result;
 use handlebars::{Context, Handlebars, Helper, HelperResult, Output, RenderContext};
-use heck::{ToShoutySnakeCase, ToSnakeCase};
+use heck::{ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
 
 pub struct InitializeHandlebars;
 
@@ -61,6 +61,14 @@ macro_rules! define_common_templates {
                 "rpc/impl_rpc_client/functions/new",
                 include_str!(concat!($prefix, "/generated_rs/rpc/impl_rpc_client/functions/new.hbs")),
             ),
+            (
+                "rpc/impl_unit_type/unit_type",
+                include_str!(concat!($prefix, "/generated_rs/rpc/impl_unit_type/unit_type.hbs")),
+            ),
+            (
+                "rpc/impl_debug/fmt",
+                include_str!(concat!($prefix, "/generated_rs/rpc/impl_debug/fmt.hbs")),
+            ),
 
             /* Service Bundle Functions */
             (
@@ -100,10 +108,6 @@ macro_rules! define_common_templates {
                 include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/create_registration_event_stream.hbs")),
             ),
             (
-                "service_bundles/functions/take_publisher",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/take_publisher.hbs")),
-            ),
-            (
                 "service_bundles/functions/fill_publication_channels",
                 include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/fill_publication_channels.hbs")),
             ),
@@ -130,10 +134,6 @@ macro_rules! define_common_templates {
             ),
 
             /* Subscriber Module Impls */
-            (
-                "service_bundles/subscriber/impl_metadata/impl",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/subscriber/impl_metadata/impl.hbs")),
-            ),
             (
                 "service_bundles/subscriber/impl_channel/impl",
                 include_str!(concat!($prefix, "/generated_rs/service_bundles/subscriber/impl_channel/impl.hbs")),
@@ -241,10 +241,6 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
         include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_identity/impl.hbs"),
     ),
     (
-        "service_bundles/subscriber/impl_metadata/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_metadata/impl.hbs"),
-    ),
-    (
         "service_bundles/subscriber/impl_to_type_name/impl",
         include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_to_type_name/impl.hbs"),
     ),
@@ -277,18 +273,6 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
         include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_identity/functions/get_name.hbs"),
     ),
     (
-        "generated_rs/service_bundles/subscriber/impl_identity/functions/get_service_unit_name",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_identity/functions/get_service_unit_name.hbs"),
-    ),
-    (
-        "generated_rs/service_bundles/subscriber/impl_identity/functions/get_service_bundle_package",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_identity/functions/get_service_bundle_package.hbs"),
-    ),
-    (
-        "generated_rs/service_bundles/subscriber/impl_identity/functions/get_service_bundle_name",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_identity/functions/get_service_bundle_name.hbs"),
-    ),
-    (
         "generated_rs/service_bundles/subscriber/impl_to_type_name/functions/type_name",
         include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_to_type_name/functions/type_name.hbs"),
     ),
@@ -315,14 +299,46 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
         include_str!("../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/build.hbs")
     ),
 
-    /* RPC Service Functions */
+    /* RPC Client Functions */
     (
-        "rpc/impl_unit_type/unit_type",
-        include_str!("../templates/latest/generated_rs/rpc/impl_unit_type/unit_type.hbs")
+        "service_bundles/rpc_client/client",
+        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/client.hbs")
     ),
+    (
+        "service_bundles/rpc_client/impl_descriptor/impl",
+        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor/impl.hbs")
+    ),
+    (
+        "service_bundles/rpc_client/impl_to_type_name/impl",
+        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_to_type_name/impl.hbs")
+    ),
+    (
+        "service_bundles/rpc_client/impl_to_type_name/functions/type_name",
+        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_to_type_name/functions/type_name.hbs")
+    ),
+    (
+        "service_bundles/rpc_client/impl_descriptor_trait/impl",
+        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor_trait/impl.hbs")
+    ),
+    (
+        "service_bundles/rpc_client/impl_descriptor_trait/functions/get_channel",
+        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor_trait/functions/get_channel.hbs")
+    ),
+    (
+        "permissions_android_bp",
+        include_str!("../templates/latest/configs/permissions/Android.bp.hbs")),
+    (
+        "service_bundle_permissions",
+        include_str!("../templates/latest/configs/permissions/service_bundle_permissions.textproto.hbs")),
 ];
 
 const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
+    (
+        "service_bundles/functions/take_publisher",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/take_publisher.hbs"
+        ),
+    ),
     (
         "service_bundles/unit_type/unit_type",
         include_str!("../templates/pdk29/generated_rs/service_bundles/unit_type/unit_type.hbs"),
@@ -330,6 +346,12 @@ const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
     (
         "service_bundles/functions/add_server",
         include_str!("../templates/pdk29/generated_rs/service_bundles/functions/add_server.hbs"),
+    ),
+    (
+        "service_bundles/subscriber/impl_metadata/impl",
+        include_str!(
+            "../templates/pdk29//generated_rs/service_bundles/subscriber/impl_metadata/impl.hbs"
+        ),
     ),
 ];
 
@@ -376,6 +398,7 @@ impl GeneratorStepExecution for InitializeHandlebars {
         // Helpers
         handlebars.register_helper("snake_case", Box::new(snake_case_helper));
         handlebars.register_helper("upper_snake_case", Box::new(upper_snake_case_helper));
+        handlebars.register_helper("camel_case", Box::new(camel_case_helper));
 
         register_templates(&mut handlebars, &state.cli.target_api.to_lowercase())?;
 
@@ -411,5 +434,20 @@ fn upper_snake_case_helper(
     let param = h.param(0).and_then(|v| v.value().as_str()).unwrap_or("");
     // Write the shouty_snake_cased string to the output
     out.write(&param.to_shouty_snake_case())?;
+    Ok(())
+}
+
+// A helper to convert a string to CamelCase
+fn camel_case_helper(
+    h: &Helper,
+    _: &Handlebars,
+    _: &Context,
+    _: &mut RenderContext,
+    out: &mut dyn Output,
+) -> HelperResult {
+    // Get the parameter from the template
+    let param = h.param(0).and_then(|v| v.value().as_str()).unwrap_or("");
+    // Write the CamelCased string to the output
+    out.write(&param.to_upper_camel_case())?;
     Ok(())
 }

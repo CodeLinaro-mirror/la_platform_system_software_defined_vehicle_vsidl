@@ -217,6 +217,7 @@ rust_test_host {
         "libsdv_vsidl_v1_test_protos_rs",
         "libgoogletest_rust",
         "libvsidl_v1_pest_parser",
+        "libpest_meta",
     ],
     data: [
         "src/tests_vsidl_v1/**/*",

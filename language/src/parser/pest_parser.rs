@@ -1013,3 +1013,110 @@ pub fn format_pest_error(e: &PestError<Rule>) -> String {
         ErrorVariant::CustomError { message } => message.clone(),
     }
 }
+
+#[cfg(test)]
+mod test_coverage {
+    use super::*;
+    use pest::Parser;
+    use std::collections::HashSet;
+
+    #[test]
+    fn test_all_rules_covered() {
+        let vsidl_content =
+            std::fs::read_to_string("src/tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+        let pairs = VsidlParser::parse(Rule::vsidl_file, &vsidl_content)
+            .unwrap_or_else(|e| panic!("{}", e));
+
+        let mut covered_rules = HashSet::new();
+        collect_rules(pairs, &mut covered_rules);
+
+        let all_rules = get_all_rules_from_grammar();
+        let mut missing_rules = Vec::new();
+        for rule_name in all_rules {
+            if is_allowed_to_be_untested(&rule_name) {
+                continue;
+            }
+
+            // Since we can't iterate over the Rule enum, we check if any of the covered rules
+            // has a debug representation matching our name.
+            if !covered_rules.iter().any(|r| format!("{:?}", r) == rule_name) {
+                missing_rules.push(rule_name);
+            }
+        }
+
+        if !missing_rules.is_empty() {
+            panic!(
+                "The following rules are not covered by all_ast_node_types.vsidl: {:?}. Please update the file to cover these rules.",
+                missing_rules
+            );
+        }
+    }
+
+    fn collect_rules(pairs: pest::iterators::Pairs<'_, Rule>, covered_rules: &mut HashSet<Rule>) {
+        for pair in pairs {
+            covered_rules.insert(pair.as_rule());
+            collect_rules(pair.into_inner(), covered_rules);
+        }
+    }
+
+    fn get_all_rules_from_grammar() -> Vec<String> {
+        use pest_meta::parser::{self, Rule as MetaRule};
+
+        let source = include_str!("pest_parser.rs");
+        // Extract the grammar string from the source
+        let start_marker = "r##\"";
+        let end_marker = "\"##]";
+        let start_idx =
+            source.find(start_marker).expect("Could not find grammar start") + start_marker.len();
+        let end_idx = source.find(end_marker).expect("Could not find grammar end");
+        let grammar = &source[start_idx..end_idx];
+
+        let pairs =
+            parser::parse(MetaRule::grammar_rules, grammar).expect("Could not parse grammar");
+
+        let mut rules = Vec::new();
+        for pair in pairs {
+            if pair.as_rule() == MetaRule::grammar_rule {
+                let name = pair.into_inner().next().unwrap().as_str().to_string();
+                rules.push(name);
+            }
+        }
+        rules
+    }
+
+    fn is_allowed_to_be_untested(name: &str) -> bool {
+        name.starts_with('_')
+        || name == "WHITESPACE"
+        || matches!(name, "EOI" | "SOI")
+        // The following rules that are unreachable or don't produce tokens in the AST because they are
+        // only used inside atomic rules, or are intentionally unused alternatives.
+        || matches!(name,
+            "identifier_str" |
+            "service_bundle_name" |
+            "signed_identifier" |
+            "service_unit_name" |
+            "digit" |
+            "hex_digit" |
+            "oct_digit" |
+            "dec_unsigned_integer" |
+            "hex_unsigned_integer" |
+            "oct_unsigned_integer" |
+            "sign" |
+            "NEWLINE"
+        )
+        // The following rules are deprecated and have no effect
+        || matches!(name,
+            "unit_type" |
+            "unit_type_type" |
+            "unit_type_body"
+        )
+        // The following rules are not covered due to known bugs.
+        // Remove them from this list once the respective bug is fixed.
+        || matches!(name,
+            "extension" | // (b/502532440)
+            "message_body" | // (b/502532440)
+            "field" | // (b/502532440)
+            "message_field" // (b/502532440)
+        )
+    }
+}

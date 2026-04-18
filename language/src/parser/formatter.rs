@@ -485,8 +485,8 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         // Type Properties
         Rule::some_ip_type => {
             // handle primitive/string/array/struct wrapper
+            let keyword = get_first_word(pair.as_str());
             let inner = pair.into_inner().next().unwrap();
-            let keyword = get_first_word(inner.as_str());
             match inner.as_rule() {
                 Rule::some_ip_type_someip_primitive => {
                     format_property(result, keyword, inner, context)

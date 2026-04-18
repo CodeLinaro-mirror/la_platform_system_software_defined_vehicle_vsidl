@@ -51,6 +51,7 @@ use vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::{
     publication_mapping::TopicMapping as SomeIpTopicMapping,
     rpc_interface::Method as SomeIpMappingRpcInterfaceMethod,
     rpc_interface_mapping::RpcChannelMapping as SomeIpRpcChannelMapping,
+    topic::MultipubTopicInfo as SomeIpMultipubTopicInfo,
     topic::SimpleTopicMapping as SomeIpSimpleTopicMapping,
     PublicationMapping as SomeIpPublicationMapping, RpcInterface as SomeIpMappingRpcInterface,
     RpcInterfaceMapping as SomeIpRpcInterfaceMapping,
@@ -718,6 +719,19 @@ pub trait VsidlVisitorMut: AsDynVisitorMut {
     /// # Parameters
     /// * `_node`: A mutable reference to the [SomeIpSimpleTopicMapping] being visited.
     fn end_visit_someip_simple_topic_mapping(&mut self, _node: &mut SomeIpSimpleTopicMapping) {}
+
+    /// Called before visiting the children of a mutable [SomeIpMultipubTopicInfo] node.
+    /// Allows modification of the [SomeIpMultipubTopicInfo] before its children are visited.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [SomeIpMultipubTopicInfo] being visited.
+    fn start_visit_someip_multipub_topic_info(&mut self, _node: &mut SomeIpMultipubTopicInfo) {}
+    /// Called after visiting the children of a mutable [SomeIpMultipubTopicInfo] node.
+    /// Allows modification of the [SomeIpMultipubTopicInfo] after its children have been visited.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [SomeIpMultipubTopicInfo] being visited.
+    fn end_visit_someip_multipub_topic_info(&mut self, _node: &mut SomeIpMultipubTopicInfo) {}
 
     /// Called before visiting the children of a mutable [SomeIpUnitType] node.
     /// Allows modification of the [SomeIpUnitType] before its children are visited.
@@ -2912,6 +2926,9 @@ impl AstNodeMut for SomeIpTopic {
         if self.has_simple_mapping() {
             self.mut_simple_mapping().accept(visitor);
         }
+        if let MessageField(Some(multipub_topic_info)) = &mut self.multipub_topic_info {
+            multipub_topic_info.accept(visitor);
+        }
         // SomeipFfMethods is only a wrapper for bool
     }
 }
@@ -2934,6 +2951,32 @@ impl AstNodeMut for SomeIpSimpleTopicMapping {
     /// Traverses the children of a mutable [SomeIpSimpleTopicMapping] node.
     ///
     /// Currently, [SomeIpSimpleTopicMapping] has no defined children in the AST traversal logic.
+    ///
+    /// # Parameters
+    /// * `_visitor`: The mutable visitor (unused).
+    fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {
+        // no child nodes
+    }
+}
+
+/// Implements the [AstNodeMut] trait for the [SomeIpMultipubTopicInfo] struct.
+impl AstNodeMut for SomeIpMultipubTopicInfo {
+    /// Accepts a [VsidlVisitorMut] for a mutable SOME/IP multipub topic info node.
+    ///
+    /// Calls `start_visit_someip_multipub_topic_info`, `traverse`, and `end_visit_someip_multipub_topic_info`.
+    /// Allows modification of the mapping.
+    ///
+    /// # Parameters
+    /// * `visitor`: The mutable visitor to accept.
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_someip_multipub_topic_info(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_multipub_topic_info(self);
+    }
+
+    /// Traverses the children of a mutable [SomeIpMultipubTopicInfo] node.
+    ///
+    /// Currently, [SomeIpMultipubTopicInfo] has no defined children in the AST traversal logic.
     ///
     /// # Parameters
     /// * `_visitor`: The mutable visitor (unused).
@@ -3851,6 +3894,8 @@ mod test {
         mock.expect_end_visit_someip_topic().times(1..).return_const(());
         mock.expect_start_visit_someip_simple_topic_mapping().times(1..).return_const(());
         mock.expect_end_visit_someip_simple_topic_mapping().times(1..).return_const(());
+        mock.expect_start_visit_someip_multipub_topic_info().times(1..).return_const(());
+        mock.expect_end_visit_someip_multipub_topic_info().times(1..).return_const(());
         mock.expect_start_visit_someip_unit_type().times(1..).return_const(());
         mock.expect_end_visit_someip_unit_type().times(1..).return_const(());
         mock.expect_start_visit_someip_request_response_method().times(1..).return_const(());

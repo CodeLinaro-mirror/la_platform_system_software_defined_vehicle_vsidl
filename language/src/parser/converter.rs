@@ -73,7 +73,12 @@ use vsidl_v1::VehiclePropertyAccess::VehiclePropertyAccess;
 use vsidl_v1::VehiclePropertyChangeMode::VehiclePropertyChangeMode;
 
 fn unquote(s: &str) -> String {
-    s.trim_matches('"').to_string()
+    if s.len() >= 2 && (s.starts_with('"') && s.ends_with('"'))
+        || (s.starts_with('\'') && s.ends_with('\''))
+    {
+        return s[1..s.len() - 1].to_string();
+    }
+    s.to_string()
 }
 
 fn get_inner_str(pair: Pair<'_, Rule>) -> &str {

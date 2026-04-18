@@ -24,6 +24,7 @@ service_bundle {
     channel: "ONE"
     topic: "one"
     capacity: 8
+    service_unit_name: "pressure-service-unit-name"
   }
 
   publisher {
@@ -41,10 +42,13 @@ service_bundle {
 
   server {
     service: "DummyRpc"
+    service_unit_name: "rpc-service-unit-name"
+    channel: "my-server"
   }
 
   client {
     service: "DummyRpc"
+    channel: "my-server"
   }
 
   diagnostics_declaration {
@@ -62,6 +66,7 @@ service_bundle {
       extended_data_message_name: "sdv.test.diagnostics.FirstEventExt"
       fault_listener_mask: 0x3
       topic: "my-topic"
+      service_unit_name: "event1-name"
     }
     routine {
       id: "routine1"
@@ -80,7 +85,9 @@ service_bundle {
 
   build_cfg {
     target_name: "my_custom_target_name"
+    skip_codegen: false
   }
+  register_reflection_metadata: true
 }
 
 some_ip_mapping {
@@ -88,6 +95,7 @@ some_ip_mapping {
     someip_service_id: 0x3200
     version_major: 0x1
     version_minor: 0x0
+    sd_behavior: EXACT_OR_ANY_MINOR_VERSION
     instance {
       instance_id: 0x1000
       sdv_service_unit_parameterization {
@@ -139,6 +147,7 @@ some_ip_mapping {
           }
           service_unit: 0
           topic: 0
+          message_translation_mode: INTERPRET_AS_BYTES
           type_definition {
             length_field_size: ZERO
             field {
@@ -280,12 +289,17 @@ some_ip_mapping {
         group_id: 0x491
         event_id: 54
       }
+      multipub_topic_info {
+        someip_instance_id: 987
+      }
     }
     service_unit_mapping {
       service_unit_id {
         package_name: "com.android.sdv.someip.sample"
         service_bundle_name: "ServiceBundleName"
         service_unit_name: "com-android-sdv-someip-sample-name"
+        vm_name: "vm1"
+        service_instance_name: "service-instance-name"
       }
       instance_id: 0x0001
     }
@@ -309,6 +323,33 @@ some_ip_mapping {
           field_name: "value"
           field_type {
             someip_primitive: UINT32
+          }
+        }
+        field {
+          field_name: "value2"
+          field_type {
+            someip_string {
+              fixed_length: 5
+              length_field_size: ONE
+              string_encoding: UTF_8
+            }
+          }
+        }
+        field {
+          data_tag: 234
+          field_name: "value3"
+          field_type {
+            someip_array {
+              fixed_length: 5
+              length_field_size: ONE
+              array_type {
+                someip_string {
+                  fixed_length: 5
+                  length_field_size: ONE
+                  string_encoding: UTF_8
+                }
+              }
+            }
           }
         }
       }
@@ -492,11 +533,16 @@ vhal_mapping {
     unit_type: "sdv.test.TirePressure"
     action: ACTION_SUBSCRIBE
     field_path: "pressure"
+    status_field_path: "some-status"
   }
   area_mapping {
     area {
       area_config {
         area_id: 1
+        min_int32_value: 1
+        max_int32_value: 1234
+        min_int64_value: 1
+        max_int64_value: 12345
         min_float_value: 193.0
         max_float_value: 300.0
         supported_enum_values: 1
@@ -504,6 +550,10 @@ vhal_mapping {
         support_variable_update_rate: true
       }
       default_value {
+        string_value: "string"
+        bytes_value: "0x528"
+        int32_values: 1234
+        int64_values: 1234
         float_values: 100.0
       }
     }
@@ -547,10 +597,10 @@ vhal_mapping {
         support_variable_update_rate: false
       }
       default_value {
-        float_values: 120.0
+        float_values: 120.0e1
       }
     }
-    publication_instance: "REAR_RIGHT"
+    publication_instance: 'REAR_RIGHT'
   }
 }
 

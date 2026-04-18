@@ -49,6 +49,7 @@ use vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::{
     publication_mapping::TopicMapping as SomeIpTopicMapping,
     rpc_interface::Method as SomeIpMappingRpcInterfaceMethod,
     rpc_interface_mapping::RpcChannelMapping as SomeIpRpcChannelMapping,
+    topic::MultipubTopicInfo as SomeIpMultipubTopicInfo,
     topic::SimpleTopicMapping as SomeIpSimpleTopicMapping,
     PublicationMapping as SomeIpPublicationMapping, RpcInterface as SomeIpMappingRpcInterface,
     RpcInterfaceMapping as SomeIpRpcInterfaceMapping,
@@ -282,7 +283,6 @@ pub trait VsidlVisitor: AsDynVisitor {
     /// # Parameters
     /// * `_node`: A reference to the [Client] being visited.
     fn end_visit_client(&mut self, _node: &Client) {}
-
     /// Called before visiting the children of a [DiagnosticsDeclaration] node.
     ///
     /// # Parameters
@@ -644,6 +644,18 @@ pub trait VsidlVisitor: AsDynVisitor {
     /// # Parameters
     /// * `_node`: A reference to the [SomeIpSimpleTopicMapping] being visited.
     fn end_visit_someip_simple_topic_mapping(&mut self, _node: &SomeIpSimpleTopicMapping) {}
+
+    /// Called before visiting the children of a [SomeIpMultipubTopicInfo] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpMultipubTopicInfo] being visited.
+    fn start_visit_someip_multipub_topic_info(&mut self, _node: &SomeIpMultipubTopicInfo) {}
+
+    /// Called after visiting the children of a [SomeIpMultipubTopicInfo] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpMultipubTopicInfo] being visited.
+    fn end_visit_someip_multipub_topic_info(&mut self, _node: &SomeIpMultipubTopicInfo) {}
 
     /// Called before visiting the children of a [SomeIpUnitType] node.
     ///
@@ -2681,6 +2693,9 @@ impl AstNode for SomeIpTopic {
         if self.has_simple_mapping() {
             self.simple_mapping().accept(visitor);
         }
+        if let MessageField(Some(multipub_topic_info)) = &self.multipub_topic_info {
+            multipub_topic_info.accept(visitor);
+        }
         // SomeipFfMethods is only a wrapper for bool
     }
 }
@@ -2702,6 +2717,31 @@ impl AstNode for SomeIpSimpleTopicMapping {
     /// Traverses the children of a [SomeIpSimpleTopicMapping] node.
     ///
     /// Currently, [SomeIpSimpleTopicMapping] has no defined children in the AST traversal logic.
+    ///
+    /// # Parameters
+    /// * `_visitor`: The visitor (unused).
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {
+        // no child nodes
+    }
+}
+
+/// Implements the [AstNode] trait for the [SomeIpMultipubTopicInfo] struct.
+impl AstNode for SomeIpMultipubTopicInfo {
+    /// Accepts a [VsidlVisitor] for a SOME/IP multipub topic info node.
+    ///
+    /// Calls `start_visit_someip_multipub_topic_info`, `traverse`, and `end_visit_someip_multipub_topic_info`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_multipub_topic_info(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_multipub_topic_info(self);
+    }
+
+    /// Traverses the children of a [SomeIpMultipubTopicInfo] node.
+    ///
+    /// Currently, [SomeIpMultipubTopicInfo] has no defined children in the AST traversal logic.
     ///
     /// # Parameters
     /// * `_visitor`: The visitor (unused).
@@ -3587,6 +3627,8 @@ mod test {
         mock.expect_end_visit_someip_topic().times(1..).return_const(());
         mock.expect_start_visit_someip_simple_topic_mapping().times(1..).return_const(());
         mock.expect_end_visit_someip_simple_topic_mapping().times(1..).return_const(());
+        mock.expect_start_visit_someip_multipub_topic_info().times(1..).return_const(());
+        mock.expect_end_visit_someip_multipub_topic_info().times(1..).return_const(());
         mock.expect_start_visit_someip_unit_type().times(1..).return_const(());
         mock.expect_end_visit_someip_unit_type().times(1..).return_const(());
         mock.expect_start_visit_someip_request_response_method().times(1..).return_const(());

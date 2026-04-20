@@ -22,7 +22,7 @@ use heck::{ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
 pub struct InitializeHandlebars;
 
 macro_rules! define_common_templates {
-    ($name:ident, $prefix:expr) => {
+    ($name:ident, $prefix:expr_2021) => {
         #[allow(dead_code)]
         const $name: &[(&str, &str)] = &[
             /* General Templates */

@@ -48,7 +48,7 @@ macro_rules! impl_parse_number_for_int {
         impl_parse_number_for_int!($int_type, |_s| Ok::<(), String>(()));
     };
     // This branch handles types with a pre-check closure (e.g., u32 to check for negative signs).
-    ($int_type:ty, $pre_check:expr) => {
+    ($int_type:ty, $pre_check:expr_2021) => {
         impl ParseNumber for $int_type {
             fn parse(s: &str) -> Result<Self, String> {
                 // Execute the pre-check before parsing

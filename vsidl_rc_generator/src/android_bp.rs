@@ -182,10 +182,16 @@ mod tests {
     }
     impl Drop for EnvAndroidBuildTopCleanup {
         fn drop(&mut self) {
-            if let Some(pre_test_value) = &self.pre_test_value {
-                std::env::set_var(ANDROID_BUILD_TOP, pre_test_value);
-            } else {
-                std::env::remove_var(ANDROID_BUILD_TOP);
+            // SAFETY: Test code
+            // Note: set_var and remove_var have always been unsound when called in
+            // a multi-threaded context. They are marked unsafe in edition 2024.
+            // See https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html#stdenvset_var-remove_var
+            unsafe {
+                if let Some(pre_test_value) = &self.pre_test_value {
+                    std::env::set_var(ANDROID_BUILD_TOP, pre_test_value);
+                } else {
+                    std::env::remove_var(ANDROID_BUILD_TOP);
+                }
             }
         }
     }
@@ -202,7 +208,11 @@ mod tests {
         let _file = File::create(temp_dir.path().join(subdir_name).join("bar.txt"))
             .expect("Failed to create temp file");
 
-        std::env::set_var(ANDROID_BUILD_TOP, temp_dir.path().to_str().unwrap());
+        // SAFETY: Test code
+        // Note: set_var and remove_var have always been unsound when called in
+        // a multi-threaded context. They are marked unsafe in edition 2024.
+        // See https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html#stdenvset_var-remove_var
+        unsafe { std::env::set_var(ANDROID_BUILD_TOP, temp_dir.path().to_str().unwrap()) };
         let _cleanup =
             EnvAndroidBuildTopCleanup { pre_test_value: original_android_build_top.ok() };
 
@@ -226,7 +236,16 @@ mod tests {
             File::create(temp_dir.path().join("bar.txt")).expect("Failed to create temp file");
 
         // Set build top to the *inner* directory: /.../temp_dir/foo
-        std::env::set_var(ANDROID_BUILD_TOP, temp_dir.path().join(subdir_name).to_str().unwrap());
+        // SAFETY: Test code
+        // Note: set_var and remove_var have always been unsound when called in
+        // a multi-threaded context. They are marked unsafe in edition 2024.
+        // See https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html#stdenvset_var-remove_var
+        unsafe {
+            std::env::set_var(
+                ANDROID_BUILD_TOP,
+                temp_dir.path().join(subdir_name).to_str().unwrap(),
+            )
+        };
         let _cleanup =
             EnvAndroidBuildTopCleanup { pre_test_value: original_android_build_top.ok() };
 

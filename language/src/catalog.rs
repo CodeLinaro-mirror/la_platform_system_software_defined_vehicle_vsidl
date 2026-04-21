@@ -801,7 +801,11 @@ mod test {
     fn test_get_vsidl_syntax_default_path() {
         // GIVEN the ANDROID_BUILD_TOP environment variable is set
         let temp_dir = tempdir().unwrap();
-        env::set_var("ANDROID_BUILD_TOP", temp_dir.path().to_str().unwrap());
+        // SAFETY: Test code
+        // Note: set_var and remove_var have always been unsound when called in
+        // a multi-threaded context. They are marked unsafe in edition 2024.
+        // See https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html#stdenvset_var-remove_var
+        unsafe { env::set_var("ANDROID_BUILD_TOP", temp_dir.path().to_str().unwrap()) };
 
         // WHEN getting the VSIDL syntax default path
         let result = get_vsidl_syntax_default_path();
@@ -814,7 +818,11 @@ mod test {
         );
 
         // GIVEN the ANDROID_BUILD_TOP environment variable is unset
-        env::remove_var("ANDROID_BUILD_TOP");
+        // SAFETY: Test code
+        // Note: set_var and remove_var have always been unsound when called in
+        // a multi-threaded context. They are marked unsafe in edition 2024.
+        // See https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html#stdenvset_var-remove_var
+        unsafe { env::remove_var("ANDROID_BUILD_TOP") };
 
         // WHEN getting the VSIDL syntax default path again
         let result = get_vsidl_syntax_default_path();

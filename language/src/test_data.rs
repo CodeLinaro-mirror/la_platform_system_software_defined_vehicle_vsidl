@@ -44,7 +44,7 @@ use vsidl_v1_common::catalog::ProtoBuildTargetMetadata;
 /// file is a string of the name of the VSIDL file.
 #[macro_export]
 macro_rules! vsidl_file {
-    ($static_ref_name:ident, $directory:expr, $file:expr) => {
+    ($static_ref_name:ident, $directory:expr_2021, $file:expr_2021) => {
         lazy_static! {
             pub static ref $static_ref_name: (PathBuf, VsidlEntry) = {
                 let vsidl_content = include_str!(concat!($directory, "/", $file));
@@ -85,7 +85,7 @@ macro_rules! proto_file {
 /// file_name is the name of the Android.bp.
 #[macro_export]
 macro_rules! android_bp_file {
-    ($static_ref_name:ident, $file_name:expr) => {
+    ($static_ref_name:ident, $file_name:expr_2021) => {
         lazy_static! {
             pub static ref $static_ref_name: AndroidBpFile = AndroidBpFile {
                 file_path: PathBuf::from($file_name),

@@ -182,6 +182,11 @@ fn compare_files(golden_path: &Path, generated_path: &Path) -> Result<()> {
         // in the generated files, this avoid having a failing test from one year to another.
         .arg("-I")
         .arg(r"^// Copyright (C) [[:digit:]]\{4\} The Android Open Source Project$")
+        // The following two lines allow to skip the vsidlc command
+        // in the generated README, which is necessarily different (because of
+        // different folders) for Goldens and test output
+        .arg("-I")
+        .arg(r"^vsidlc")
         .arg("-y")
         .arg("-N")
         .arg("--suppress-common-lines")
@@ -222,7 +227,7 @@ fn starts_with_copyright_header(filepath: &Path) -> anyhow::Result<()> {
     // Regex handles the specific text and variable year (\d{4}).
     // Supports both // and # comment styles.
     let copyright_regex =
-        Regex::new(r"^(//|#)\s+Copyright \(C\) \d{4} The Android Open Source Project")?;
+        Regex::new(r"^(//|#)?\s+Copyright \(C\) \d{4} The Android Open Source Project")?;
 
     // Check the top 5 lines of the file
     for line_result in reader.lines().take(5) {

@@ -248,6 +248,12 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
     (
         "service_bundle_health_config",
         include_str!("../templates/latest/configs/health/service_bundle_health_config.textproto.hbs")),
+    (
+        "readme",
+        include_str!("../templates/latest/readme.hbs")),
+    (
+        "copyright_md",
+        include_str!("../templates/latest/copyright_md.hbs")),
 ];
 
 const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[

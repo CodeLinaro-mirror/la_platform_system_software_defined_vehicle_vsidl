@@ -80,6 +80,10 @@ fn purge_output_directories(vsidlc_common_cli: &VsidlcCommonCli, cli: &Cli) -> a
         if configs_path.exists() && configs_path.is_dir() {
             fs::remove_dir_all(configs_path)?;
         }
+        let readme_path = vsidlc_common_cli.output_path.join("README.md");
+        if readme_path.exists() && readme_path.is_file() {
+            fs::remove_file(readme_path)?;
+        }
     }
 
     if vsidlc_common_cli.purge && cli.services {

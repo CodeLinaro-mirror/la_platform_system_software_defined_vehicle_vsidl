@@ -90,6 +90,10 @@ impl FileProvider for LspFileProvider {
         self.disk_fallback.is_dir(path)
     }
 
+    fn exists(&self, path: &Path) -> bool {
+        self.disk_fallback.exists(path)
+    }
+
     fn canonicalize(&self, path: &Path) -> anyhow::Result<PathBuf> {
         self.disk_fallback.canonicalize(path)
     }

@@ -21,6 +21,7 @@ pub trait FileProvider {
     fn read_to_string(&self, path: &Path) -> Result<String>;
     fn list_files_with_extension(&self, path: &Path, extension: &str) -> Result<Vec<PathBuf>>;
     fn is_dir(&self, path: &Path) -> bool;
+    fn exists(&self, path: &Path) -> bool;
     fn canonicalize(&self, path: &Path) -> Result<PathBuf>;
 }
 
@@ -63,6 +64,10 @@ impl FileProvider for DiskFileProvider {
         path.is_dir()
     }
 
+    fn exists(&self, path: &Path) -> bool {
+        path.exists()
+    }
+
     fn canonicalize(&self, path: &Path) -> Result<PathBuf> {
         Ok(path.canonicalize()?)
     }
@@ -79,6 +84,10 @@ impl<T: FileProvider + ?Sized> FileProvider for &T {
 
     fn is_dir(&self, path: &Path) -> bool {
         (**self).is_dir(path)
+    }
+
+    fn exists(&self, path: &Path) -> bool {
+        (**self).exists(path)
     }
 
     fn canonicalize(&self, path: &Path) -> Result<PathBuf> {

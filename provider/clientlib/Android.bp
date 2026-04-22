@@ -77,9 +77,10 @@ rust_test {
     ],
     data: [
         "test_data/v1/invalid/**/*",
-        "test_data/v1/with_overwrites/**/*",
         ":generate_vsidl_files_test_v1_catalog_files{someip-config.binpb}",
         ":generate_vsidl_files_test_v1_catalog_files{vsidl-config.binpb}",
+        ":generate_vsidl_files_test_v1_catalog_files_with_overwrites_a{vsidl-config-with-overwrites-a.binpb}",
+        ":generate_vsidl_files_test_v1_catalog_files_with_overwrites_b{vsidl-config-with-overwrites-b.binpb}",
     ],
     test_suites: [
         "automotive-sdv-tests",
@@ -95,5 +96,55 @@ filegroup {
     name: "test_v1_catalog_files",
     srcs: [
         "test_data/v1/source/**/*",
+    ],
+}
+
+filegroup {
+    name: "test_v1_catalog_files_with_overwrites_a",
+    srcs: [
+        "test_data/v1/with_overwrites/catalog_a/**/*",
+    ],
+}
+
+filegroup {
+    name: "test_v1_catalog_files_with_overwrites_b",
+    srcs: [
+        "test_data/v1/with_overwrites/catalog_b/**/*",
+    ],
+}
+
+genrule {
+    name: "generate_vsidl_files_test_v1_catalog_files_with_overwrites_a",
+    tools: ["vsidl_rc_generator"],
+    srcs: [
+        ":sdv_v1_catalog_files",
+        ":sdv_vsidl_v1_protos",
+        ":test_v1_catalog_files_with_overwrites_a",
+    ],
+    cmd: "$(location vsidl_rc_generator) " +
+        " --vsidl-path  system/software_defined_vehicle/vsidl/language/src/protos" +
+        " --catalog-path system/software_defined_vehicle/vsidl/provider/clientlib/test_data/v1/with_overwrites/catalog_a" +
+        " --output-path $(genDir) && " +
+        "mv $(genDir)/vsidl-config.binpb $(genDir)/vsidl-config-with-overwrites-a.binpb",
+    out: [
+        "vsidl-config-with-overwrites-a.binpb",
+    ],
+}
+
+genrule {
+    name: "generate_vsidl_files_test_v1_catalog_files_with_overwrites_b",
+    tools: ["vsidl_rc_generator"],
+    srcs: [
+        ":sdv_v1_catalog_files",
+        ":sdv_vsidl_v1_protos",
+        ":test_v1_catalog_files_with_overwrites_b",
+    ],
+    cmd: "$(location vsidl_rc_generator) " +
+        " --vsidl-path  system/software_defined_vehicle/vsidl/language/src/protos" +
+        " --catalog-path system/software_defined_vehicle/vsidl/provider/clientlib/test_data/v1/with_overwrites/catalog_b" +
+        " --output-path $(genDir) && " +
+        "mv $(genDir)/vsidl-config.binpb $(genDir)/vsidl-config-with-overwrites-b.binpb",
+    out: [
+        "vsidl-config-with-overwrites-b.binpb",
     ],
 }

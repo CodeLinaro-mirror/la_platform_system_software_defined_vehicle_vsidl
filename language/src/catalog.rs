@@ -22,6 +22,7 @@ use lazy_static::lazy_static;
 use protobuf::descriptor::FileDescriptorProto;
 use protobuf::text_format;
 use protobuf_parse::Parser as ProtobufParser;
+use regenerator_proto::catalog::Catalog as CatalogUpdate;
 use std::collections::HashSet;
 use std::env;
 use std::path::{Path, PathBuf};
@@ -505,6 +506,71 @@ pub fn read_catalog_using_pest(
     )
 }
 
+/// Reads the CATALOG_UPDATE file in the given path and returns the list of dependency paths.
+fn get_dependencies_from_catalog_update<F: FileProvider>(
+    file_provider: &F,
+    path: &Path,
+) -> anyhow::Result<Vec<PathBuf>> {
+    let mut dependencies = Vec::new();
+    let catalog_update_path = path.join("CATALOG_UPDATE");
+    if file_provider.exists(&catalog_update_path) {
+        let content = file_provider.read_to_string(&catalog_update_path)?;
+        let catalog_update =
+            text_format::parse_from_str::<CatalogUpdate>(&content).map_err(|e| {
+                anyhow!("Failed to parse CATALOG_UPDATE at {catalog_update_path:?}: {e}")
+            })?;
+        for dep_path_str in catalog_update.dependency_catalog_paths {
+            let dep_path = path.join(dep_path_str);
+            if file_provider.exists(&dep_path) {
+                dependencies.push(dep_path);
+            } else {
+                eprintln!(
+                    "Warning: Dependency path {dep_path:?} listed in {catalog_update_path:?} does not exist. Skipping."
+                );
+            }
+        }
+    }
+    Ok(dependencies)
+}
+
+/// Recursively finds all transitive dependencies by reading CATALOG_UPDATE files.
+pub(crate) fn resolve_transitive_dependencies<F: FileProvider>(
+    file_provider: &F,
+    path: &Path,
+    initial_dependencies: &[&Path],
+) -> anyhow::Result<Vec<PathBuf>> {
+    let mut all_deps = Vec::new();
+    let mut worklist: Vec<PathBuf> = initial_dependencies.iter().map(|p| p.to_path_buf()).collect();
+    let mut visited = HashSet::new();
+
+    if let Ok(canonical_path) = file_provider.canonicalize(path) {
+        visited.insert(canonical_path);
+    }
+
+    // Pick up dependencies from the main catalog if it contains a CATALOG_UPDATE file
+    worklist.extend(get_dependencies_from_catalog_update(file_provider, path)?);
+
+    while let Some(dir) = worklist.pop() {
+        let canonical_dir = if file_provider.exists(&dir) {
+            file_provider
+                .canonicalize(&dir)
+                .map_err(|e| anyhow!("Failed to canonicalize dependency path {dir:?}: {e}"))?
+        } else {
+            dir.clone()
+        };
+        if visited.contains(&canonical_dir) {
+            continue;
+        }
+        visited.insert(canonical_dir);
+        all_deps.push(dir.clone());
+
+        worklist.extend(get_dependencies_from_catalog_update(file_provider, &dir)?);
+    }
+    // Reverse to maintain some level of original order (optional, but worklist.pop() reverses it)
+    all_deps.reverse();
+    Ok(all_deps)
+}
+
 pub fn read_catalog_internal<F: FileProvider>(
     file_provider: &F,
     path: &Path,
@@ -515,6 +581,10 @@ pub fn read_catalog_internal<F: FileProvider>(
     if !file_provider.is_dir(path) {
         bail!("`{path:?}` is not a folder.");
     }
+    let resolved_dependencies = resolve_transitive_dependencies(file_provider, path, dependencies)?;
+    let resolved_dependencies_refs: Vec<&Path> =
+        resolved_dependencies.iter().map(|p| p.as_path()).collect();
+
     let mut read_catalogs = std::collections::HashSet::new();
     let mut catalog = Catalog::new();
     catalog.catalog_path = file_provider.canonicalize(path).ok();
@@ -523,27 +593,31 @@ pub fn read_catalog_internal<F: FileProvider>(
     catalog.proto_descriptors.extend(read_protobuf_files(
         file_provider,
         path,
-        dependencies,
+        &resolved_dependencies_refs,
         vsidl_syntax_path,
     )?);
 
     // Gather Android.bp files from catalog
     catalog.android_bp_files.extend(get_android_bp_files(file_provider, path));
 
-    read_catalogs.insert(path);
+    if let Ok(canonical_path) = file_provider.canonicalize(path) {
+        read_catalogs.insert(canonical_path);
+    } else {
+        read_catalogs.insert(path.to_path_buf());
+    }
 
     // Parse .proto and .vsidl dependencies
-    for dir in dependencies {
-        if read_catalogs.contains(dir) {
-            eprintln!("Catalog {dir:?} is listed more than once as a dependency.");
+    for dir in &resolved_dependencies {
+        let canonical_dir = file_provider.canonicalize(dir).unwrap_or(dir.clone());
+        if read_catalogs.contains(&canonical_dir) {
             continue;
         }
-        read_catalogs.insert(dir);
+        read_catalogs.insert(canonical_dir);
         catalog.dependencies_path.push(dir.to_path_buf());
         catalog.proto_descriptors.extend(read_protobuf_files(
             file_provider,
             dir,
-            dependencies,
+            &resolved_dependencies_refs,
             vsidl_syntax_path,
         )?);
 
@@ -563,7 +637,12 @@ pub fn read_catalog_internal<F: FileProvider>(
         }
     }
 
-    add_filegroups_from_parent_android_bp(file_provider, &mut catalog, path, dependencies);
+    add_filegroups_from_parent_android_bp(
+        file_provider,
+        &mut catalog,
+        path,
+        &resolved_dependencies_refs,
+    );
 
     // update proto descriptor metadata
     find_and_extract_proto_build_target_metadata_mpl(&mut catalog);
@@ -638,6 +717,7 @@ fn find_and_extract_proto_build_target_metadata_mpl(catalog: &mut Catalog) {
 
 #[cfg(test)]
 mod test {
+    use super::resolve_transitive_dependencies;
     use crate::catalog::find_android_bp;
     use crate::catalog::list_files_with_extension;
     use crate::catalog::read_catalog;
@@ -838,6 +918,62 @@ mod test {
         let result = read_catalog(temp_file.path(), &[], Path::new("./"));
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("is not a folder"));
+    }
+
+    #[test]
+    fn test_read_catalog_with_transitive_dependency_succeeds() {
+        let catalog = read_catalog(
+            Path::new("src/tests_vsidl_v1/transitive_dependency/catalog_a/"),
+            &[Path::new("src/tests_vsidl_v1/transitive_dependency/catalog_b/")],
+            Path::new("./"),
+        );
+        assert!(catalog.is_ok());
+        let catalog = catalog.unwrap();
+        // Now it should find c.proto because it looks at CATALOG_UPDATE
+        let found_c_proto =
+            catalog.proto_descriptors.iter().any(|(_, fd)| fd.name.as_ref().unwrap() == "c.proto");
+        assert!(found_c_proto);
+    }
+
+    #[test]
+    fn test_read_catalog_with_circular_dependency_succeeds() {
+        // Create a circular dependency: a -> b -> c -> b
+        let temp_dir = tempfile::tempdir().unwrap();
+        let a_dir = temp_dir.path().join("catalog_a");
+        let b_dir = temp_dir.path().join("catalog_b");
+        let c_dir = temp_dir.path().join("catalog_c");
+        std::fs::create_dir(&a_dir).unwrap();
+        std::fs::create_dir(&b_dir).unwrap();
+        std::fs::create_dir(&c_dir).unwrap();
+
+        std::fs::write(a_dir.join("CATALOG_UPDATE"), "dependency_catalog_paths: \"../catalog_b\"")
+            .unwrap();
+        std::fs::write(b_dir.join("CATALOG_UPDATE"), "dependency_catalog_paths: \"../catalog_c\"")
+            .unwrap();
+        std::fs::write(c_dir.join("CATALOG_UPDATE"), "dependency_catalog_paths: \"../catalog_b\"")
+            .unwrap();
+
+        let file_provider = DiskFileProvider {};
+        let result = resolve_transitive_dependencies(&file_provider, &a_dir, &[]);
+
+        assert!(result.is_ok());
+        let deps = result.unwrap();
+        assert_eq!(deps.len(), 2);
+    }
+
+    #[test]
+    fn test_read_catalog_with_dependencies_from_main_catalog_succeeds() {
+        let catalog = read_catalog(
+            Path::new("src/tests_vsidl_v1/transitive_dependency/catalog_a/"),
+            &[], // No explicit dependencies
+            Path::new("./"),
+        );
+        assert!(catalog.is_ok());
+        let catalog = catalog.unwrap();
+        // It should find c.proto because catalog_a -> catalog_b -> catalog_c
+        let found_c_proto =
+            catalog.proto_descriptors.iter().any(|(_, fd)| fd.name.as_ref().unwrap() == "c.proto");
+        assert!(found_c_proto);
     }
 
     #[test]

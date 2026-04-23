@@ -40,6 +40,7 @@ rust_defaults {
         "libtermcolor",
         "libpest",
         "libsdv_proto_utils",
+        "libregenerator_proto",
     ],
     proc_macros: [
         "libpest_derive",

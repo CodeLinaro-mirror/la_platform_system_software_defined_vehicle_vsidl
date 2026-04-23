@@ -34,6 +34,7 @@ rust_defaults {
         "libclap",
         "libheck",
         "libchrono",
+        "libsdv_proto_utils",
     ],
     proc_macros: ["libserde_derive"],
 }

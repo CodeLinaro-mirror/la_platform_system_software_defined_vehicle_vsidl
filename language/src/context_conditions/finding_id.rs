@@ -186,6 +186,8 @@ macro_rules! finding_ids {
             E412: (0x412, ManifestDstPathPrefix),
             /// Orchestrator groups referenced in an instance must be in the same VM
             E413: (0x413, InstanceGroupInSameVm),
+            /// Orchestration groups must not have cycles in subgroup relationships
+            E414: (0x414, NoOrchestrationGroupCycles),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

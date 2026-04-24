@@ -416,6 +416,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::Linked,
+            Box::new(orchestration::NoOrchestrationGroupCycles::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
             Box::new(NoUserDefinedNamesForMultiChannelPublishers::default()),
         )
         .add_context_condition(

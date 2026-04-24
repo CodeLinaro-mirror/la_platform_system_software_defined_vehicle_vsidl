@@ -53,7 +53,6 @@ impl VmSymbol {
 
     /// Returns the [GroupSymbol]s defined within this VM.
     pub fn groups<'a>(&self, symbol_table: &'a SymbolTable) -> Vec<&'a OrchestrationGroupSymbol> {
-        symbol_table.panic_if_not_linked();
         self.groups
             .iter()
             .map(|id| symbol_table.get_orchestration_group_symbol(id).unwrap())

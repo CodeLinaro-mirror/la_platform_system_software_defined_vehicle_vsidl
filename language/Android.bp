@@ -37,6 +37,7 @@ rust_defaults {
         "libunicode_xid",
         "libwalkdir",
         "libsdv_comms_id_validator",
+        "libsdv_vpm_api",
         "libtermcolor",
         "libpest",
         "libsdv_proto_utils",

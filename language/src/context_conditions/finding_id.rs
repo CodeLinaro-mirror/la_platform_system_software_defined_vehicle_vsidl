@@ -190,6 +190,8 @@ macro_rules! finding_ids {
             E414: (0x414, NoOrchestrationGroupCycles),
             /// Orchestration retries must be 0 or larger
             E415: (0x415, OrchestrationRetriesPositive),
+            /// Custom modes must be authorized by a service bundle
+            E416: (0x416, CustomModeAuthorized),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

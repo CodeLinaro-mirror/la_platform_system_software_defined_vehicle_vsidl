@@ -172,6 +172,8 @@ macro_rules! finding_ids {
             E410: (0x410, ManifestPackageMatch),
             /// Service bundle manifest dst paths must not clash within an APEX
             E411: (0x411, ManifestDstPathUnique),
+            /// Service bundle manifest dst path must start with etc/
+            E412: (0x412, ManifestDstPathPrefix),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

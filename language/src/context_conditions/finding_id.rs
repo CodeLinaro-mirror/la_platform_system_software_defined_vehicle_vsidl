@@ -199,6 +199,8 @@ macro_rules! finding_ids {
             E513: (0x513, ProtoMessageExceedsMaxSize),
             /// rpc method should not use bidirectional streaming
             E514: (0x514, RpcMethodBidirectionalStreaming),
+            /// Service bundle manifest src path must exist
+            E515: (0x515, ManifestSrcPathExists),
             // -- Usage of unknown types --
             /// Types of publishers must exist
             E601: (0x601, PublicationTypeDoesNotExist),

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+mod condition_parentheses_valid;
+pub use condition_parentheses_valid::ConditionParenthesesValid;
 mod custom_mode_authorized;
 pub use custom_mode_authorized::CustomModeAuthorized;
 mod group_name_unique_per_vm;

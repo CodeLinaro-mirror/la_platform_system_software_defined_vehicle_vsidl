@@ -192,6 +192,8 @@ macro_rules! finding_ids {
             E415: (0x415, OrchestrationRetriesPositive),
             /// Custom modes must be authorized by a service bundle
             E416: (0x416, CustomModeAuthorized),
+            /// Orchestration condition must use a valid sequence of parentheses
+            E417: (0x417, ConditionParenthesesValid),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

@@ -325,6 +325,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(orchestration::ConditionParenthesesValid::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(TopicNameKebabCase::default()),
         )
         .add_context_condition(SymbolTableState::NotCreated, Box::new(TopicNameTooLong::default()))

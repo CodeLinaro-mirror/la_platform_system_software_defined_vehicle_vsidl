@@ -380,11 +380,15 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::Linked,
-            Box::new(ServiceUnitNameTooLong::default()),
+            Box::new(apex::ServiceBundleInApex::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(ServiceUnitNameDuplicate::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(ServiceUnitNameTooLong::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,

@@ -18,3 +18,5 @@ mod name_convention;
 pub use name_convention::ApexNameConvention;
 mod name_unique;
 pub use name_unique::ApexNameUnique;
+mod service_bundle_in_apex;
+pub use service_bundle_in_apex::ServiceBundleInApex;

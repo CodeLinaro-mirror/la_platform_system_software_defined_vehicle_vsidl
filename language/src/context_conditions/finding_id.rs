@@ -66,6 +66,8 @@ macro_rules! finding_ids {
             E10C: (0x10C, EmptyCatalog),
             /// Existing main.rs detected during service generation
             E10D: (0x10D, ExistingMainRsDetected),
+            /// Service bundle should be contained in an APEX
+            E10E: (0x10E, ServiceBundleInApex),
             // --- ERRORS ---
             // -- Naming Conventions --
             /// User-defined service unit names must be in kebap case. First character is not lowercase letter.

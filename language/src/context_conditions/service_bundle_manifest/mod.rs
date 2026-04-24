@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+mod manifest_package_match;
+pub use manifest_package_match::ManifestPackageMatch;
 mod manifest_reference_valid;
 pub use manifest_reference_valid::ServiceBundleManifestReferenceValid;
 mod one_manifest_per_bundle;

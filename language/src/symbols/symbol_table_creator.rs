@@ -1181,7 +1181,11 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
                 return;
             }
         };
-        let symbol = ServiceBundleManifestSymbol { ast_node: node.clone(), ..Default::default() };
+        let symbol = ServiceBundleManifestSymbol {
+            ast_node: node.clone(),
+            owning_apex: self.current_apex_symbol_id.clone(),
+            ..Default::default()
+        };
         let id = self.symbol_table.create_symbol(
             node.name.clone(),
             node.span.clone().into_option(),

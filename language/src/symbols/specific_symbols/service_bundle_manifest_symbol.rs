@@ -14,27 +14,28 @@
  * limitations under the License.
  */
 
+use super::apex_symbol::ApexSymbol;
 use super::service_bundle_symbol::ServiceBundleSymbol;
 use crate::{
     implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
 };
 use vsidl_v1::span::Span;
+use vsidl_v1::syntax::apex::ServiceBundleManifest;
 
 /// Symbol representing a Service Bundle Manifest within an APEX.
 #[derive(Default, Debug, Clone)]
 pub struct ServiceBundleManifestSymbol {
     /// The original VSIDL AST node ([Apex::ServiceBundleManifest]) this symbol was created from.
-    pub ast_node: vsidl_v1::syntax::apex::ServiceBundleManifest,
+    pub ast_node: ServiceBundleManifest,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,
     /// The symbol ID of the service bundle this manifest refers to.
     pub(crate) service_bundle_id: Option<SymbolId>,
+    /// Symbol ID of the [ApexSymbol] that owns this manifest.
+    pub(crate) owning_apex: Option<SymbolId>,
 }
 
-implement_ast_node_deref!(
-    ServiceBundleManifestSymbol,
-    vsidl_v1::syntax::apex::ServiceBundleManifest
-);
+implement_ast_node_deref!(ServiceBundleManifestSymbol, ServiceBundleManifest);
 
 impl ServiceBundleManifestSymbol {
     implement_symbol_deref!();
@@ -49,45 +50,57 @@ impl ServiceBundleManifestSymbol {
             .as_ref()
             .map(|id| symbol_table.get_service_bundle_symbol(id).unwrap())
     }
+
+    /// Returns the APEX that owns this manifest.
+    pub fn owning_apex<'a>(&self, symbol_table: &'a SymbolTable) -> &'a ApexSymbol {
+        symbol_table.get_apex_symbol(&self.owning_apex.clone().unwrap()).unwrap()
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
     use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 
-    fn setup_test() -> (SymbolTable, ServiceBundleManifestSymbol) {
-        // Given: A valid catalog
+    fn setup_test() -> SymbolTable {
         let mut catalog = Catalog::new();
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_SYSTEM_GRAPH_VALID.clone());
         let mut creator = SymbolTableCreator::new();
         catalog.accept(&mut creator);
         let mut linker = SymbolTableLinker::from(creator);
         linker.execute();
-        let symbol_table = linker.symbol_table().clone();
-        let manifest_symbol = symbol_table
-            .get_all_service_bundle_manifest_symbols()
-            .into_iter()
-            .find(|s| s.name() == "ServiceBundleOne")
-            .cloned()
-            .unwrap();
-        (symbol_table, manifest_symbol)
+        linker.symbol_table().clone()
     }
 
     #[test]
     fn test_service_bundle() {
-        // GIVEN a valid symbol table with a service bundle manifest
-        let (symbol_table, manifest_symbol) = setup_test();
+        // GIVEN a valid symbol table with an APEX and its manifests
+        let symbol_table = setup_test();
+        let apex_symbol = symbol_table.resolve_apex_fqn("sdv.test.MyApex")[0].clone();
+        let manifest_symbol = apex_symbol.service_bundle_manifests(&symbol_table)[0];
 
-        // WHEN getting the service bundle
+        // WHEN getting its service bundle
         let bundle = manifest_symbol.service_bundle(&symbol_table);
 
         // THEN the service bundle should be found
         assert!(bundle.is_some());
         assert_eq!(bundle.unwrap().name(), "ServiceBundleOne");
+    }
+
+    #[test]
+    fn test_owning_apex() {
+        // GIVEN a valid symbol table with an APEX and its manifests
+        let symbol_table = setup_test();
+        let apex_symbol = symbol_table.resolve_apex_fqn("sdv.test.MyApex")[0].clone();
+        let manifest_symbol = apex_symbol.service_bundle_manifests(&symbol_table)[0];
+
+        // WHEN getting its apex
+        let apex = manifest_symbol.owning_apex(&symbol_table);
+
+        // THEN the apex should be found
+        assert_eq!(apex.name(), "MyApex");
     }
 }

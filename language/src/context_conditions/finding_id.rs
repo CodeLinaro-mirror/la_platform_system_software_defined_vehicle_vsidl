@@ -168,6 +168,8 @@ macro_rules! finding_ids {
             E40E: (0x40E, SomeIpTopicAndCapacityMandatoryTogether),
             /// Only one manifest per service bundle is allowed
             E40F: (0x40F, OneManifestPerBundle),
+            /// Service bundle package must be equal to fully qualified APEX name
+            E410: (0x410, ManifestPackageMatch),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

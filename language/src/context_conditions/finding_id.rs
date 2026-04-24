@@ -188,6 +188,8 @@ macro_rules! finding_ids {
             E413: (0x413, InstanceGroupInSameVm),
             /// Orchestration groups must not have cycles in subgroup relationships
             E414: (0x414, NoOrchestrationGroupCycles),
+            /// Orchestration retries must be 0 or larger
+            E415: (0x415, OrchestrationRetriesPositive),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

@@ -18,3 +18,5 @@ mod group_name_unique_per_vm;
 pub use group_name_unique_per_vm::GroupNameUniquePerVm;
 mod no_orchestration_group_cycles;
 pub use no_orchestration_group_cycles::NoOrchestrationGroupCycles;
+mod orchestration_retries_positive;
+pub use orchestration_retries_positive::OrchestrationRetriesPositive;

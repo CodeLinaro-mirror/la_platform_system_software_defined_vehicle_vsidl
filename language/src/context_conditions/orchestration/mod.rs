@@ -20,6 +20,8 @@ mod custom_mode_authorized;
 pub use custom_mode_authorized::CustomModeAuthorized;
 mod group_name_unique_per_vm;
 pub use group_name_unique_per_vm::GroupNameUniquePerVm;
+mod states_not_empty;
+pub use states_not_empty::OrchestrationStatesNotEmpty;
 mod no_orchestration_group_cycles;
 pub use no_orchestration_group_cycles::NoOrchestrationGroupCycles;
 mod orchestration_retries_positive;

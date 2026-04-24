@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+mod manifest_dst_path_unique;
+pub use manifest_dst_path_unique::ManifestDstPathUnique;
 mod manifest_package_match;
 pub use manifest_package_match::ManifestPackageMatch;
 mod manifest_reference_valid;

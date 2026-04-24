@@ -364,6 +364,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::CreatedNotLinked,
+            Box::new(service_bundle_manifest::OneManifestPerBundle::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
             Box::new(service_bundle_manifest::ServiceBundleManifestReferenceValid::default()),
         )
         .add_context_condition(

@@ -15,6 +15,7 @@
  */
 
 use super::service_bundle_instance_symbol::ServiceBundleInstanceSymbol;
+use super::vm_symbol::VmSymbol;
 use crate::{
     implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
 };
@@ -34,6 +35,8 @@ pub struct OrchestrationGroupSymbol {
     pub(crate) subgroups: Vec<SymbolId>,
     /// Symbol IDs of the service bundle instances belonging to this group.
     pub(crate) instances: Vec<SymbolId>,
+    /// Symbol ID of the [VmSymbol] that owns this group.
+    pub(crate) owning_vm: Option<SymbolId>,
 }
 
 implement_ast_node_deref!(OrchestrationGroupSymbol, OrchestrationGroup);
@@ -75,6 +78,11 @@ impl OrchestrationGroupSymbol {
             .iter()
             .map(|id| symbol_table.get_orchestration_group_symbol(id).unwrap())
             .collect()
+    }
+
+    /// Returns the VM that owns this orchestration group.
+    pub fn owning_vm<'a>(&self, symbol_table: &'a SymbolTable) -> &'a VmSymbol {
+        symbol_table.get_vm_symbol(&self.owning_vm.clone().unwrap()).unwrap()
     }
 }
 
@@ -142,5 +150,18 @@ mod tests {
         // THEN the parent groups should be found
         assert_eq!(parents.len(), 1);
         assert_eq!(parents[0].name(), "AllInstances");
+    }
+
+    #[test]
+    fn test_owning_vm() {
+        // GIVEN a valid symbol table with a group
+        let (symbol_table, group_symbol) =
+            setup_test("sdv.test.TireMonitoringSystem.ZoneController.CriticalInstances");
+
+        // WHEN getting the VM
+        let vm = group_symbol.owning_vm(&symbol_table);
+
+        // THEN the vm should be found
+        assert_eq!(vm.name(), "ZoneController");
     }
 }

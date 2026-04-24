@@ -1314,7 +1314,11 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
                 return;
             }
         };
-        let symbol = OrchestrationGroupSymbol { ast_node: node.clone(), ..Default::default() };
+        let symbol = OrchestrationGroupSymbol {
+            ast_node: node.clone(),
+            owning_vm: self.current_vm_symbol_id.clone(),
+            ..Default::default()
+        };
         let id = self.symbol_table.create_symbol(
             node.name.clone(),
             node.span.clone().into_option(),
@@ -1366,8 +1370,11 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
             instance_ast_node.name_span =
                 node.name_span.get(i).map(|s| vec![s.clone()]).unwrap_or_default();
 
-            let symbol =
-                ServiceBundleInstanceSymbol { ast_node: instance_ast_node, ..Default::default() };
+            let symbol = ServiceBundleInstanceSymbol {
+                ast_node: instance_ast_node,
+                owning_vm: self.current_vm_symbol_id.clone(),
+                ..Default::default()
+            };
             let id = self.symbol_table.create_symbol(
                 name.clone(),
                 node.span.clone().into_option(),

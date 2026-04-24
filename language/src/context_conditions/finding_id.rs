@@ -182,6 +182,8 @@ macro_rules! finding_ids {
             E411: (0x411, ManifestDstPathUnique),
             /// Service bundle manifest dst path must start with etc/
             E412: (0x412, ManifestDstPathPrefix),
+            /// Orchestrator groups referenced in an instance must be in the same VM
+            E413: (0x413, InstanceGroupInSameVm),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),
@@ -252,6 +254,8 @@ macro_rules! finding_ids {
             E612: (0x612, AndroidBpMappingProtosFilegroupDoesNotExist),
             /// Service bundle manifest must reference a valid service bundle
             E613: (0x613, ServiceBundleManifestReferenceValid),
+            /// Orchestrator group referenced in an instance does not exist
+            E614: (0x614, OrchestratorGroupDoesNotExist),
 
             /// File is not parsable
             E700: (0x700, ParserError)

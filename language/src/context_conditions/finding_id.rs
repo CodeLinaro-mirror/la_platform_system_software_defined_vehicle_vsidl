@@ -232,6 +232,9 @@ macro_rules! finding_ids {
             E611: (0x611, ProtoMetadataProtoLibraryDoesNotExist),
             /// Proto library points to a filegroup that does not exist
             E612: (0x612, AndroidBpMappingProtosFilegroupDoesNotExist),
+            /// Service bundle manifest must reference a valid service bundle
+            E613: (0x613, ServiceBundleManifestReferenceValid),
+
             /// File is not parsable
             E700: (0x700, ParserError)
         }

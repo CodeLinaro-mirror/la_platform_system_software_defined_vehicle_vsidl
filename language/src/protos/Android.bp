@@ -57,6 +57,14 @@ filegroup {
     ],
 }
 
+// Vehicle Services IDL (VSIDL) standard library extension for SOME/IP
+filegroup {
+    name: "sdv_vsidl_v2_someip_protos",
+    srcs: [
+        "sdv/someip/v2/type_mapping.proto",
+    ],
+}
+
 // Rust protobuf library for VSIDL v1. Used by the VSIDL compiler (vsidlc) for code generation.
 // Most targets SHOULD NOT link against this directly.
 rust_protobuf {

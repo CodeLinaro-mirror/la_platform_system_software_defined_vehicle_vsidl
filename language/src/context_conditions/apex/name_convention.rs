@@ -1,0 +1,178 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+use crate::{impl_context_condition, FindingCollector, FindingId};
+use vsidl_v1::syntax::Apex;
+use vsidl_v1_common::visitors::visitor::VsidlVisitor;
+
+#[derive(Debug, Default)]
+pub struct ApexNameConvention {
+    finding_collector: FindingCollector,
+}
+
+impl_context_condition!(ApexNameConvention);
+
+impl VsidlVisitor for ApexNameConvention {
+    fn start_visit_apex(&mut self, node: &Apex) {
+        let name = &node.name;
+        let span = node.name_span.clone().into_option();
+
+        // 1. Must be lowercase letters, dots, and numbers only.
+        if !name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.') {
+            self.finding_collector.error(
+                FindingId::ApexNameConvention,
+                format!("APEX name '{}' contains invalid characters. Must consist of lowercase letters, dots, and numbers only.", name),
+                None,
+                vec![span.clone()],
+            );
+        }
+
+        // 2. Must start with a lowercase letter [a-z].
+        if let Some(first) = name.chars().next() {
+            if !first.is_ascii_lowercase() {
+                self.finding_collector.error(
+                    FindingId::ApexNameConvention,
+                    format!("APEX name '{}' must start with a lowercase letter [a-z].", name),
+                    None,
+                    vec![span.clone()],
+                );
+            }
+        } else {
+            // Empty name
+            self.finding_collector.error(
+                FindingId::ApexNameConvention,
+                "APEX name must not be empty.",
+                None,
+                vec![span.clone()],
+            );
+        }
+
+        // 3. Must end with a lowercase letter or number [a-z0-9].
+        if let Some(last) = name.chars().last() {
+            if !last.is_ascii_lowercase() && !last.is_ascii_digit() {
+                self.finding_collector.error(
+                    FindingId::ApexNameConvention,
+                    format!(
+                        "APEX name '{}' must end with a lowercase letter or number [a-z0-9].",
+                        name
+                    ),
+                    None,
+                    vec![span.clone()],
+                );
+            }
+        }
+
+        // 4. Must not contain consecutive dots ..
+        if name.contains("..") {
+            self.finding_collector.error(
+                FindingId::ApexNameConvention,
+                format!("APEX name '{}' must not contain consecutive dots.", name),
+                None,
+                vec![span.clone()],
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::context_condition::ContextCondition;
+    use crate::FindingSeverity;
+    use std::path::PathBuf;
+    use vsidl_v1::syntax::VsidlEntry;
+    use vsidl_v1_common::Catalog;
+
+    #[test]
+    fn test_apex_name_convention_valid() {
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        let mut apex = Apex::new();
+        apex.name = "com.google.sdv.sample".to_string();
+        vsidl_entry.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+
+        let mut check = ApexNameConvention::default();
+        check.check_catalog(&catalog);
+        assert!(check.is_ok());
+    }
+
+    #[test]
+    fn test_apex_name_convention_invalid_start() {
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        let mut apex = Apex::new();
+        apex.name = ".com.google".to_string();
+        vsidl_entry.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+
+        let mut check = ApexNameConvention::default();
+        check.check_catalog(&catalog);
+        assert!(check.is_err());
+        assert!(check
+            .any_finding_contains(FindingSeverity::Error, "must start with a lowercase letter"));
+    }
+
+    #[test]
+    fn test_apex_name_convention_invalid_end() {
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        let mut apex = Apex::new();
+        apex.name = "com.google.".to_string();
+        vsidl_entry.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+
+        let mut check = ApexNameConvention::default();
+        check.check_catalog(&catalog);
+        assert!(check.is_err());
+        assert!(check.any_finding_contains(
+            FindingSeverity::Error,
+            "must end with a lowercase letter or number"
+        ));
+    }
+
+    #[test]
+    fn test_apex_name_convention_consecutive_dots() {
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        let mut apex = Apex::new();
+        apex.name = "com..google".to_string();
+        vsidl_entry.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+
+        let mut check = ApexNameConvention::default();
+        check.check_catalog(&catalog);
+        assert!(check.is_err());
+        assert!(
+            check.any_finding_contains(FindingSeverity::Error, "must not contain consecutive dots")
+        );
+    }
+
+    #[test]
+    fn test_apex_name_convention_invalid_chars() {
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        let mut apex = Apex::new();
+        apex.name = "Com.Google".to_string();
+        vsidl_entry.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+
+        let mut check = ApexNameConvention::default();
+        check.check_catalog(&catalog);
+        assert!(check.is_err());
+        assert!(check.any_finding_contains(FindingSeverity::Error, "contains invalid characters"));
+    }
+}

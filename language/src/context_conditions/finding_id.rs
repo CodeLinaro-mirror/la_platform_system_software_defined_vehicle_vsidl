@@ -102,6 +102,8 @@ macro_rules! finding_ids {
             E210: (0x210, ProtoDescriptorNameTooLong),
             /// Proto package names must not exceed 127 characters.
             E211: (0x211, ProtoPackageNameTooLong),
+            /// APEX name naming convention
+            E212: (0x212, ApexNameConvention),
             // -- Uniqueness / Name Conflicts --
             /// Multiple publishers are defined for the same multipub type in the same service bundle.
             E300: (0x300, MultiplePublishersSameMultipubTopic),

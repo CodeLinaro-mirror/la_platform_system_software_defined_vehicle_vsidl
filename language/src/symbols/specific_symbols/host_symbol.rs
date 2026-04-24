@@ -39,7 +39,6 @@ impl HostSymbol {
 
     /// Returns the [VmSymbol]s defined within this host.
     pub fn vms<'a>(&self, symbol_table: &'a SymbolTable) -> Vec<&'a VmSymbol> {
-        symbol_table.panic_if_not_linked();
         self.vms.iter().map(|id| symbol_table.get_vm_symbol(id).unwrap()).collect()
     }
 }

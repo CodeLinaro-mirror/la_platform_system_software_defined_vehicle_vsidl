@@ -141,6 +141,8 @@ macro_rules! finding_ids {
             E315: (0x315, ApexFqnDuplicate),
             /// Host names must be unique
             E316: (0x316, HostNameUnique),
+            /// VM names must be unique per host
+            E317: (0x317, VmNameUniquePerHost),
             // -- Structural Errors --
             /// SdvPublication annotation must include a positive message_count
             E401: (0x401, SdvPublicationMessageCountPositive),

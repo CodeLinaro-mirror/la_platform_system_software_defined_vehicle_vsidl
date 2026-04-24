@@ -99,7 +99,7 @@ host {
     name: "vm1"
     instance {
       service_bundle: "com.sdv.tm.Manager"
-      name: "manager_inst"
+      name: "manager-inst"
       qos {
         topic: "front-right"
       }

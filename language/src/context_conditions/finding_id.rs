@@ -94,7 +94,7 @@ macro_rules! finding_ids {
             E20B: (0x20B, ServiceBundleNamingConventionContinueChar),
             /// Service bundle names must not use reserved names such as Rust, Java, or C++ keywords as their name
             E20C: (0x20C, ServiceBundleNamingConventionForbiddenName),
-            /// Topics must be in snake case
+            /// Topics must be in kebab-case
             E20D: (0x20D, TopicNameKebabCase),
             /// RPC channels must be in lowercase kebab case
             E20E: (0x20E, RpcChannelNamingConvention),
@@ -106,6 +106,8 @@ macro_rules! finding_ids {
             E211: (0x211, ProtoPackageNameTooLong),
             /// APEX name naming convention
             E212: (0x212, ApexNameConvention),
+            /// Service bundle instance name must be in kebab-case
+            E213: (0x213, InstanceNameKebabCase),
             // -- Uniqueness / Name Conflicts --
             /// Multiple publishers are defined for the same multipub type in the same service bundle.
             E300: (0x300, MultiplePublishersSameMultipubTopic),

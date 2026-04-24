@@ -31,6 +31,7 @@ pub use finding_severity::FindingSeverity;
 mod printing_utils;
 pub use printing_utils::print_list_of_element;
 pub mod apex;
+pub mod host;
 pub mod pdk29;
 pub mod service_bundle_manifest;
 

@@ -364,6 +364,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::CreatedNotLinked,
+            Box::new(host::HostNameUnique::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
             Box::new(RpcChannelUniquePerService::default()),
         )
         .add_context_condition(

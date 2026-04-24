@@ -145,6 +145,8 @@ macro_rules! finding_ids {
             E316: (0x316, HostNameUnique),
             /// VM names must be unique per host
             E317: (0x317, VmNameUniquePerHost),
+            /// Service bundle instance names must be unique per service bundle
+            E318: (0x318, InstanceNameUniquePerBundle),
             // -- Structural Errors --
             /// SdvPublication annotation must include a positive message_count
             E401: (0x401, SdvPublicationMessageCountPositive),

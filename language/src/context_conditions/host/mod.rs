@@ -18,5 +18,7 @@ mod host_name_unique;
 pub use host_name_unique::HostNameUnique;
 mod instance_name_kebab_case;
 pub use instance_name_kebab_case::InstanceNameKebabCase;
+mod instance_name_unique_per_bundle;
+pub use instance_name_unique_per_bundle::InstanceNameUniquePerBundle;
 mod vm_name_unique_per_host;
 pub use vm_name_unique_per_host::VmNameUniquePerHost;

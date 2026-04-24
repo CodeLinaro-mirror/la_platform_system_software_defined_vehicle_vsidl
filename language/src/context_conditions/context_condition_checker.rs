@@ -375,6 +375,10 @@ impl ContextConditionChecker {
             Box::new(host::VmNameUniquePerHost::default()),
         )
         .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(host::InstanceNameUniquePerBundle::default()),
+        )
+        .add_context_condition(
             SymbolTableState::CreatedNotLinked,
             Box::new(RpcChannelUniquePerService::default()),
         )

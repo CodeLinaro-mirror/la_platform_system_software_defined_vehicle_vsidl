@@ -114,6 +114,8 @@ macro_rules! finding_ids {
             E213: (0x213, InstanceNameKebabCase),
             /// Custom mode name must not exceed 56 characters
             E214: (0x214, CustomModeNameTooLong),
+            /// Custom mode name contains invalid characters
+            E215: (0x215, CustomModeCharsetValid),
             // -- Uniqueness / Name Conflicts --
             /// Multiple publishers are defined for the same multipub type in the same service bundle.
             E300: (0x300, MultiplePublishersSameMultipubTopic),

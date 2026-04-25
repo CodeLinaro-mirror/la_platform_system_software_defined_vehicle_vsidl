@@ -112,6 +112,8 @@ macro_rules! finding_ids {
             E212: (0x212, ApexNameConvention),
             /// Service bundle instance name must be in kebab-case
             E213: (0x213, InstanceNameKebabCase),
+            /// Custom mode name must not exceed 56 characters
+            E214: (0x214, CustomModeNameTooLong),
             // -- Uniqueness / Name Conflicts --
             /// Multiple publishers are defined for the same multipub type in the same service bundle.
             E300: (0x300, MultiplePublishersSameMultipubTopic),

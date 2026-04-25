@@ -18,6 +18,8 @@ mod condition_parentheses_valid;
 pub use condition_parentheses_valid::ConditionParenthesesValid;
 mod custom_mode_authorized;
 pub use custom_mode_authorized::CustomModeAuthorized;
+mod custom_mode_name_too_long;
+pub use custom_mode_name_too_long::CustomModeNameTooLong;
 mod group_name_unique_per_vm;
 pub use group_name_unique_per_vm::GroupNameUniquePerVm;
 mod states_not_empty;

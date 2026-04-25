@@ -400,6 +400,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::CreatedNotLinked,
+            Box::new(orchestration::OrchestrationStatesReferenceValid::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
             Box::new(RpcChannelUniquePerService::default()),
         )
         .add_context_condition(

@@ -44,7 +44,6 @@ impl VmSymbol {
         &self,
         symbol_table: &'a SymbolTable,
     ) -> Vec<&'a ServiceBundleInstanceSymbol> {
-        symbol_table.panic_if_not_linked();
         self.service_bundle_instances
             .iter()
             .map(|id| symbol_table.get_service_bundle_instance_symbol(id).unwrap())

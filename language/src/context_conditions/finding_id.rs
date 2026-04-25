@@ -198,6 +198,10 @@ macro_rules! finding_ids {
             E416: (0x416, CustomModeAuthorized),
             /// Orchestration condition must use a valid sequence of parentheses
             E417: (0x417, ConditionParenthesesValid),
+            /// Instances states in instance orchestration must reference valid instances
+            E418: (0x418, InstancesStatesReferenceValid),
+            /// Groups states in VM orchestration must reference valid groups
+            E419: (0x419, GroupsStatesReferenceValid),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

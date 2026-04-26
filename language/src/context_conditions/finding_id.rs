@@ -206,6 +206,8 @@ macro_rules! finding_ids {
             E418: (0x418, InstancesStatesReferenceValid),
             /// Groups states in VM orchestration must reference valid groups
             E419: (0x419, GroupsStatesReferenceValid),
+            /// Health period must be greater than 0
+            E41A: (0x41A, HealthPeriodPositive),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

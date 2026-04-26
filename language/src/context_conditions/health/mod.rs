@@ -14,5 +14,7 @@
  * limitations under the License.
  */
 
+mod num_periods_positive;
+pub use num_periods_positive::HealthNumPeriodsPositive;
 mod period_positive;
 pub use period_positive::HealthPeriodPositive;

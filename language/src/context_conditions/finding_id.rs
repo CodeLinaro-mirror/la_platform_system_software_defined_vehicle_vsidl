@@ -208,6 +208,8 @@ macro_rules! finding_ids {
             E419: (0x419, GroupsStatesReferenceValid),
             /// Health period must be greater than 0
             E41A: (0x41A, HealthPeriodPositive),
+            /// Health num_periods must be greater than 0
+            E41B: (0x41B, HealthNumPeriodsPositive),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

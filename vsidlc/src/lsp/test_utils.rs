@@ -102,6 +102,9 @@ host {
       name: "manager-inst"
       qos {
         topic: "front-right"
+        config {
+          qos_period_threshold_ms: 8
+        }
       }
     }
   }

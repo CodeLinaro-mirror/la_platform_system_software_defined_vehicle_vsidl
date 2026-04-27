@@ -30,7 +30,7 @@ host {
             name: "inst1"
 
             qos {
-              topic: "topic1"
+              topic: "data-topic"
               config {
                 qos_period_threshold_ms: 12
                 qos_latency_threshold_ms: 13

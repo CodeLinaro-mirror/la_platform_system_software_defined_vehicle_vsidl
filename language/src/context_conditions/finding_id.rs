@@ -157,6 +157,8 @@ macro_rules! finding_ids {
             E318: (0x318, InstanceNameUniquePerBundle),
             /// Group names must be unique per VM
             E319: (0x319, GroupNameUniquePerVm),
+            /// QoS topic must be unique per instance
+            E31A: (0x31A, QosTopicUniquePerInstance),
             // -- Structural Errors --
             /// SdvPublication annotation must include a positive message_count
             E401: (0x401, SdvPublicationMessageCountPositive),
@@ -210,6 +212,8 @@ macro_rules! finding_ids {
             E41A: (0x41A, HealthPeriodPositive),
             /// Health num_periods must be greater than 0
             E41B: (0x41B, HealthNumPeriodsPositive),
+            /// At least one QoS threshold must be provided
+            E41C: (0x41C, QosThresholdMandatory),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

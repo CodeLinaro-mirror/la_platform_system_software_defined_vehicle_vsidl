@@ -473,7 +473,7 @@ mod tests {
     #[tokio::test]
     async fn test_try_get_data_from_remote_agent() {
         // setup Binder thread pool to enable use of Comms "listener" API.
-        sdv_dump::ProcessState::start_thread_pool();
+        sdv_debug_utils::ProcessState::start_thread_pool();
 
         let data_types =
             HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]);
@@ -525,7 +525,7 @@ mod tests {
     #[tokio::test]
     async fn test_try_get_data_from_agent() {
         // setup Binder thread pool to enable use of Comms "listener" API.
-        sdv_dump::ProcessState::start_thread_pool();
+        sdv_debug_utils::ProcessState::start_thread_pool();
 
         let data_types =
             HashSet::from([DataType::SomeIp, DataType::Diagnostics, DataType::VsidlSchemas]);
@@ -665,7 +665,7 @@ mod tests {
         Fut: Future<Output = ()>,
     {
         // setup Binder thread pool to enable use of Comms "listener" API.
-        sdv_dump::ProcessState::start_thread_pool();
+        sdv_debug_utils::ProcessState::start_thread_pool();
 
         let fqin_str = format!("ignored:com.android.sdv.sample.vsidl_provider.Client/{test_name}");
         let ctx = ContextRef::create(ServiceFqin::from_str(&fqin_str).expect("Valid ServiceFqin"));
@@ -759,7 +759,7 @@ mod tests {
     #[tokio::test]
     async fn test_create_client_is_unavailable() {
         // setup Binder thread pool to enable use of Comms "listener" API.
-        sdv_dump::ProcessState::start_thread_pool();
+        sdv_debug_utils::ProcessState::start_thread_pool();
 
         let ctx = ContextRef::create(
             ServiceFqin::from_str(

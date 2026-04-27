@@ -43,7 +43,7 @@ rust_defaults {
         "libfutures_executor",
         "libvsidl_provider_agent_api",
         "libvsidl_provider_agent_protos",
-        "libsdv_dump",
+        "libsdv_debug_utils",
         "libstrum",
     ],
     proc_macros: [

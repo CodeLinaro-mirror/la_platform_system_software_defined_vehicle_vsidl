@@ -29,7 +29,7 @@ rust_binary {
         "libtokio",
         "libsdv_config_provider",
         "libclap",
-        "libsdv_dump",
+        "libsdv_debug_utils",
     ],
     required: ["com.android.sdv.sample.vsidl_provider"],
 }
@@ -49,7 +49,7 @@ rust_test {
         "liblog_rust",
         "libsdv_comms_rs",
         "libsdv_config_provider",
-        "libsdv_dump",
+        "libsdv_debug_utils",
         "libsdv_log_rust",
         "libsdv_status_rs",
         "libtokio",

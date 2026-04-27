@@ -17,7 +17,7 @@ package {
 }
 
 prebuilt_etc {
-    name: "sdv.system_graph.Manager.health_config",
+    name: "sdv.system_graph.myapex.Manager.health_config",
     src: "manager.textproto",
     filename: "manager.textproto",
     relative_install_path: "health",

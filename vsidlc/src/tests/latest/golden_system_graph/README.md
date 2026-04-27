@@ -14,11 +14,11 @@
   limitations under the License.
 -->
 
-# VSIDL+Middleware based samples for sdv.system_graph.MyApex
+# VSIDL+Middleware based samples for sdv.system_graph.myapex
 
 This output directory contains the following APEX packages:
 
-*   **sdv.system_graph.MyApex**
+*   **sdv.system_graph.myapex**
     *   Service Bundle: `Manager` (version 0.1 Alpha)
 
 ## Folder structure
@@ -54,7 +54,7 @@ Add the module to PRODUCT_PACKAGES by adding:
 
 ```make
 PRODUCT_PACKAGES += \
-    sdv.system_graph.MyApex \
+    sdv.system_graph.myapex \
     vm_my_vm_orchestration_configurations
 ```
 
@@ -86,7 +86,7 @@ adb root
 Service bundles can be started manually on a device with the following commands:
 
 ```bash
-adb shell sdv_service_bundle start local-vm:sdv.system_graph.MyApex.Manager/inst1
+adb shell sdv_service_bundle start local-vm:sdv.system_graph.myapex.Manager/inst1
 ```
 
 ### Orchestration
@@ -108,5 +108,5 @@ merging the configs.
 You can observe the logs using `adb logcat`:
 
 ```bash
-adb logcat *:F sdv_system_graph_MyApex_Manager_instance:*
+adb logcat *:F sdv_system_graph_myapex_Manager_instance:*
 ```

@@ -16,11 +16,11 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Apex to store the sdv.system_graph.MyApex sample.
+// Apex to store the sdv.system_graph.myapex sample.
 apex {
-    name: "sdv.system_graph.MyApex",
+    name: "sdv.system_graph.myapex",
     native_shared_libs: [
-        "libsdv_lm_sdv_system_graph_manager",
+        "libsdv_lm_sdv_system_graph_myapex_manager",
     ],
     // Security contexts to files in the APEX.
     file_contexts: "file_contexts",
@@ -31,20 +31,20 @@ apex {
     compile_multilib: "both",
     prebuilts: [
         // SDV service bundles manifest file.
-        "sdv.system_graph.MyApex.manifest",
+        "sdv.system_graph.myapex.manifest",
         // Linker configuration to enable loading library from apex.
-        "sdv.system_graph.MyApex.linker-config",
+        "sdv.system_graph.myapex.linker-config",
         // Authorization policy files.
-        "sdv.system_graph.Manager.permissions.config",
+        "sdv.system_graph.myapex.Manager.permissions.config",
         // Orchestration configuration.
         "vm_my_vm_orchestration_configurations",
         "MyVM.Manager.orch.config",
         // Health configuration.
-        "sdv.system_graph.Manager.health_config",
+        "sdv.system_graph.myapex.Manager.health_config",
 
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
-    key: "sdv.system_graph.MyApex.apex_key",
+    key: "sdv.system_graph.myapex.apex_key",
     updatable: true,
     min_sdk_version: "35",
     product_specific: true,
@@ -52,14 +52,14 @@ apex {
 
 // The key for signing the apex.
 apex_key {
-    name: "sdv.system_graph.MyApex.apex_key",
-    public_key: "sdv.system_graph.MyApex.avbpubkey",
-    private_key: "sdv.system_graph.MyApex.pem",
+    name: "sdv.system_graph.myapex.apex_key",
+    public_key: "sdv.system_graph.myapex.avbpubkey",
+    private_key: "sdv.system_graph.myapex.pem",
 }
 
 // SDV manifest file with the metadata information about service bundles stored in the apex.
 prebuilt_etc {
-    name: "sdv.system_graph.MyApex.manifest",
+    name: "sdv.system_graph.myapex.manifest",
     // The source name of the manifest file.
     src: "sdv_service_bundles_manifest.textproto",
     // The name of the installed file shall be `sdv_service_bundles_manifest.textproto`.
@@ -71,7 +71,7 @@ prebuilt_etc {
 
 // The linker config to allow libraries for the apex to be linkable.
 linker_config {
-    name: "sdv.system_graph.MyApex.linker-config",
+    name: "sdv.system_graph.myapex.linker-config",
     src: "linker.config.json",
     // Disable direct installation of the linker config to one of the partitions.
     // The linker configuration will be used only inside of service bundles registry apexes.

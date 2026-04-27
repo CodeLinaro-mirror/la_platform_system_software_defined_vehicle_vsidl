@@ -23,7 +23,7 @@ group_mapping {
 }
 
 service_bundle_config {
-    package_name: "sdv.system_graph"
+    package_name: "sdv.system_graph.myapex"
     service_bundle_name: "Manager"
     instance: "inst1"
 

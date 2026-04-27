@@ -20,8 +20,8 @@ package {
 }
 
 rust_library {
-    name: "libsdv_mw_rs_sdv_system_graph_manager",
-    crate_name: "sdv_mw_rs_sdv_system_graph_manager",
+    name: "libsdv_mw_rs_sdv_system_graph_myapex_manager",
+    crate_name: "sdv_mw_rs_sdv_system_graph_myapex_manager",
     crate_root: "service_bundle.rs",
     srcs: [
         "service_bundle.rs",

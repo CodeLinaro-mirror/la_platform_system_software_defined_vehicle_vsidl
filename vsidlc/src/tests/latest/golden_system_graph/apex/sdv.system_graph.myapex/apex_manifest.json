@@ -1,5 +1,5 @@
 {
-  "name": "sdv.system_graph.MyApex",
+  "name": "sdv.system_graph.myapex",
   "version": 1,
   "requireNativeLibs": [
     "libsdv_comms_ctx_ffi.so",

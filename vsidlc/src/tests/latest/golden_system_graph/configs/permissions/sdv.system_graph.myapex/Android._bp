@@ -17,9 +17,9 @@ package {
 
 // Permissions policy for Manager service bundle.
 prebuilt_etc {
-    name: "sdv.system_graph.Manager.permissions.config",
+    name: "sdv.system_graph.myapex.Manager.permissions.config",
     relative_install_path: "permissions",
-    src: "sdv.system_graph.Manager.textproto",
-    filename: "sdv.system_graph.Manager.textproto",
+    src: "sdv.system_graph.myapex.Manager.textproto",
+    filename: "sdv.system_graph.myapex.Manager.textproto",
     installable: false,
 }

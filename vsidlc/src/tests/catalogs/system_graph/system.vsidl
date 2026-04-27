@@ -14,19 +14,10 @@
 
 package: "sdv.system_graph"
 
-service_bundle {
-    name: "Manager"
-    publisher {
-        message: "sdv.system_graph.Data"
-        topic: "data-topic"
-        capacity: 10
-    }
-}
-
 apex {
-    name: "MyApex"
+    name: "myapex"
     service_bundle {
-        name: "sdv.system_graph.Manager"
+        name: "sdv.system_graph.myapex.Manager"
     }
 }
 
@@ -35,7 +26,7 @@ host {
     vm {
         name: "MyVM"
         service_bundle_instance {
-            service_bundle: "sdv.system_graph.Manager"
+            service_bundle: "sdv.system_graph.myapex.Manager"
             name: "inst1"
 
             qos {

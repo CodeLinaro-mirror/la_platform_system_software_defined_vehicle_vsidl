@@ -135,6 +135,8 @@ macro_rules! finding_ids {
             E313: (0x313, ProtoFqnDuplicate),
             /// Topics must be globally unique across all publishers
             E314: (0x314, TopicNameUnique),
+            /// APEXes must have unique fully-qualified names
+            E315: (0x315, ApexFqnDuplicate),
             // -- Structural Errors --
             /// SdvPublication annotation must include a positive message_count
             E401: (0x401, SdvPublicationMessageCountPositive),

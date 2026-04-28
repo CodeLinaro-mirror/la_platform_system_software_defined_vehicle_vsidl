@@ -16,3 +16,5 @@
 
 mod name_convention;
 pub use name_convention::ApexNameConvention;
+mod name_unique;
+pub use name_unique::ApexNameUnique;

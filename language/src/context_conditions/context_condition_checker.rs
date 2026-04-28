@@ -305,6 +305,10 @@ impl ContextConditionChecker {
     pub fn enable_latest(&mut self) {
         self.add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(apex::ApexNameConvention::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(TopicNameKebabCase::default()),
         )
         .add_context_condition(SymbolTableState::NotCreated, Box::new(TopicNameTooLong::default()))

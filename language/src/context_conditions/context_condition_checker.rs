@@ -331,6 +331,18 @@ impl ContextConditionChecker {
             Box::new(UserDefinedNamesOnlyOneTopic::default()), // Checks user_defined_name usage
         )
         .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpMappingTypeConflict::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpEventCapacity::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpEventTopicCapacityMandatory::default()),
+        )
+        .add_context_condition(
             SymbolTableState::CreatedNotLinked,
             Box::new(RpcChannelUniquePerService::default()),
         )
@@ -518,6 +530,10 @@ impl Default for ContextConditionChecker {
             .add_context_condition(
                 SymbolTableState::NotCreated,
                 Box::new(ProtoDescriptorNameTooLong::default()),
+            )
+            .add_context_condition(
+                SymbolTableState::NotCreated,
+                Box::new(ProtoPackageNameTooLong::default()),
             )
             .add_context_condition(
                 SymbolTableState::NotCreated,
@@ -712,7 +728,7 @@ mod tests {
         checker.disable_finding_id(finding_id);
 
         // WHEN adding a finding with the disabled id
-        checker.finding_collector.error(finding_id, "test", Vec::new());
+        checker.finding_collector.error(finding_id, "test", None, Vec::new());
 
         // THEN there's no finding (because it's disabled)
         assert!(checker.finding_collector.findings().is_empty());

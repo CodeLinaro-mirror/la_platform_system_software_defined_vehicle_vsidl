@@ -242,8 +242,38 @@ fn extract_ranges(ranges: &mut Vec<FoldingRange>, pair: pest::iterators::Pair<Ru
         ranges.push(range);
     }
 
-    for inner_pair in pair.into_inner() {
-        extract_ranges(ranges, inner_pair);
+    let mut inner_pairs = pair.into_inner().peekable();
+    while let Some(inner_pair) = inner_pairs.next() {
+        if inner_pair.as_rule() == Rule::COMMENT {
+            let start_pos = inner_pair.as_span().start_pos();
+            let mut end_pos = inner_pair.as_span().end_pos();
+            let mut comment_count = 1;
+
+            while let Some(next_pair) = inner_pairs.peek() {
+                if next_pair.as_rule() == Rule::COMMENT {
+                    end_pos = next_pair.as_span().end_pos();
+                    comment_count += 1;
+                    inner_pairs.next();
+                } else {
+                    break;
+                }
+            }
+
+            if comment_count > 1 {
+                let (start_line, _) = start_pos.line_col();
+                let (end_line, _) = end_pos.line_col();
+                ranges.push(FoldingRange {
+                    start_line: (max(start_line, 1) - 1) as u32,
+                    start_character: None,
+                    end_line: (max(end_line, 1) - 1) as u32,
+                    end_character: None,
+                    kind: Some(FoldingRangeKind::Comment),
+                    collapsed_text: None,
+                });
+            }
+        } else {
+            extract_ranges(ranges, inner_pair);
+        }
     }
 }
 
@@ -332,6 +362,123 @@ mod tests {
             assert_eq!(ranges[i].kind, expected.kind);
             assert_eq!(ranges[i].collapsed_text, expected.collapsed_text);
         }
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_comment_folding_ranges() -> anyhow::Result<()> {
+        // GIVEN a VSIDL file with a large comment header
+        let vsidl_content = r##"# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+package: "com.sdv.tm"
+"##;
+        let document_store = Arc::new(Mutex::new(HashMap::new()));
+        let uri = Url::parse("file:///test.vsidl").unwrap();
+        document_store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(uri.clone(), vsidl_content.to_string());
+        let file_provider = LspFileProvider {
+            document_store,
+            file_hashes: Arc::new(Mutex::new(HashMap::new())),
+            disk_fallback: DiskFileProvider,
+        };
+
+        let params = FoldingRangeParams {
+            text_document: TextDocumentIdentifier { uri },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        };
+
+        // WHEN folding ranges are requested
+        let result = folding_ranges(params, &file_provider)?;
+
+        // THEN a folding range for the comment is returned
+        assert!(result.is_some());
+        let ranges: Vec<FoldingRange> = serde_json::from_value(result.unwrap())?;
+
+        // Check if there is any folding range with kind Comment
+        let comment_range =
+            ranges.iter().find(|r| r.kind == Some(lsp_types::FoldingRangeKind::Comment));
+        assert!(
+            comment_range.is_some(),
+            "Expected a comment folding range, but found: {:?}",
+            ranges
+        );
+
+        let range = comment_range.unwrap();
+        assert_eq!(range.start_line, 0);
+        assert_eq!(range.end_line, 12);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_no_comment_folding_for_inline_comments() -> anyhow::Result<()> {
+        // GIVEN a VSIDL file with single line and inline comments
+        let vsidl_content = r##"# This is a single line comment.
+package: "com.sdv.tm" # This is an inline comment.
+sdv_service_bundle { # Comment after brace
+  name: "MyBundle"
+}
+"##;
+        let document_store = Arc::new(Mutex::new(HashMap::new()));
+        let uri = Url::parse("file:///test.vsidl").unwrap();
+        document_store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(uri.clone(), vsidl_content.to_string());
+        let file_provider = LspFileProvider {
+            document_store,
+            file_hashes: Arc::new(Mutex::new(HashMap::new())),
+            disk_fallback: DiskFileProvider,
+        };
+
+        let params = FoldingRangeParams {
+            text_document: TextDocumentIdentifier { uri },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        };
+
+        // WHEN folding ranges are requested
+        let result = folding_ranges(params, &file_provider)?;
+
+        // THEN no folding range for comments is returned (since they are not consecutive on their own)
+        assert!(result.is_some());
+        let ranges: Vec<FoldingRange> = serde_json::from_value(result.unwrap())?;
+
+        let comment_ranges: Vec<&FoldingRange> = ranges
+            .iter()
+            .filter(|r| r.kind == Some(lsp_types::FoldingRangeKind::Comment))
+            .collect();
+
+        assert!(
+            comment_ranges.is_empty(),
+            "Expected no comment folding ranges, but found: {:?}",
+            comment_ranges
+        );
+
+        // AND a folding range for the sdv_service_bundle is still returned
+        let bundle_range =
+            ranges.iter().find(|r| r.kind == Some(lsp_types::FoldingRangeKind::Region));
+        assert!(
+            bundle_range.is_some(),
+            "Expected an sdv_service_bundle folding range, but found: {:?}",
+            ranges
+        );
 
         Ok(())
     }

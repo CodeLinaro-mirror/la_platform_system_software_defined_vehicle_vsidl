@@ -33,7 +33,7 @@ impl SymbolTableChecker for ServiceBundleInApex {
     fn before_checks(&mut self, symbol_table: &SymbolTable) {
         // To avoid printing warnings for catalogs that don't use the system graph,
         // this check is only enabled if there is at least one `apex` block
-        self.check_disabled = !symbol_table.get_all_apex_symbols().is_empty();
+        self.check_disabled = symbol_table.get_all_apex_symbols().is_empty();
     }
 
     fn check_service_bundle(&mut self, symbol_table: &SymbolTable, bundle: &ServiceBundleSymbol) {
@@ -87,13 +87,19 @@ mod tests {
 
     #[test]
     fn test_service_bundle_not_in_apex_warning() {
-        // GIVEN a catalog with a service bundle but no APEX
+        // GIVEN a catalog with a service bundle and an unrelated APEX
         let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         vsidl_entry.package = "com.google.sdv".to_string();
+
         let mut bundle = ServiceBundle::new();
         bundle.name = "MyService".to_string();
         vsidl_entry.service_bundle.push(bundle);
+
+        let mut apex = Apex::new();
+        apex.name = "other_apex".to_string();
+        vsidl_entry.apex.push(apex);
+
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
 
         let mut creator = SymbolTableCreator::new();
@@ -144,6 +150,7 @@ mod tests {
 
         // THEN should be ok
         assert!(check.is_ok());
+        assert!(!check.has_findings());
     }
 
     #[test]
@@ -152,10 +159,16 @@ mod tests {
         let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         vsidl_entry.package = "com.google.sdv".to_string();
+
         let mut bundle = ServiceBundle::new();
         bundle.name = "MyService".to_string();
         bundle.build_cfg.mut_or_insert_default().skip_codegen = Some(true);
         vsidl_entry.service_bundle.push(bundle);
+
+        let mut apex = Apex::new();
+        apex.name = "other_apex".to_string();
+        vsidl_entry.apex.push(apex);
+
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
 
         let mut creator = SymbolTableCreator::new();
@@ -169,5 +182,33 @@ mod tests {
 
         // THEN should be ok
         assert!(check.is_ok());
+        assert!(!check.has_findings());
+    }
+
+    #[test]
+    fn test_service_bundle_no_apex_ok() {
+        // GIVEN a catalog with a service bundle and NO APEX blocks
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        vsidl_entry.package = "com.google.sdv".to_string();
+
+        let mut bundle = ServiceBundle::new();
+        bundle.name = "MyService".to_string();
+        vsidl_entry.service_bundle.push(bundle);
+
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        // WHEN executing context condition
+        let mut check = ServiceBundleInApex::default();
+        check.check_linked_symbol_table(linker.symbol_table());
+
+        // THEN should not have findings
+        assert!(check.is_ok());
+        assert!(!check.has_findings());
     }
 }

@@ -3,10 +3,12 @@ Y
 sdv.tests.soa.transmissionTirePressure"-
 'sdv.tests.soa.transmission.TirePressure|5
 'sdv.tests.soa.transmission.TirePressure
-tire.proto‘
+tire.protoÀ
 
 tire.protosdv.tests.soa.transmission"*
 TirePressure
 pressure (Rpressure"3
 TireTemperature 
-temperature (Rtemperaturebproto3
+temperature (Rtemperature"-
+SubscriberOnlyMessage
+value (Rvaluebproto3

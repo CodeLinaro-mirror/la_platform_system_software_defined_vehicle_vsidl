@@ -1382,7 +1382,7 @@ mod test {
             .expect("Failed to generate VSIDL runtime config");
 
         // THEN
-        assert_eq!(vsidl_config.unit_type_mapping.len(), 2);
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 3);
         println!("{:?}", vsidl_config.unit_type_mapping);
         assert_that!(
             vsidl_config.unit_type_mapping,
@@ -1411,6 +1411,19 @@ mod test {
                     })),
                     ..Default::default()
                 }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: "sdv.tests.soa.transmission".to_string(),
+                    service_bundle_name: "".to_string(),
+                    type_name: "SubscriberOnlyMessage".to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: "sdv.tests.soa.transmission.SubscriberOnlyMessage"
+                            .to_string(),
+                        message_size: 6,
+                        message_count: 2,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
             ]
         );
     }
@@ -1426,7 +1439,7 @@ mod test {
             .expect("Failed to generate VSIDL runtime config");
 
         // THEN
-        assert_eq!(vsidl_config.descriptor_mapping.len(), 2);
+        assert_eq!(vsidl_config.descriptor_mapping.len(), 3);
         assert_that!(
             vsidl_config.descriptor_mapping,
             contains_each![
@@ -1437,6 +1450,11 @@ mod test {
                 }),
                 eq(&MessageDescriptorMapping {
                     message_name: "sdv.tests.soa.transmission.TireTemperature".to_string(),
+                    file_name: "tire.proto".to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "sdv.tests.soa.transmission.SubscriberOnlyMessage".to_string(),
                     file_name: "tire.proto".to_string(),
                     ..Default::default()
                 }),

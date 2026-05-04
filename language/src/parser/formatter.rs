@@ -302,24 +302,15 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::host_vm_service_bundle_instance
         | Rule::vm_orchestration_group
         | Rule::vm_orchestration_state
+        | Rule::state_groups_states
         | Rule::instance_orchestration_state
+        | Rule::state_instances_states
         | Rule::service_bundle_instance_orchestration
         | Rule::service_bundle_instance_health
         | Rule::service_bundle_instance_qos
         | Rule::qos_config => {
             let keyword = get_first_word(pair.as_str());
             format_block(result, keyword, pair.into_inner(), context)
-        }
-
-        Rule::state_instances_states => {
-            let indent = context.get_indent();
-            result.push_str(&indent);
-            result.push_str("instances_states {\n");
-            context.indent();
-            format_children(result, pair.into_inner(), context);
-            context.dedent();
-            result.push_str(&indent);
-            result.push_str("}\n");
         }
 
         // Type System Blocks
@@ -463,9 +454,9 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::group_subgroup
         | Rule::group_subgroup_of
         | Rule::state_condition
-        | Rule::instances_states_destroy
-        | Rule::instances_states_start
-        | Rule::instances_states_create
+        | Rule::states_destroy
+        | Rule::states_start
+        | Rule::states_create
         | Rule::service_bundle_instance_service_bundle
         | Rule::service_bundle_instance_name
         | Rule::service_bundle_instance_group

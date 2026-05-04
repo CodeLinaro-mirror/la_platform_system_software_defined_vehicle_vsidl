@@ -38,13 +38,15 @@ use vsidl_v1::someip::some_ip_mapping::{
 use vsidl_v1::someip::SomeIpMapping;
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
-use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
-use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
+use vsidl_v1::syntax::host::vm::{
+    GroupsStates, InstancesStates, Orchestration, ServiceBundleInstance,
+};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::{
@@ -316,6 +318,18 @@ impl<'a> VsidlVisitorMut for SpanSourceRemapper<'a> {
         self.update_spans(&mut node.destroy_span);
         self.update_spans(&mut node.start_span);
         self.update_spans(&mut node.create_span);
+    }
+
+    fn start_visit_groups_states(&mut self, node: &mut GroupsStates) {
+        self.update_message_field_span(&mut node.span);
+        self.update_spans(&mut node.destroy_span);
+        self.update_spans(&mut node.start_span);
+        self.update_spans(&mut node.create_span);
+    }
+
+    fn start_visit_instance_orchestration_state(&mut self, node: &mut InstanceOrchestrationState) {
+        self.update_message_field_span(&mut node.span);
+        self.update_message_field_span(&mut node.condition_span);
     }
 
     fn start_visit_service_bundle_instance(&mut self, node: &mut ServiceBundleInstance) {

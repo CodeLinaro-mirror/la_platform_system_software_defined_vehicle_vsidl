@@ -291,6 +291,40 @@ message Apex {
 message Host {
   // Defines a VM within a host
   message Vm {
+    // Defines target states for service bundle instances
+    message InstancesStates {
+      // List of instances to destroy.
+      repeated string destroy = 1;
+      // List of instances to start.
+      repeated string start = 2;
+      // List of instances to create.
+      repeated string create = 3;
+
+      // Parsing metadata that describes where the syntax element was found
+      // in the input. Do not fill fields of this type manually.
+      Span span = 10000;
+      repeated Span destroy_span = 10001;
+      repeated Span start_span = 10002;
+      repeated Span create_span = 10003;
+    }
+
+    // Defines target states for orchestrator groups
+    message GroupsStates {
+      // List of groups to destroy.
+      repeated string destroy = 1;
+      // List of groups to start.
+      repeated string start = 2;
+      // List of groups to create.
+      repeated string create = 3;
+
+      // Parsing metadata that describes where the syntax element was found
+      // in the input. Do not fill fields of this type manually.
+      Span span = 10000;
+      repeated Span destroy_span = 10001;
+      repeated Span start_span = 10002;
+      repeated Span create_span = 10003;
+    }
+
     // Defines orchestration configuration for a VM
     message Orchestration {
       // Defines a group of service bundle instances
@@ -312,27 +346,10 @@ message Host {
 
       // Defines a lifecycle state transition
       message OrchestrationState {
-        // Defines target states for instance groups
-        message InstancesStates {
-          // List of groups/instances to destroy.
-          repeated string destroy = 1;
-          // List of groups/instances to start.
-          repeated string start = 2;
-          // List of groups/instances to create.
-          repeated string create = 3;
-
-          // Parsing metadata that describes where the syntax element was found
-          // in the input. Do not fill fields of this type manually.
-          Span span = 10000;
-          repeated Span destroy_span = 10001;
-          repeated Span start_span = 10002;
-          repeated Span create_span = 10003;
-        }
-
         // Optional. Condition for the state transition.
         optional string condition = 1;
-        // Required. Target states for instances.
-        InstancesStates instances_states = 2;
+        // Required. Target states for groups.
+        GroupsStates groups_states = 2;
 
         // Parsing metadata that describes where the syntax element was found in
         // the input. Do not fill fields of this type manually.
@@ -354,8 +371,20 @@ message Host {
     message ServiceBundleInstance {
       // Defines orchestration configuration for an instance
       message InstanceOrchestration {
+        // Defines a lifecycle state transition for an instance
+        message OrchestrationState {
+          // Optional. Condition for the state transition.
+          optional string condition = 1;
+          // Required. Target states for instances.
+          InstancesStates instances_states = 2;
+
+          // Parsing metadata that describes where the syntax element was found
+          // in the input. Do not fill fields of this type manually.
+          Span span = 10000;
+          Span condition_span = 10001;
+        }
         // List of state transitions for the instance.
-        repeated Host.Vm.Orchestration.OrchestrationState state = 1;
+        repeated OrchestrationState state = 1;
         // Optional. Number of retries.
         optional int32 retries = 2;
         // List of custom modes.
@@ -367,7 +396,6 @@ message Host {
         Span retries_span = 10001;
         repeated Span custom_mode_span = 10002;
       }
-
       // Defines health monitoring configuration for an instance
       message Health {
         // Required. Initial delay in milliseconds.

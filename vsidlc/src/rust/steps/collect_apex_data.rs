@@ -504,17 +504,17 @@ impl CollectApexData {
                             vm_states.push(OrchestrationStateApexData {
                                 condition: state.condition.clone(),
                                 destroyed: state
-                                    .instances_states
+                                    .groups_states
                                     .as_ref()
                                     .map(|is| is.destroy.clone())
                                     .unwrap_or_default(),
                                 started: state
-                                    .instances_states
+                                    .groups_states
                                     .as_ref()
                                     .map(|is| is.start.clone())
                                     .unwrap_or_default(),
                                 created: state
-                                    .instances_states
+                                    .groups_states
                                     .as_ref()
                                     .map(|is| is.create.clone())
                                     .unwrap_or_default(),

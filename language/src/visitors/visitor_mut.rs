@@ -27,12 +27,14 @@ use std::path::PathBuf;
 use vsidl_v1::annotations::SdvPublication;
 // Core VSIDL
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
-use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::{Health, InstanceOrchestration};
-use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
+use vsidl_v1::syntax::host::vm::{
+    GroupsStates, InstancesStates, Orchestration, ServiceBundleInstance,
+};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::{
@@ -500,16 +502,16 @@ pub trait VsidlVisitorMut: AsDynVisitorMut {
     /// * `_node`: A mutable reference to the [OrchestrationState] being visited.
     fn end_visit_orchestration_state(&mut self, _node: &mut OrchestrationState) {}
 
-    /// Called before visiting the children of a mutable [InstancesStates] node.
+    /// Called before visiting the children of a mutable [GroupsStates] node.
     ///
     /// # Parameters
-    /// * `_node`: A mutable reference to the [InstancesStates] being visited.
-    fn start_visit_instances_states(&mut self, _node: &mut InstancesStates) {}
-    /// Called after visiting the children of a mutable [InstancesStates] node.
+    /// * `_node`: A mutable reference to the [GroupsStates] being visited.
+    fn start_visit_groups_states(&mut self, _node: &mut GroupsStates) {}
+    /// Called after visiting the children of a mutable [GroupsStates] node.
     ///
     /// # Parameters
-    /// * `_node`: A mutable reference to the [InstancesStates] being visited.
-    fn end_visit_instances_states(&mut self, _node: &mut InstancesStates) {}
+    /// * `_node`: A mutable reference to the [GroupsStates] being visited.
+    fn end_visit_groups_states(&mut self, _node: &mut GroupsStates) {}
 
     /// Called before visiting the children of a mutable [ServiceBundleInstance] node.
     ///
@@ -532,6 +534,29 @@ pub trait VsidlVisitorMut: AsDynVisitorMut {
     /// # Parameters
     /// * `_node`: A mutable reference to the [InstanceOrchestration] being visited.
     fn end_visit_instance_orchestration(&mut self, _node: &mut InstanceOrchestration) {}
+
+    /// Called before visiting the children of a mutable [InstanceOrchestrationState] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [InstanceOrchestrationState] being visited.
+    fn start_visit_instance_orchestration_state(&mut self, _node: &mut InstanceOrchestrationState) {
+    }
+    /// Called after visiting the children of a mutable [InstanceOrchestrationState] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [InstanceOrchestrationState] being visited.
+    fn end_visit_instance_orchestration_state(&mut self, _node: &mut InstanceOrchestrationState) {}
+
+    /// Called before visiting the children of a mutable [InstancesStates] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [InstancesStates] being visited.
+    fn start_visit_instances_states(&mut self, _node: &mut InstancesStates) {}
+    /// Called after visiting the children of a mutable [InstancesStates] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A mutable reference to the [InstancesStates] being visited.
+    fn end_visit_instances_states(&mut self, _node: &mut InstancesStates) {}
 
     /// Called before visiting the children of a mutable [Health] node.
     ///
@@ -2633,8 +2658,8 @@ impl AstNodeMut for OrchestrationState {
     }
 
     fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
-        if let MessageField(Some(instances_states)) = &mut self.instances_states {
-            instances_states.accept(visitor);
+        if let MessageField(Some(groups_states)) = &mut self.groups_states {
+            groups_states.accept(visitor);
         }
     }
 }
@@ -2647,6 +2672,30 @@ impl AstNodeMut for InstancesStates {
     }
 
     fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
+}
+
+impl AstNodeMut for GroupsStates {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_groups_states(self);
+        self.traverse(visitor);
+        visitor.end_visit_groups_states(self);
+    }
+
+    fn traverse(&mut self, _visitor: &mut dyn VsidlVisitorMut) {}
+}
+
+impl AstNodeMut for InstanceOrchestrationState {
+    fn accept(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        visitor.start_visit_instance_orchestration_state(self);
+        self.traverse(visitor);
+        visitor.end_visit_instance_orchestration_state(self);
+    }
+
+    fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
+        if let MessageField(Some(instances_states)) = &mut self.instances_states {
+            instances_states.accept(visitor);
+        }
+    }
 }
 
 impl AstNodeMut for ServiceBundleInstance {
@@ -3856,12 +3905,16 @@ mod test {
         mock.expect_end_visit_orchestration_group().times(1..).return_const(());
         mock.expect_start_visit_orchestration_state().times(1..).return_const(());
         mock.expect_end_visit_orchestration_state().times(1..).return_const(());
-        mock.expect_start_visit_instances_states().times(1..).return_const(());
-        mock.expect_end_visit_instances_states().times(1..).return_const(());
+        mock.expect_start_visit_groups_states().times(1..).return_const(());
+        mock.expect_end_visit_groups_states().times(1..).return_const(());
         mock.expect_start_visit_service_bundle_instance().times(1..).return_const(());
         mock.expect_end_visit_service_bundle_instance().times(1..).return_const(());
         mock.expect_start_visit_instance_orchestration().times(1..).return_const(());
         mock.expect_end_visit_instance_orchestration().times(1..).return_const(());
+        mock.expect_start_visit_instance_orchestration_state().times(1..).return_const(());
+        mock.expect_end_visit_instance_orchestration_state().times(1..).return_const(());
+        mock.expect_start_visit_instances_states().times(1..).return_const(());
+        mock.expect_end_visit_instances_states().times(1..).return_const(());
         mock.expect_start_visit_health().times(1..).return_const(());
         mock.expect_end_visit_health().times(1..).return_const(());
         mock.expect_start_visit_qos().times(1..).return_const(());

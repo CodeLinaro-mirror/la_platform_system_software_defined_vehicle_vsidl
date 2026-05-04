@@ -254,26 +254,26 @@ group_name = { "name" ~ ":" ~ string }
 group_subgroup = { "subgroup" ~ ":" ~ string }
 group_subgroup_of = { "subgroup_of" ~ ":" ~ string }
 
-vm_orchestration_state = { "state" ~ "{" ~ state_body ~ "}" }
-state_body = {
+vm_orchestration_state = { "state" ~ "{" ~ vm_state_body ~ "}" }
+vm_state_body = {
     (
         state_condition |
-        state_instances_states
+        state_groups_states
     )*
 }
 state_condition = { "condition" ~ ":" ~ string }
-state_instances_states = { "instances_states" ~ "{" ~ instances_states_body ~ "}" }
+state_groups_states = { "groups_states" ~ "{" ~ states_body ~ "}" }
 
-instances_states_body = {
+states_body = {
     (
-        instances_states_destroy |
-        instances_states_start |
-        instances_states_create
+        states_destroy |
+        states_start |
+        states_create
     )*
 }
-instances_states_destroy = { "destroy" ~ ":" ~ string }
-instances_states_start = { "start" ~ ":" ~ string }
-instances_states_create = { "create" ~ ":" ~ string }
+states_destroy = { "destroy" ~ ":" ~ string }
+states_start = { "start" ~ ":" ~ string }
+states_create = { "create" ~ ":" ~ string }
 
 service_bundle_instance_body = {
     (
@@ -300,7 +300,14 @@ instance_orchestration_body = {
         instance_orchestration_custom_mode
     )*
 }
-instance_orchestration_state = { "state" ~ "{" ~ state_body ~ "}" }
+instance_orchestration_state = { "state" ~ "{" ~ instance_state_body ~ "}" }
+instance_state_body = {
+    (
+        state_condition |
+        state_instances_states
+    )*
+}
+state_instances_states = { "instances_states" ~ "{" ~ states_body ~ "}" }
 instance_orchestration_retries = { "retries" ~ ":" ~ integer }
 instance_orchestration_custom_mode = { "custom_mode" ~ ":" ~ string }
 

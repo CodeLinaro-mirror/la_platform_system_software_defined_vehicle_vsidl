@@ -24,12 +24,14 @@ use std::path::PathBuf;
 
 use vsidl_v1::annotations::SdvPublication;
 // Core VSIDL
-use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::{Health, InstanceOrchestration};
-use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
+use vsidl_v1::syntax::host::vm::{
+    GroupsStates, InstancesStates, Orchestration, ServiceBundleInstance,
+};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::{
@@ -459,16 +461,16 @@ pub trait VsidlVisitor: AsDynVisitor {
     /// * `_node`: A reference to the [OrchestrationState] being visited.
     fn end_visit_orchestration_state(&mut self, _node: &OrchestrationState) {}
 
-    /// Called before visiting the children of a [InstancesStates] node.
+    /// Called before visiting the children of a [GroupsStates] node.
     ///
     /// # Parameters
-    /// * `_node`: A reference to the [InstancesStates] being visited.
-    fn start_visit_instances_states(&mut self, _node: &InstancesStates) {}
-    /// Called after visiting the children of a [InstancesStates] node.
+    /// * `_node`: A reference to the [GroupsStates] being visited.
+    fn start_visit_groups_states(&mut self, _node: &GroupsStates) {}
+    /// Called after visiting the children of a [GroupsStates] node.
     ///
     /// # Parameters
-    /// * `_node`: A reference to the [InstancesStates] being visited.
-    fn end_visit_instances_states(&mut self, _node: &InstancesStates) {}
+    /// * `_node`: A reference to the [GroupsStates] being visited.
+    fn end_visit_groups_states(&mut self, _node: &GroupsStates) {}
 
     /// Called before visiting the children of a [ServiceBundleInstance] node.
     ///
@@ -491,6 +493,28 @@ pub trait VsidlVisitor: AsDynVisitor {
     /// # Parameters
     /// * `_node`: A reference to the [InstanceOrchestration] being visited.
     fn end_visit_instance_orchestration(&mut self, _node: &InstanceOrchestration) {}
+
+    /// Called before visiting the children of a [InstanceOrchestrationState] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [InstanceOrchestrationState] being visited.
+    fn start_visit_instance_orchestration_state(&mut self, _node: &InstanceOrchestrationState) {}
+    /// Called after visiting the children of a [InstanceOrchestrationState] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [InstanceOrchestrationState] being visited.
+    fn end_visit_instance_orchestration_state(&mut self, _node: &InstanceOrchestrationState) {}
+
+    /// Called before visiting the children of a [InstancesStates] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [InstancesStates] being visited.
+    fn start_visit_instances_states(&mut self, _node: &InstancesStates) {}
+    /// Called after visiting the children of a [InstancesStates] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [InstancesStates] being visited.
+    fn end_visit_instances_states(&mut self, _node: &InstancesStates) {}
 
     /// Called before visiting the children of a [Health] node.
     ///
@@ -2412,8 +2436,8 @@ impl AstNode for OrchestrationState {
     }
 
     fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
-        if let MessageField(Some(instances_states)) = &self.instances_states {
-            instances_states.accept(visitor);
+        if let MessageField(Some(groups_states)) = &self.groups_states {
+            groups_states.accept(visitor);
         }
     }
 }
@@ -2426,6 +2450,30 @@ impl AstNode for InstancesStates {
     }
 
     fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
+impl AstNode for GroupsStates {
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_groups_states(self);
+        self.traverse(visitor);
+        visitor.end_visit_groups_states(self);
+    }
+
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
+impl AstNode for InstanceOrchestrationState {
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_instance_orchestration_state(self);
+        self.traverse(visitor);
+        visitor.end_visit_instance_orchestration_state(self);
+    }
+
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        if let MessageField(Some(instances_states)) = &self.instances_states {
+            instances_states.accept(visitor);
+        }
+    }
 }
 
 impl AstNode for ServiceBundleInstance {
@@ -3589,12 +3637,16 @@ mod test {
         mock.expect_end_visit_orchestration_group().times(1..).return_const(());
         mock.expect_start_visit_orchestration_state().times(1..).return_const(());
         mock.expect_end_visit_orchestration_state().times(1..).return_const(());
-        mock.expect_start_visit_instances_states().times(1..).return_const(());
-        mock.expect_end_visit_instances_states().times(1..).return_const(());
+        mock.expect_start_visit_groups_states().times(1..).return_const(());
+        mock.expect_end_visit_groups_states().times(1..).return_const(());
         mock.expect_start_visit_service_bundle_instance().times(1..).return_const(());
         mock.expect_end_visit_service_bundle_instance().times(1..).return_const(());
         mock.expect_start_visit_instance_orchestration().times(1..).return_const(());
         mock.expect_end_visit_instance_orchestration().times(1..).return_const(());
+        mock.expect_start_visit_instance_orchestration_state().times(1..).return_const(());
+        mock.expect_end_visit_instance_orchestration_state().times(1..).return_const(());
+        mock.expect_start_visit_instances_states().times(1..).return_const(());
+        mock.expect_end_visit_instances_states().times(1..).return_const(());
         mock.expect_start_visit_health().times(1..).return_const(());
         mock.expect_end_visit_health().times(1..).return_const(());
         mock.expect_start_visit_qos().times(1..).return_const(());

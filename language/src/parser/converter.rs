@@ -22,12 +22,14 @@ use crate::pest_parser::Rule;
 use pest::iterators::Pair;
 use protobuf::MessageField;
 use vsidl_v1::span::Span;
-use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::{Health, InstanceOrchestration};
-use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
+use vsidl_v1::syntax::host::vm::{
+    GroupsStates, InstancesStates, Orchestration, ServiceBundleInstance,
+};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::{
@@ -556,7 +558,7 @@ pub fn convert_to_vm_orchestration(pair: Pair<Rule>, file_path: &str) -> Orchest
                 orchestration.group.push(convert_to_group(item, file_path));
             }
             Rule::vm_orchestration_state => {
-                orchestration.state.push(convert_to_state(item, file_path));
+                orchestration.state.push(convert_to_vm_orchestration_state(item, file_path));
             }
             _ => (),
         }
@@ -596,14 +598,14 @@ pub fn convert_to_group(pair: Pair<Rule>, file_path: &str) -> OrchestrationGroup
     group
 }
 
-pub fn convert_to_state(pair: Pair<Rule>, file_path: &str) -> OrchestrationState {
+pub fn convert_to_vm_orchestration_state(pair: Pair<Rule>, file_path: &str) -> OrchestrationState {
     let mut state = OrchestrationState::new();
     state.span = proto_span(pair.clone(), file_path);
 
     let body = pair
         .into_inner()
-        .find(|inner_pair| inner_pair.as_rule() == Rule::state_body)
-        .unwrap_or_else(|| panic!("Expected Rule::state_body inside state"));
+        .find(|inner_pair| inner_pair.as_rule() == Rule::vm_state_body)
+        .unwrap_or_else(|| panic!("Expected Rule::vm_state_body inside state"));
 
     for item in body.into_inner() {
         match item.as_rule() {
@@ -612,9 +614,8 @@ pub fn convert_to_state(pair: Pair<Rule>, file_path: &str) -> OrchestrationState
                 state.condition = Some(unquote(inner.as_str()));
                 state.condition_span = proto_span(inner, file_path);
             }
-            Rule::state_instances_states => {
-                state.instances_states =
-                    MessageField::some(convert_to_instances_states(item, file_path));
+            Rule::state_groups_states => {
+                state.groups_states = MessageField::some(convert_to_groups_states(item, file_path));
             }
             _ => (),
         }
@@ -622,36 +623,36 @@ pub fn convert_to_state(pair: Pair<Rule>, file_path: &str) -> OrchestrationState
     state
 }
 
-pub fn convert_to_instances_states(pair: Pair<Rule>, file_path: &str) -> InstancesStates {
-    let mut instances_states = InstancesStates::new();
-    instances_states.span = proto_span(pair.clone(), file_path);
+pub fn convert_to_groups_states(pair: Pair<Rule>, file_path: &str) -> GroupsStates {
+    let mut groups_states = GroupsStates::new();
+    groups_states.span = proto_span(pair.clone(), file_path);
 
     let body = pair
         .into_inner()
-        .find(|inner_pair| inner_pair.as_rule() == Rule::instances_states_body)
-        .unwrap_or_else(|| panic!("Expected Rule::instances_states_body inside instances_states"));
+        .find(|inner_pair| inner_pair.as_rule() == Rule::states_body)
+        .unwrap_or_else(|| panic!("Expected Rule::states_body inside groups_states"));
 
     for item in body.into_inner() {
         match item.as_rule() {
-            Rule::instances_states_destroy => {
+            Rule::states_destroy => {
                 let inner = get_inner_pair(item);
-                instances_states.destroy.push(unquote(inner.as_str()));
-                instances_states.destroy_span.push(proto_span(inner, file_path).unwrap());
+                groups_states.destroy.push(unquote(inner.as_str()));
+                groups_states.destroy_span.push(proto_span(inner, file_path).unwrap());
             }
-            Rule::instances_states_start => {
+            Rule::states_start => {
                 let inner = get_inner_pair(item);
-                instances_states.start.push(unquote(inner.as_str()));
-                instances_states.start_span.push(proto_span(inner, file_path).unwrap());
+                groups_states.start.push(unquote(inner.as_str()));
+                groups_states.start_span.push(proto_span(inner, file_path).unwrap());
             }
-            Rule::instances_states_create => {
+            Rule::states_create => {
                 let inner = get_inner_pair(item);
-                instances_states.create.push(unquote(inner.as_str()));
-                instances_states.create_span.push(proto_span(inner, file_path).unwrap());
+                groups_states.create.push(unquote(inner.as_str()));
+                groups_states.create_span.push(proto_span(inner, file_path).unwrap());
             }
             _ => (),
         }
     }
-    instances_states
+    groups_states
 }
 
 pub fn convert_to_service_bundle_instance(
@@ -718,7 +719,7 @@ pub fn convert_to_instance_orchestration(
     for item in body.into_inner() {
         match item.as_rule() {
             Rule::instance_orchestration_state => {
-                orchestration.state.push(convert_to_state(item, file_path));
+                orchestration.state.push(convert_to_instance_orchestration_state(item, file_path));
             }
             Rule::instance_orchestration_retries => {
                 let inner = get_inner_pair(item);
@@ -734,6 +735,67 @@ pub fn convert_to_instance_orchestration(
         }
     }
     orchestration
+}
+
+pub fn convert_to_instance_orchestration_state(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> InstanceOrchestrationState {
+    let mut state = InstanceOrchestrationState::new();
+    state.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::instance_state_body)
+        .unwrap_or_else(|| panic!("Expected Rule::instance_state_body inside state"));
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::state_condition => {
+                let inner = get_inner_pair(item);
+                state.condition = Some(unquote(inner.as_str()));
+                state.condition_span = proto_span(inner, file_path);
+            }
+            Rule::state_instances_states => {
+                state.instances_states =
+                    MessageField::some(convert_to_instances_states(item, file_path));
+            }
+            _ => (),
+        }
+    }
+    state
+}
+
+pub fn convert_to_instances_states(pair: Pair<Rule>, file_path: &str) -> InstancesStates {
+    let mut instances_states = InstancesStates::new();
+    instances_states.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::states_body)
+        .unwrap_or_else(|| panic!("Expected Rule::states_body inside instances_states"));
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::states_destroy => {
+                let inner = get_inner_pair(item);
+                instances_states.destroy.push(unquote(inner.as_str()));
+                instances_states.destroy_span.push(proto_span(inner, file_path).unwrap());
+            }
+            Rule::states_start => {
+                let inner = get_inner_pair(item);
+                instances_states.start.push(unquote(inner.as_str()));
+                instances_states.start_span.push(proto_span(inner, file_path).unwrap());
+            }
+            Rule::states_create => {
+                let inner = get_inner_pair(item);
+                instances_states.create.push(unquote(inner.as_str()));
+                instances_states.create_span.push(proto_span(inner, file_path).unwrap());
+            }
+            _ => (),
+        }
+    }
+    instances_states
 }
 
 pub fn convert_to_health(pair: Pair<Rule>, file_path: &str) -> Health {

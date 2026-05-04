@@ -138,6 +138,7 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::qos_config
         | Rule::instance_orchestration_state
         | Rule::state_instances_states
+        | Rule::state_groups_states
 
         // --- Diagnostics Blocks ---
         | Rule::diagnostics_data_item
@@ -251,9 +252,9 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
         | Rule::metadata_key
         | Rule::metadata_value
         | Rule::state_condition
-        | Rule::instances_states_destroy
-        | Rule::instances_states_start
-        | Rule::instances_states_create
+        | Rule::states_destroy
+        | Rule::states_start
+        | Rule::states_create
         | Rule::instance_orchestration_retries
         | Rule::instance_orchestration_custom_mode
         | Rule::health_initial_delay_ms

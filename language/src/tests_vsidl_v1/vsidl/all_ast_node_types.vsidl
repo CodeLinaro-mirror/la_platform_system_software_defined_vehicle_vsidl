@@ -670,7 +670,7 @@ host {
       }
       state {
         condition: "DOOR OPEN && BATTERY CRITICAL"
-        instances_states {
+        groups_states {
           destroy: "CriticalInstances"
           start: "AllInstances"
           create: "CriticalInstances"

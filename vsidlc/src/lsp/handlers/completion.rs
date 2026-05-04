@@ -937,19 +937,15 @@ impl LanguageConfig {
                     ("state", true, &[], Some("Instance-specific orchestration state"), false),
                 ]
             }
-            Rule::state_body
-            | Rule::vm_orchestration_state
-            | Rule::instance_orchestration_state => vec![
+            Rule::vm_state_body | Rule::vm_orchestration_state => vec![
                 ("condition", false, &[], Some("Expression that triggers this state"), false),
-                (
-                    "instances_states",
-                    true,
-                    &[],
-                    Some("Desired states for instances or groups"),
-                    false,
-                ),
+                ("groups_states", true, &[], Some("Desired states for groups"), false),
             ],
-            Rule::instances_states_body | Rule::state_instances_states => vec![
+            Rule::instance_state_body | Rule::instance_orchestration_state => vec![
+                ("condition", false, &[], Some("Expression that triggers this state"), false),
+                ("instances_states", true, &[], Some("Desired states for instances"), false),
+            ],
+            Rule::states_body | Rule::state_instances_states | Rule::state_groups_states => vec![
                 (
                     "destroy",
                     false,
@@ -1158,12 +1154,20 @@ impl LanguageConfig {
             }
             "condition" => matches!(
                 parent,
-                Rule::state_body
+                Rule::vm_state_body
+                    | Rule::instance_state_body
                     | Rule::vm_orchestration_state
                     | Rule::instance_orchestration_state
             ),
+            "groups_states" => matches!(parent, Rule::vm_state_body | Rule::vm_orchestration_state),
+            "instances_states" => {
+                matches!(parent, Rule::instance_state_body | Rule::instance_orchestration_state)
+            }
             "destroy" | "start" | "create" => {
-                matches!(parent, Rule::instances_states_body | Rule::state_instances_states)
+                matches!(
+                    parent,
+                    Rule::states_body | Rule::state_instances_states | Rule::state_groups_states
+                )
             }
             "src" | "dst" => matches!(parent, Rule::resource_body),
             "key" | "value" => matches!(

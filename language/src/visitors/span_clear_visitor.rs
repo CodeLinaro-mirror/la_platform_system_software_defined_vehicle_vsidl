@@ -19,13 +19,15 @@ use crate::catalog::Catalog;
 use crate::visitors::visitor_mut::{CatalogVsidlFile, ProtoFile, VsidlVisitorMut};
 use vsidl_v1::annotations::SdvPublication;
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
-use vsidl_v1::syntax::host::vm::orchestration::orchestration_state::InstancesStates;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
-use vsidl_v1::syntax::host::vm::{Orchestration, ServiceBundleInstance};
+use vsidl_v1::syntax::host::vm::{
+    GroupsStates, InstancesStates, Orchestration, ServiceBundleInstance,
+};
 use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::{
@@ -241,7 +243,7 @@ impl VsidlVisitorMut for SpanClearVisitor {
         node.special_fields.clear();
     }
 
-    fn start_visit_instances_states(&mut self, node: &mut InstancesStates) {
+    fn start_visit_groups_states(&mut self, node: &mut GroupsStates) {
         node.span.clear();
         node.destroy_span.clear();
         node.start_span.clear();
@@ -261,6 +263,20 @@ impl VsidlVisitorMut for SpanClearVisitor {
         node.span.clear();
         node.retries_span.clear();
         node.custom_mode_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_instance_orchestration_state(&mut self, node: &mut InstanceOrchestrationState) {
+        node.span.clear();
+        node.condition_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_instances_states(&mut self, node: &mut InstancesStates) {
+        node.span.clear();
+        node.destroy_span.clear();
+        node.start_span.clear();
+        node.create_span.clear();
         node.special_fields.clear();
     }
 

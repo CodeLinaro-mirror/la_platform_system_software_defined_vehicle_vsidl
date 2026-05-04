@@ -25,6 +25,7 @@ use sdv_vpm_api::vehicle::VpmVehicleState;
 use serde_json::json;
 use std::collections::HashSet;
 use std::fs;
+use vsidl_v1_parser::condition_parser::{self, ConditionExpr};
 
 pub struct GenerateOrchestrationConfigs;
 
@@ -248,57 +249,39 @@ pub fn parse_condition(input: &str, indent: usize) -> String {
         return "".to_string();
     }
 
-    // Handle OR (lowest precedence)
-    if let Some((left, right)) = split_by_op(input, "||") {
-        let mut result = format!("{:indent$}or {{\n", "", indent = indent);
-        result.push_str(&parse_condition_in_expression(left, indent + 4));
-        result.push_str(&parse_condition_in_expression(right, indent + 4));
-        result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
-        return result;
+    match condition_parser::parse(input) {
+        Ok(expr) => render_condition(&expr, indent),
+        Err(e) => {
+            eprintln!("Warning: failed to parse orchestration condition '{}': {}", input, e);
+            render_leaf_condition(input, indent)
+        }
     }
-
-    // Handle AND
-    if let Some((left, right)) = split_by_op(input, "&&") {
-        let mut result = format!("{:indent$}and {{\n", "", indent = indent);
-        result.push_str(&parse_condition_in_expression(left, indent + 4));
-        result.push_str(&parse_condition_in_expression(right, indent + 4));
-        result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
-        return result;
-    }
-
-    // Handle NOT
-    if let Some(inner) = input.strip_prefix('!') {
-        let mut result = format!("{:indent$}not {{\n", "", indent = indent);
-        result.push_str(&parse_condition(inner.trim(), indent + 4));
-        result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
-        return result;
-    }
-
-    // Handle Parentheses
-    if input.starts_with('(') && input.ends_with(')') {
-        return parse_condition(&input[1..input.len() - 1], indent);
-    }
-
-    // Leaf condition
-    render_leaf_condition(input, indent)
 }
 
-fn parse_condition_in_expression(input: &str, indent: usize) -> String {
-    let input = input.trim();
-    if input.is_empty() {
-        return "".to_string();
+fn render_condition(expr: &ConditionExpr, indent: usize) -> String {
+    match expr {
+        ConditionExpr::And(left, right) => {
+            let mut result = format!("{:indent$}and {{\n", "", indent = indent);
+            result.push_str(&render_condition(left, indent + 4));
+            result.push_str(&render_condition(right, indent + 4));
+            result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
+            result
+        }
+        ConditionExpr::Or(left, right) => {
+            let mut result = format!("{:indent$}or {{\n", "", indent = indent);
+            result.push_str(&render_condition(left, indent + 4));
+            result.push_str(&render_condition(right, indent + 4));
+            result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
+            result
+        }
+        ConditionExpr::Not(inner) => {
+            let mut result = format!("{:indent$}not {{\n", "", indent = indent);
+            result.push_str(&render_condition(inner, indent + 4));
+            result.push_str(&format!("{:indent$}}}\n", "", indent = indent));
+            result
+        }
+        ConditionExpr::Leaf(leaf) => render_leaf_condition(leaf, indent),
     }
-
-    // Recursively parse complex sub-conditions or render leaf conditions.
-    if input.contains("&&")
-        || input.contains("||")
-        || input.starts_with('!')
-        || input.starts_with('(')
-    {
-        return parse_condition(input, indent);
-    }
-
-    render_leaf_condition(input, indent)
 }
 
 fn render_leaf_condition(input: &str, indent: usize) -> String {
@@ -329,19 +312,4 @@ fn is_vehicle_state(s: &str) -> bool {
     VpmVehicleState::from_str(s)
         .map(|v| v != VpmVehicleState::VEHICLE_STATE_UNSPECIFIED)
         .unwrap_or(false)
-}
-
-fn split_by_op<'a>(input: &'a str, op: &str) -> Option<(&'a str, &'a str)> {
-    let mut depth = 0;
-    let bytes = input.as_bytes();
-    for i in 0..bytes.len() {
-        if bytes[i] == b'(' {
-            depth += 1;
-        } else if bytes[i] == b')' {
-            depth -= 1;
-        } else if depth == 0 && input[i..].starts_with(op) {
-            return Some((&input[..i], &input[i + op.len()..]));
-        }
-    }
-    None
 }

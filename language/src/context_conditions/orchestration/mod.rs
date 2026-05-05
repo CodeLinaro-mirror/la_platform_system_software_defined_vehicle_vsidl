@@ -16,6 +16,8 @@
 
 mod condition_parentheses_valid;
 pub use condition_parentheses_valid::ConditionParenthesesValid;
+mod condition_valid;
+pub use condition_valid::ConditionValid;
 mod custom_mode_authorized;
 pub use custom_mode_authorized::CustomModeAuthorized;
 mod custom_mode_charset_valid;

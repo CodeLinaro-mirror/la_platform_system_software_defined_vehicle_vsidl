@@ -214,6 +214,8 @@ macro_rules! finding_ids {
             E41B: (0x41B, HealthNumPeriodsPositive),
             /// At least one QoS threshold must be provided
             E41C: (0x41C, QosThresholdMandatory),
+            /// Orchestration condition must be valid according to the condition parser
+            E41D: (0x41D, ConditionValid),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

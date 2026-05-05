@@ -338,6 +338,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(orchestration::ConditionValid::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(orchestration::CustomModeCharsetValid::default()),
         )
         .add_context_condition(

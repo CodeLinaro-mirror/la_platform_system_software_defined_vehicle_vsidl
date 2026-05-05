@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{implement_ast_node_deref, implement_symbol_deref, SymbolCommon};
+use crate::{SymbolCommon, implement_ast_node_deref, implement_symbol_deref};
 use crate::{SymbolId, SymbolTable};
 use indexmap::IndexSet;
 use protobuf::MessageField;
@@ -65,7 +65,7 @@ pub struct ServiceBundleSymbol {
     /// Symbol IDs of the [RpcClientSymbol]s defined within this service bundle.
     pub(crate) clients: IndexSet<SymbolId>,
     /// Symbol IDs of the [ServiceBundleManifestSymbol] defined for this service bundle.
-    pub(crate) manifest: Option<SymbolId>,
+    pub(crate) manifests: IndexSet<SymbolId>,
     /// Symbol IDs of the [ServiceBundleInstanceSymbol]s of this service bundle.
     pub(crate) instances: Vec<SymbolId>,
     /// Optional diagnostics information associated with this service bundle.
@@ -146,23 +146,24 @@ impl ServiceBundleSymbol {
             .collect()
     }
 
-    /// Returns the [ServiceBundleManifestSymbol] defined for this service bundle.
+    /// Returns the [ServiceBundleManifestSymbol]s defined for this service bundle.
     ///
     /// # Parameters
     ///
-    /// * `symbol_table` - The linked symbol table to resolve the manifest ID.
+    /// * `symbol_table` - The linked symbol table to resolve the manifest IDs.
     ///
     /// # Returns
     ///
-    /// The [ServiceBundleManifestSymbol] defined for this service bundle.
-    pub fn manifest<'a>(
+    /// A `Vec<ServiceBundleManifestSymbol>` containing the manifests defined for this service bundle.
+    pub fn manifests<'a>(
         &self,
         symbol_table: &'a SymbolTable,
-    ) -> Option<&'a ServiceBundleManifestSymbol> {
+    ) -> Vec<&'a ServiceBundleManifestSymbol> {
         symbol_table.panic_if_not_linked();
-        self.manifest
-            .as_ref()
+        self.manifests
+            .iter()
             .map(|id| symbol_table.get_service_bundle_manifest_symbol(id).unwrap())
+            .collect()
     }
 
     /// Returns the [ServiceBundleInstanceSymbol]s of this service bundle.
@@ -206,10 +207,10 @@ impl ServiceBundleSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::service_bundle_symbol::ServiceBundleSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 
@@ -309,11 +310,11 @@ mod tests {
             .clone();
 
         // WHEN getting the manifest
-        let manifest = bundle_symbol.manifest(&symbol_table);
+        let manifests = bundle_symbol.manifests(&symbol_table);
 
         // THEN the manifest should be found
-        assert!(manifest.is_some());
-        assert_eq!(manifest.unwrap().name(), "ServiceBundleOne");
+        assert_eq!(manifests.len(), 1);
+        assert_eq!(manifests[0].name(), "ServiceBundleOne");
     }
 
     #[test]

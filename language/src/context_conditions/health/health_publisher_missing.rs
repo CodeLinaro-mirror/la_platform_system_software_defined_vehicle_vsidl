@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::specific_symbols::service_bundle_instance_symbol::ServiceBundleInstanceSymbol;
 use vsidl_v1_symbols::symbol_table::SymbolTable;
@@ -69,12 +69,12 @@ impl SymbolTableChecker for MonitoredBundleHealthPublisherExists {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::path::PathBuf;
-    use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
-    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
     use vsidl_v1::syntax::host::Vm;
+    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
+    use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
     use vsidl_v1::syntax::service_bundle::Publisher;
     use vsidl_v1::syntax::{Host, ServiceBundle, VsidlEntry};
     use vsidl_v1_common::AstNode;
@@ -97,6 +97,13 @@ mod tests {
             bundle.publisher.push(publ);
         }
         vsidl_entry.service_bundle.push(bundle);
+
+        let mut apex = vsidl_v1::syntax::Apex::new();
+        apex.name = "my_apex".to_string();
+        let mut manifest = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
+        manifest.name = "MyService".to_string();
+        apex.service_bundle.push(manifest);
+        vsidl_entry.apex.push(apex);
 
         let mut host = Host::new();
         host.name = "host1".to_string();

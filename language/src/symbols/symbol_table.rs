@@ -698,11 +698,7 @@ impl SymbolTable {
                     s.servers.retain(|id| !deleted_ids.contains(id));
                     s.clients.retain(|id| !deleted_ids.contains(id));
                     s.instances.retain(|id| !deleted_ids.contains(id));
-                    if let Some(id) = &s.manifest {
-                        if deleted_ids.contains(id) {
-                            s.manifest = None;
-                        }
-                    }
+                    s.manifests.retain(|id| !deleted_ids.contains(id));
                 }
                 SymbolKind::Publisher(s) => {
                     if let Some(id) = &s.owning_service_bundle {
@@ -779,16 +775,16 @@ impl SymbolTable {
                     }
                 }
                 SymbolKind::ServiceBundleManifest(s) => {
-                    if let Some(id) = &s.service_bundle_id {
+                    if let Some(id) = &s.service_bundle {
                         if deleted_ids.contains(id) {
-                            s.service_bundle_id = None;
+                            s.service_bundle = None;
                         }
                     }
                 }
                 SymbolKind::ServiceBundleInstance(s) => {
-                    if let Some(id) = &s.service_bundle_id {
+                    if let Some(id) = &s.manifest {
                         if deleted_ids.contains(id) {
-                            s.service_bundle_id = None;
+                            s.manifest = None;
                         }
                     }
                     s.groups.retain(|id| !deleted_ids.contains(id));

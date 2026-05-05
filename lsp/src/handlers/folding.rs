@@ -51,27 +51,29 @@ pub(crate) fn folding_ranges(
 
 fn extract_ranges(ranges: &mut Vec<FoldingRange>, pair: pest::iterators::Pair<Rule>) {
     let collapse_text = match pair.as_rule() {
-        Rule::sdv_service_bundle => Some(convert_to_service_bundle(pair.clone(), "").name),
-        Rule::publisher => {
-            let message = convert_to_publisher(pair.clone(), "").message;
+        Rule::sdv_service_bundle => {
+            convert_to_service_bundle(pair.clone(), "").ok().map(|sb| sb.name)
+        }
+        Rule::publisher => convert_to_publisher(pair.clone(), "").ok().map(|p| {
+            let message = p.message;
             let last_part = message.rsplit('.').next().unwrap_or(&message);
-            Some(last_part.to_string())
-        }
-        Rule::subscriber => {
-            let message = convert_to_subscriber(pair.clone(), "").message;
+            last_part.to_string()
+        }),
+        Rule::subscriber => convert_to_subscriber(pair.clone(), "").ok().map(|s| {
+            let message = s.message;
             let last_part = message.rsplit('.').next().unwrap_or(&message);
-            Some(last_part.to_string())
-        }
-        Rule::server => {
-            let service = convert_to_server(pair.clone(), "").service;
+            last_part.to_string()
+        }),
+        Rule::server => convert_to_server(pair.clone(), "").ok().map(|s| {
+            let service = s.service;
             let last_part = service.rsplit('.').next().unwrap_or(&service);
-            Some(last_part.to_string())
-        }
-        Rule::client => {
-            let service = convert_to_client(pair.clone(), "").service;
+            last_part.to_string()
+        }),
+        Rule::client => convert_to_client(pair.clone(), "").ok().map(|c| {
+            let service = c.service;
             let last_part = service.rsplit('.').next().unwrap_or(&service);
-            Some(last_part.to_string())
-        }
+            last_part.to_string()
+        }),
         Rule::some_ip_rpc_channel_mapping => pair
             .clone()
             .into_inner()

@@ -144,6 +144,11 @@ impl ShadowWorkspace {
         self.temp_dir.path().to_path_buf()
     }
 
+    /// Returns the original source root directory.
+    pub(crate) fn source_root(&self) -> &Path {
+        &self.source_root
+    }
+
     /// Translates a path from the shadow workspace back to its original location
     /// in the source directory.
     ///

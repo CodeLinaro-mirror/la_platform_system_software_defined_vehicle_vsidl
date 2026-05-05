@@ -20,3 +20,21 @@ pub mod formatter;
 pub mod parse_number;
 pub mod pest_parser;
 pub mod proto_parser;
+
+use std::path::PathBuf;
+
+/// A structured error type that carries span and file path information.
+#[derive(Debug, Clone)]
+pub struct DetailedError {
+    pub message: String,
+    pub file_path: Option<PathBuf>,
+    pub span: Option<(usize, usize)>,
+}
+
+impl std::fmt::Display for DetailedError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.message)
+    }
+}
+
+impl std::error::Error for DetailedError {}

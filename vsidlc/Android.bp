@@ -22,6 +22,7 @@ rust_defaults {
     defaults: ["sdv@rust_defaults"],
     rustlibs: [
         "libvsidlc_cli",
+        "libvsidl_v1_proto_rs",
         "libvsidl_v1_parser",
         "libvsidl_generator",
         "libvsidl_lsp",

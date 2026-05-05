@@ -30,11 +30,11 @@ use vsidl_v1::syntax::VsidlEntry;
 use walkdir::WalkDir;
 
 use crate::android_bp::{
-    extract_android_bp_filegroup, extract_android_bp_info, proto_file_to_metadata, AndroidBpFile,
+    AndroidBpFile, extract_android_bp_filegroup, extract_android_bp_info, proto_file_to_metadata,
 };
 use pest::Parser;
 use vsidl_v1_pest_parser::{
-    converter,
+    DetailedError, converter,
     pest_parser::{Rule, VsidlParser},
 };
 
@@ -223,9 +223,27 @@ fn read_vsidl_files_using_pest<F: FileProvider>(
                 .into());
         }
         let vsidl_entry = converter::convert_to_vsidl_entry(
-            parsed_file.unwrap().next().unwrap(),
+            parsed_file.unwrap().next().ok_or_else(|| {
+                anyhow!(DetailedError {
+                    message: "Unexpected empty parser result".to_string(),
+                    file_path: Some(file.to_path_buf()),
+                    span: None,
+                })
+            })?,
             file.to_str().unwrap(),
-        );
+        )
+        .map_err(|e| {
+            if let Some(mut detailed) = e.downcast_ref::<DetailedError>().cloned() {
+                detailed.file_path = Some(file.to_path_buf());
+                anyhow::anyhow!(detailed)
+            } else {
+                anyhow::anyhow!(DetailedError {
+                    message: e.to_string(),
+                    file_path: Some(file.to_path_buf()),
+                    span: None,
+                })
+            }
+        })?;
         contents.push((file.strip_prefix(path).unwrap().to_path_buf(), vsidl_entry.clone()));
     }
     Ok(contents)
@@ -740,10 +758,9 @@ mod test {
         assert!(catalog.is_ok());
         let catalog = catalog.unwrap();
         let expected_proto_files = ["proto/messages.proto", "proto/rpc.proto"];
-        assert!(expected_proto_files.iter().all(|f| catalog
-            .proto_descriptors
-            .iter()
-            .any(|(_, fd)| fd.name.as_ref().unwrap() == f)));
+        assert!(expected_proto_files.iter().all(|f| {
+            catalog.proto_descriptors.iter().any(|(_, fd)| fd.name.as_ref().unwrap() == f)
+        }));
         assert_that!(
             catalog
                 .catalog_vsidl_files
@@ -768,10 +785,9 @@ mod test {
         assert!(catalog.is_ok());
         let catalog = catalog.unwrap();
         let expected_proto_files = ["dep.proto"];
-        assert!(expected_proto_files.iter().all(|f| catalog
-            .proto_descriptors
-            .iter()
-            .any(|(_, fd)| fd.name.as_ref().unwrap() == f)));
+        assert!(expected_proto_files.iter().all(|f| {
+            catalog.proto_descriptors.iter().any(|(_, fd)| fd.name.as_ref().unwrap() == f)
+        }));
         assert!(catalog.dependencies_vsidl_files.len() == 2);
     }
 

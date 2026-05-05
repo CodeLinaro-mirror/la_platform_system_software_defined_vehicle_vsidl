@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+use anyhow::Result;
+
 /// A trait for parsing a string into a numeric type, with custom logic for different types.
 pub(crate) trait ParseNumber: Sized {
     /// Parses a string slice into a number.
@@ -25,7 +27,7 @@ pub(crate) trait ParseNumber: Sized {
     /// # Returns
     ///
     /// A `Result` containing the parsed number or an error string.
-    fn parse(s: &str) -> Result<Self, String>;
+    fn parse(s: &str) -> Result<Self>;
 }
 
 /// Determines the radix from a string prefix and returns the number string without the prefix.
@@ -45,12 +47,12 @@ fn get_radix(s: &str) -> (&str, u32) {
 macro_rules! impl_parse_number_for_int {
     // This branch handles types with no special pre-checks (e.g., i32, i64).
     ($int_type:ty) => {
-        impl_parse_number_for_int!($int_type, |_s| Ok::<(), String>(()));
+        impl_parse_number_for_int!($int_type, |_s| Ok::<(), anyhow::Error>(()));
     };
     // This branch handles types with a pre-check closure (e.g., u32 to check for negative signs).
     ($int_type:ty, $pre_check:expr_2021) => {
         impl ParseNumber for $int_type {
-            fn parse(s: &str) -> Result<Self, String> {
+            fn parse(s: &str) -> Result<Self> {
                 // Execute the pre-check before parsing
                 $pre_check(s)?;
 
@@ -62,25 +64,34 @@ macro_rules! impl_parse_number_for_int {
                     <$int_type>::from_str_radix(s_to_parse, radix)
                 };
 
-                result.map_err(|e| format!("'{}' is not a valid number string: {}", s, e))
+                result.map_err(|e| anyhow::anyhow!("'{}' is not a valid number string: {}", s, e))
             }
         }
     };
 }
 
-// Implement for `u32` with a pre-check to disallow negative numbers.
-impl_parse_number_for_int!(u32, |s: &str| {
+// Implement for `u64` with a pre-check to disallow negative numbers.
+impl_parse_number_for_int!(u64, |s: &str| {
     if s.starts_with('-') {
-        Err(format!("'{}' cannot be parsed to u32 because it is a negative number.", s))
+        Err(anyhow::anyhow!("Negative numbers are not allowed for unsigned integer types: '{}'", s))
     } else {
         Ok(())
     }
 });
 
 // Implement for `u32` with a pre-check to disallow negative numbers.
+impl_parse_number_for_int!(u32, |s: &str| {
+    if s.starts_with('-') {
+        Err(anyhow::anyhow!("Negative numbers are not allowed for unsigned integer types: '{}'", s))
+    } else {
+        Ok(())
+    }
+});
+
+// Implement for `u16` with a pre-check to disallow negative numbers.
 impl_parse_number_for_int!(u16, |s: &str| {
     if s.starts_with('-') {
-        Err(format!("'{}' cannot be parsed to u16 because it is a negative number.", s))
+        Err(anyhow::anyhow!("Negative numbers are not allowed for unsigned integer types: '{}'", s))
     } else {
         Ok(())
     }
@@ -89,7 +100,7 @@ impl_parse_number_for_int!(u16, |s: &str| {
 // Implement for `u8` with a pre-check to disallow negative numbers.
 impl_parse_number_for_int!(u8, |s: &str| {
     if s.starts_with('-') {
-        Err(format!("'{}' cannot be parsed to u8 because it is a negative number.", s))
+        Err(anyhow::anyhow!("Negative numbers are not allowed for unsigned integer types: '{}'", s))
     } else {
         Ok(())
     }
@@ -101,8 +112,8 @@ impl_parse_number_for_int!(i64);
 
 // `f32` implementation is simpler as it doesn't need radix support.
 impl ParseNumber for f32 {
-    fn parse(s: &str) -> Result<Self, String> {
-        s.parse::<f32>().map_err(|e| format!("'{}' is not a valid number string: {}", s, e))
+    fn parse(s: &str) -> Result<Self> {
+        s.parse::<f32>().map_err(|e| anyhow::anyhow!("'{}' is not a valid number string: {}", s, e))
     }
 }
 
@@ -118,8 +129,8 @@ impl ParseNumber for f32 {
 /// # Returns
 ///
 /// - `Ok(T)`: The successfully parsed number.
-/// - `Err(String)`: A descriptive error message if parsing fails.
-pub(crate) fn parse_string<T: ParseNumber>(s: &str) -> Result<T, String> {
+/// - `Err(anyhow::Error)`: A descriptive error message if parsing fails.
+pub(crate) fn parse_string<T: ParseNumber>(s: &str) -> Result<T> {
     T::parse(s)
 }
 

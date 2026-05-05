@@ -27,12 +27,12 @@ use vsidl_v1_pest_parser::{
 };
 
 #[cfg(test)]
-use crate::android_bp::{extract_android_bp_filegroup, extract_android_bp_info, AndroidBpFile};
+use crate::android_bp::{AndroidBpFile, extract_android_bp_filegroup, extract_android_bp_info};
 #[cfg(test)]
 use crate::catalog::ProtoBuildTargetMetadata;
 #[cfg(not(test))]
 use vsidl_v1_common::android_bp::{
-    extract_android_bp_filegroup, extract_android_bp_info, AndroidBpFile,
+    AndroidBpFile, extract_android_bp_filegroup, extract_android_bp_info,
 };
 #[cfg(not(test))]
 use vsidl_v1_common::catalog::ProtoBuildTargetMetadata;
@@ -51,7 +51,8 @@ macro_rules! vsidl_file {
                 let parsed_file = VsidlParser::parse(Rule::vsidl_file, &vsidl_content);
                 (
                     PathBuf::from($file),
-                    converter::convert_to_vsidl_entry(parsed_file.unwrap().next().unwrap(), $file),
+                    converter::convert_to_vsidl_entry(parsed_file.unwrap().next().unwrap(), $file)
+                        .unwrap(),
                 )
             };
         }

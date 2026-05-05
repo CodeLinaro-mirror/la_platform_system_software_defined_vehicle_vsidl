@@ -18,15 +18,16 @@
 use vsidl_generator as rust;
 use vsidl_lsp as lsp;
 pub use vsidlc_cli::{
-    get_catalog_android_bp, AndroidBpFileGroups, AndroidBpFormat, Cli, TextprotoFormat,
+    AndroidBpFileGroups, AndroidBpFormat, Cli, TextprotoFormat, get_catalog_android_bp,
 };
 
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use vsidl_v1_parser::get_explanation_doc;
-use vsidl_v1_parser::SymbolTable;
+use vsidl_v1_parser::{
+    DetailedError, FindingCollector, FindingId, SymbolTable, get_explanation_doc,
+};
 use vsidlc_cli::VsidlcCommonCli;
 
 /// Generates the middleware code from the symbol table and writes it to the
@@ -172,10 +173,43 @@ pub fn execute(cli: Cli) -> anyhow::Result<()> {
     eprintln!("Parsing catalog from folder '{}'.", &catalog_path.display());
 
     let vsidlc_common_cli = VsidlcCommonCli::from(cli.clone());
-    let catalog = if cli.no_pest {
-        vsidlc_common_cli.create_catalog(None)?
+    let catalog_result = if cli.no_pest {
+        vsidlc_common_cli.create_catalog(None)
     } else {
-        vsidlc_common_cli.create_catalog_using_pest(None)?
+        vsidlc_common_cli.create_catalog_using_pest(None)
+    };
+
+    let catalog = match catalog_result {
+        Ok(c) => c,
+        Err(e) => {
+            // We distinguish between two types of failures during catalog creation:
+            // 1. Language Errors (`DetailedError`): Parsing issues that carry source location
+            //    information (spans and file paths).
+            // 2. System Errors (everything else): I/O issues, missing files, etc. where no Span
+            //    exists
+            //
+            // If we have a `DetailedError`, we ensure that the errors are presented to the
+            // user with the same high-quality, colorized output (including code snippets and
+            // pointers) as the context condition errors that happen later in the process.
+            if let Some(detailed) = e.downcast_ref::<DetailedError>() {
+                let mut findings = FindingCollector::default();
+                findings.error(
+                    FindingId::ParserError,
+                    detailed.message.clone(),
+                    None,
+                    vec![detailed.file_path.as_ref().map(|p| vsidl_v1::span::Span {
+                        file_path: p.to_string_lossy().to_string(),
+                        start: detailed.span.map(|s| s.0 as u32).unwrap_or(0),
+                        end: detailed.span.map(|s| s.1 as u32).unwrap_or(0),
+                        ..Default::default()
+                    })],
+                );
+                findings.print_findings();
+                return findings.error_summary();
+            }
+            // For other errors, we fall back to generic error propagation via `anyhow`.
+            return Err(e);
+        }
     };
 
     let symbol_table = vsidlc_common_cli.create_symbol_table_from_catalog(&catalog)?;

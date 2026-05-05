@@ -26,14 +26,15 @@ use pest::error::Error as PestError;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use vsidl_v1::span::Span;
+use vsidl_v1_parser::AstNode;
 use vsidl_v1_parser::converter::convert_to_vsidl_entry;
 use vsidl_v1_parser::file_provider::FileProvider;
-use vsidl_v1_parser::pest_parser::{format_pest_error, Rule};
+use vsidl_v1_parser::pest_parser::{Rule, format_pest_error};
 use vsidl_v1_parser::visitors::keyword_converter::KeywordConverter;
 use vsidl_v1_parser::visitors::visitor_mut::AstNodeMut;
-use vsidl_v1_parser::AstNode;
 use vsidl_v1_parser::{
-    Finding, FindingId, FindingSeverity, SymbolTableCreator, SymbolTableLinker, SymbolTableState,
+    DetailedError, Finding, FindingId, FindingSeverity, SymbolTableCreator, SymbolTableLinker,
+    SymbolTableState,
 };
 use vsidlc_cli::VsidlcCommonCli;
 
@@ -204,7 +205,14 @@ impl<'a> DiagnosticSession<'a> {
                 let Some(pair) = pairs.next() else {
                     return Ok(Some(Some(true))); // Empty file or something similar
                 };
-                let mut entry = convert_to_vsidl_entry(pair, abs_path.to_str().unwrap_or_default());
+                let mut entry =
+                    match convert_to_vsidl_entry(pair, abs_path.to_str().unwrap_or_default()) {
+                        Ok(e) => e,
+                        Err(e) => {
+                            self.store_conversion_error(&abs_path, e)?;
+                            return Ok(Some(None)); // Handled Error
+                        }
+                    };
                 if let Some(shadow) = self.context.shadow_workspace.as_deref() {
                     let mut updater = SpanSourceRemapper { shadow_workspace: Some(shadow) };
                     AstNodeMut::accept(&mut entry, &mut updater);
@@ -365,6 +373,11 @@ impl<'a> DiagnosticSession<'a> {
                         self.store_recovered_syntax_errors(&source_path, vec![pest_err.clone()])?;
                     } else {
                         eprintln!("❌ Error creating catalog: {:#?}", e);
+                        if let Some(detailed) = e.downcast_ref::<DetailedError>() {
+                            if let Some(path) = detailed.file_path.clone() {
+                                self.store_conversion_error(&path, e)?;
+                            }
+                        }
                     }
                     return Ok(None); // Stop
                 }
@@ -594,6 +607,46 @@ impl<'a> DiagnosticSession<'a> {
             }))?;
             entry.last_sent = all_findings.clone();
         }
+        Ok(())
+    }
+
+    fn store_conversion_error(&mut self, path: &Path, error: anyhow::Error) -> Result<()> {
+        let file_path = self.map_to_source(&path.to_string_lossy());
+        let mut message = error.to_string();
+        let mut start = 0;
+        let mut end = 0;
+
+        if let Some(detailed) = error.downcast_ref::<DetailedError>() {
+            message = detailed.message.clone();
+            if let Some((s, e)) = detailed.span {
+                start = s as u32;
+                end = e as u32;
+            }
+        }
+
+        // Hide shadow workspace paths in the message
+        if let Some(shadow) = self.context.shadow_workspace.as_ref() {
+            let shadow_root = shadow.root_path().to_string_lossy().to_string();
+            let source_root = shadow.source_root().to_string_lossy().to_string();
+            if message.contains(&shadow_root) {
+                message = message.replace(&shadow_root, &source_root);
+            }
+        }
+
+        let finding = Finding {
+            severity: FindingSeverity::Fatal,
+            id: FindingId::ParserError,
+            message,
+            lsp_message: None,
+            spans: vec![Some(Span {
+                file_path: file_path.clone(),
+                start,
+                end,
+                ..Default::default()
+            })],
+        };
+
+        self.context.recovered_syntax_errors.insert(file_path, vec![finding]);
         Ok(())
     }
 

@@ -27,11 +27,11 @@ use pest::iterators::Pair;
 use std::collections::HashSet;
 use std::path::Path;
 use vsidl_v1::span::Span;
+use vsidl_v1_parser::Scope;
+use vsidl_v1_parser::SymbolTable;
 use vsidl_v1_parser::file_provider::FileProvider;
 use vsidl_v1_parser::line_col_to_offset;
 use vsidl_v1_parser::pest_parser::Rule;
-use vsidl_v1_parser::Scope;
-use vsidl_v1_parser::SymbolTable;
 use walkdir::WalkDir;
 
 /// Handles a textDocument/completion request.
@@ -1408,14 +1408,15 @@ impl<'a> CompletionSession<'a> {
 
         let (hierarchy_pairs, package) = if let Ok(mut pairs) = result {
             let pair = pairs.next().expect("Recovery parser should return at least one pair");
-            let entry = vsidl_v1_parser::converter::convert_to_vsidl_entry(
+            let entry_opt = vsidl_v1_parser::converter::convert_to_vsidl_entry(
                 pair.clone(),
                 self.file_path.to_str().unwrap_or_default(),
-            );
+            )
+            .ok();
 
             let mut hierarchy = Vec::new();
-            self.find_rule_hierarchy_at_offset(pair, offset, &mut hierarchy);
-            (hierarchy, entry.package)
+            self.find_rule_hierarchy_at_offset(pair.clone(), offset, &mut hierarchy);
+            (hierarchy, entry_opt.map(|e| e.package).unwrap_or_default())
         } else {
             (vec![], self.extract_package_name_fallback(&content))
         };
@@ -1442,11 +1443,7 @@ impl<'a> CompletionSession<'a> {
             );
         }
 
-        if items.is_empty() {
-            Ok(None)
-        } else {
-            Ok(Some(CompletionResponse::Array(items)))
-        }
+        if items.is_empty() { Ok(None) } else { Ok(Some(CompletionResponse::Array(items))) }
     }
 
     /// Simplified package name recovery.
@@ -1935,8 +1932,8 @@ mod tests {
     };
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex};
-    use vsidl_v1_parser::file_provider::DiskFileProvider;
     use vsidl_v1_parser::Catalog;
+    use vsidl_v1_parser::file_provider::DiskFileProvider;
     use vsidlc_cli::VsidlcCommonCli;
 
     fn setup_test_state() -> (LspFileProvider, CatalogContext, TempDir) {
@@ -2280,8 +2277,7 @@ service_bundle {
 
         // Now request completion in a new file
         let test_file_path = temp_dir.path().join("test.vsidl");
-        let content =
-            "package: \"com.sdv.tm\"\nservice_bundle {\n  server {\n    service: \"TestService\"\n    channel: \"\"\n  }\n}";
+        let content = "package: \"com.sdv.tm\"\nservice_bundle {\n  server {\n    service: \"TestService\"\n    channel: \"\"\n  }\n}";
         std::fs::write(&test_file_path, content)?;
 
         let params = CompletionParams {

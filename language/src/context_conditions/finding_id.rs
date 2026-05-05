@@ -72,6 +72,8 @@ macro_rules! finding_ids {
             E10F: (0x10F, InstancesStatesNotEmpty),
             /// Groups states should not be empty
             E110: (0x110, GroupsStatesNotEmpty),
+            /// Multiple RPC clients are defined for the same service in the same service bundle.
+            E111: (0x111, MultipleRpcClientsForSameInterface),
             // --- ERRORS ---
             // -- Naming Conventions --
             /// User-defined service unit names must be in kebap case. First character is not lowercase letter.
@@ -457,6 +459,10 @@ mod tests {
         assert!(doc_lower.is_some());
         assert_eq!(doc, doc_lower);
         assert!(doc.unwrap().contains("E101 is deprecated."));
+
+        let doc_e111 = get_explanation_doc("E111");
+        assert!(doc_e111.is_some());
+        assert!(doc_e111.unwrap().contains("E111"));
     }
 
     #[test]

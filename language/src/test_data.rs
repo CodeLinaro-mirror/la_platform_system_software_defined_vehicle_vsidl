@@ -27,12 +27,12 @@ use vsidl_v1_pest_parser::{
 };
 
 #[cfg(test)]
-use crate::android_bp::{extract_android_bp_filegroup, extract_android_bp_info, AndroidBpFile};
+use crate::android_bp::{AndroidBpFile, extract_android_bp_filegroup, extract_android_bp_info};
 #[cfg(test)]
 use crate::catalog::ProtoBuildTargetMetadata;
 #[cfg(not(test))]
 use vsidl_v1_common::android_bp::{
-    extract_android_bp_filegroup, extract_android_bp_info, AndroidBpFile,
+    AndroidBpFile, extract_android_bp_filegroup, extract_android_bp_info,
 };
 #[cfg(not(test))]
 use vsidl_v1_common::catalog::ProtoBuildTargetMetadata;
@@ -197,6 +197,11 @@ vsidl_file!(
     VSIDL_DUPLICATED_UNNAMED_SERVER,
     "tests_vsidl_v1/vsidl",
     "duplicated_unnamed_server.vsidl"
+);
+vsidl_file!(
+    VSIDL_DUPLICATED_UNNAMED_CLIENT,
+    "tests_vsidl_v1/vsidl",
+    "duplicated_unnamed_client.vsidl"
 );
 vsidl_file!(
     VSIDL_USER_DEFINED_NAME_TOO_LONG,

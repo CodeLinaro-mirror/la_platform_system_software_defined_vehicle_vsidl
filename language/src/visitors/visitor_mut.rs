@@ -20,6 +20,7 @@
 use crate::android_bp::AndroidBpFile;
 use crate::catalog::Catalog;
 use crate::ProtoBuildTargetMetadata;
+#[cfg(test)]
 use mockall::automock;
 use protobuf::MessageField;
 use std::path::PathBuf;
@@ -163,7 +164,7 @@ impl<T: VsidlVisitorMut> AsDynVisitorMut for T {
 /// node types they need to modify or inspect. The default implementations do nothing.
 ///
 /// The `#[automock]` attribute enables automatic mock generation for testing purposes.
-#[automock]
+#[cfg_attr(test, automock)]
 pub trait VsidlVisitorMut: AsDynVisitorMut {
     /// Called before visiting the children of a mutable [Catalog] node.
     /// Allows modification of the [Catalog] before its children are visited.

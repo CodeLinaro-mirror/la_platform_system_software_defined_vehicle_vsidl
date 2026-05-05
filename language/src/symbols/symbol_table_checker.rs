@@ -29,6 +29,7 @@ use super::{
     },
     symbol_table::SymbolTable,
 };
+#[cfg(test)]
 use mockall::automock;
 
 /// A trait for implementing checks that validate the correctness and consistency
@@ -37,7 +38,7 @@ use mockall::automock;
 /// Implementors of this trait can define checks that run at different stages
 /// of symbol table processing (before checks, during symbol traversal, and after checks).
 /// This is typically used by context conditions that operate on the symbol table.
-#[automock]
+#[cfg_attr(test, automock)]
 pub trait SymbolTableChecker: AsDynChecker {
     /// Called once before traversing the symbol table and running specific checks.
     ///

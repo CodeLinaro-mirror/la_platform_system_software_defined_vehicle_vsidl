@@ -15,10 +15,13 @@
  */
 
 use super::{FindingCollector, FindingSeverity};
+#[cfg(test)]
 use mockall::automock;
 use vsidl_v1_common::{AstNode, Catalog, VsidlVisitor};
 use vsidl_v1_symbols::{symbol_table::SymbolTable, SymbolTableChecker};
+#[cfg(test)]
 impl VsidlVisitor for MockContextCondition {}
+#[cfg(test)]
 impl SymbolTableChecker for MockContextCondition {}
 
 /// Represents a single validation rule or check that can be applied to a VSIDL model.
@@ -31,7 +34,7 @@ impl SymbolTableChecker for MockContextCondition {}
 ///
 /// Each context condition implementation collects findings (errors, warnings)
 /// using a [FindingCollector].
-#[automock]
+#[cfg_attr(test, automock)]
 pub trait ContextCondition: VsidlVisitor + SymbolTableChecker {
     /// Returns a clone of the internal finding collector associated with this context condition.
     ///

@@ -21,12 +21,13 @@ use crate::types::DataType;
 // use crate::types::DataSource;
 use crate::vsidl_provider_api::VsidlConfigProvider;
 use log::warn;
+#[cfg(test)]
 use mockall::automock;
 use sdv_comms::ContextRef;
 use std::collections::HashSet;
 
 /// Abstract factory for VsidlProvider sub-implementations
-#[automock]
+#[cfg_attr(test, automock)]
 pub(crate) trait Factory {
     /// Implementation fetching data from local VM system files.
     fn provider_from_files(

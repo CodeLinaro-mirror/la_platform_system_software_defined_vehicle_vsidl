@@ -1,0 +1,164 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use std::collections::HashSet;
+use vsidl_v1_common::visitors::visitor::VsidlVisitor;
+use vsidl_v1_symbols::specific_symbols::service_bundle_instance_symbol::ServiceBundleInstanceSymbol;
+use vsidl_v1_symbols::symbol_table::SymbolTable;
+use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
+
+#[derive(Debug, Default)]
+pub struct MonitoredBundleQosPublisherExists {
+    finding_collector: FindingCollector,
+}
+
+impl_context_condition_symtab!(MonitoredBundleQosPublisherExists);
+impl VsidlVisitor for MonitoredBundleQosPublisherExists {}
+
+impl SymbolTableChecker for MonitoredBundleQosPublisherExists {
+    fn check_service_bundle_instance(
+        &mut self,
+        symbol_table: &SymbolTable,
+        instance: &ServiceBundleInstanceSymbol,
+    ) {
+        let bundle = match instance.service_bundle(symbol_table) {
+            Some(b) => b,
+            None => return,
+        };
+
+        let publishers = bundle.publishers(symbol_table);
+        let published_topics: HashSet<String> =
+            publishers.iter().flat_map(|p| p.topics(symbol_table)).collect();
+
+        for qos in &instance.ast_node.qos {
+            if !published_topics.contains(&qos.topic) {
+                self.finding_collector.error(
+                    FindingId::QosTopicPublisherMissing,
+                    format!(
+                        "Service bundle instance '{}' specifies QoS for topic '{}', but the service bundle '{}' does not have a publisher for this topic.",
+                        instance.name(),
+                        qos.topic,
+                        bundle.full_name(symbol_table)
+                    ),
+                    Some(format!("Publisher for topic '{}' is missing in service bundle", qos.topic)),
+                    vec![qos.topic_span.clone().into_option()],
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::context_condition::ContextCondition;
+    use crate::FindingSeverity;
+    use std::path::PathBuf;
+    use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
+    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
+    use vsidl_v1::syntax::host::Vm;
+    use vsidl_v1::syntax::service_bundle::Publisher;
+    use vsidl_v1::syntax::{Host, ServiceBundle, VsidlEntry};
+    use vsidl_v1_common::AstNode;
+    use vsidl_v1_common::Catalog;
+    use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
+    use vsidl_v1_symbols::symbol_table_linker::SymbolTableLinker;
+
+    fn create_catalog(with_publisher: bool) -> Catalog {
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        vsidl_entry.package = "sdv.test".to_string();
+
+        let mut bundle = ServiceBundle::new();
+        bundle.name = "MyService".to_string();
+        if with_publisher {
+            let mut publ = Publisher::new();
+            publ.message = "MyMessage".to_string();
+            publ.topic.push("topic1".to_string());
+            publ.capacity = 8;
+            bundle.publisher.push(publ);
+        }
+        vsidl_entry.service_bundle.push(bundle);
+
+        let mut host = Host::new();
+        host.name = "host1".to_string();
+        let mut vm = Vm::new();
+        vm.name = "vm1".to_string();
+        let mut inst = ServiceBundleInstance::new();
+        inst.name.push("inst1".to_string());
+        inst.service_bundle = "MyService".to_string();
+
+        let mut qos = QualityOfService::new();
+        qos.topic = "topic1".to_string();
+        inst.qos.push(qos);
+
+        vm.service_bundle_instance.push(inst);
+        host.vm.push(vm);
+        vsidl_entry.host.push(host);
+
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+        catalog
+    }
+
+    #[test]
+    fn test_qos_publisher_missing_error() {
+        let catalog = create_catalog(false);
+        let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(vsidl_v1_symbols::TargetApi::Latest);
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        let mut check = MonitoredBundleQosPublisherExists::default();
+        check.check_linked_symbol_table(linker.symbol_table());
+
+        assert!(check.is_err());
+        assert!(check.any_finding_contains(
+            FindingSeverity::Error,
+            "does not have a publisher for this topic"
+        ));
+    }
+
+    #[test]
+    fn test_qos_publisher_exists_ok() {
+        let mut catalog = create_catalog(true);
+        // Need to add a mock message so the publisher is valid and linked
+        let mut descriptor = protobuf::descriptor::FileDescriptorProto::new();
+        descriptor.name = Some("test.proto".to_string());
+        descriptor.package = Some("sdv.test".to_string());
+        let mut msg = protobuf::descriptor::DescriptorProto::new();
+        msg.name = Some("MyMessage".to_string());
+        descriptor.message_type.push(msg);
+        let metadata = vsidl_v1_common::catalog::ProtoBuildTargetMetadata {
+            folder: PathBuf::new(),
+            target_name: Some("test_target".to_string()),
+            crate_name: Some("test_crate".to_string()),
+        };
+        catalog.proto_descriptors.push((metadata, descriptor));
+
+        let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(vsidl_v1_symbols::TargetApi::Latest);
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        let mut check = MonitoredBundleQosPublisherExists::default();
+        check.check_linked_symbol_table(linker.symbol_table());
+
+        assert!(check.is_ok());
+    }
+}

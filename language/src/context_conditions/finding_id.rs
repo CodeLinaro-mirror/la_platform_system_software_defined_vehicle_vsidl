@@ -216,6 +216,8 @@ macro_rules! finding_ids {
             E41C: (0x41C, QosThresholdMandatory),
             /// Orchestration condition must be valid according to the condition parser
             E41D: (0x41D, ConditionValid),
+            /// The monitored service bundle must have a publisher that publishes on the topic from the qos block.
+            E41E: (0x41E, QosTopicPublisherMissing),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

@@ -20,3 +20,5 @@ mod period_positive;
 pub use period_positive::HealthPeriodPositive;
 mod qos_valid;
 pub use qos_valid::QosValid;
+mod qos_topic_publisher_missing;
+pub use qos_topic_publisher_missing::MonitoredBundleQosPublisherExists;

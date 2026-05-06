@@ -22,3 +22,5 @@ mod qos_valid;
 pub use qos_valid::QosValid;
 mod qos_topic_publisher_missing;
 pub use qos_topic_publisher_missing::MonitoredBundleQosPublisherExists;
+mod health_publisher_missing;
+pub use health_publisher_missing::MonitoredBundleHealthPublisherExists;

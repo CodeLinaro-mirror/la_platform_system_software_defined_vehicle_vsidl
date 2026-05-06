@@ -218,6 +218,8 @@ macro_rules! finding_ids {
             E41D: (0x41D, ConditionValid),
             /// The monitored service bundle must have a publisher that publishes on the topic from the qos block.
             E41E: (0x41E, QosTopicPublisherMissing),
+            /// If a health block exists for a service bundle, the service bundle must contain a publisher that references the message with the fully-qualified name com.android.sdv.health.ServiceHeartbeat
+            E41F: (0x41F, HealthPublisherMissing),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

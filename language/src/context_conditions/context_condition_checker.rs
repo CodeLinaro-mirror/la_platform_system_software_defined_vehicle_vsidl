@@ -481,6 +481,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::Linked,
+            Box::new(health::MonitoredBundleHealthPublisherExists::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
             Box::new(ServiceUnitNameDuplicate::default()),
         )
         .add_context_condition(

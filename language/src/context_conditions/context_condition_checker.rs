@@ -327,6 +327,7 @@ impl ContextConditionChecker {
             SymbolTableState::NotCreated,
             Box::new(health::HealthPeriodPositive::default()),
         )
+        .add_context_condition(SymbolTableState::NotCreated, Box::new(health::QosValid::default()))
         .add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(health::HealthNumPeriodsPositive::default()),
@@ -334,6 +335,10 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(orchestration::ConditionParenthesesValid::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(orchestration::ConditionValid::default()),
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
@@ -469,6 +474,14 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(apex::ServiceBundleInApex::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(health::MonitoredBundleQosPublisherExists::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(health::MonitoredBundleHealthPublisherExists::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,

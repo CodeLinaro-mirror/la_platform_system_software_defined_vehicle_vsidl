@@ -157,6 +157,8 @@ macro_rules! finding_ids {
             E318: (0x318, InstanceNameUniquePerBundle),
             /// Group names must be unique per VM
             E319: (0x319, GroupNameUniquePerVm),
+            /// QoS topic must be unique per instance
+            E31A: (0x31A, QosTopicUniquePerInstance),
             // -- Structural Errors --
             /// SdvPublication annotation must include a positive message_count
             E401: (0x401, SdvPublicationMessageCountPositive),
@@ -210,6 +212,14 @@ macro_rules! finding_ids {
             E41A: (0x41A, HealthPeriodPositive),
             /// Health num_periods must be greater than 0
             E41B: (0x41B, HealthNumPeriodsPositive),
+            /// At least one QoS threshold must be provided
+            E41C: (0x41C, QosThresholdMandatory),
+            /// Orchestration condition must be valid according to the condition parser
+            E41D: (0x41D, ConditionValid),
+            /// The monitored service bundle must have a publisher that publishes on the topic from the qos block.
+            E41E: (0x41E, QosTopicPublisherMissing),
+            /// If a health block exists for a service bundle, the service bundle must contain a publisher that references the message with the fully-qualified name com.android.sdv.health.ServiceHeartbeat
+            E41F: (0x41F, HealthPublisherMissing),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

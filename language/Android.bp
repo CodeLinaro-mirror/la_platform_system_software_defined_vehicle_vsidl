@@ -106,6 +106,7 @@ rust_library_host {
     rustlibs: [
         "libvsidl_v1_common",
         "libvsidl_v1_symbols",
+        "libvsidl_v1_pest_parser",
         "librayon",
         "liblsp_types",
     ],
@@ -271,6 +272,7 @@ rust_test_host {
     rustlibs: [
         "libvsidl_v1_common",
         "libvsidl_v1_symbols",
+        "libvsidl_v1_pest_parser",
         "librayon",
         "liblsp_types",
     ],

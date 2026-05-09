@@ -44,6 +44,8 @@ use vsidl_v1::runtime_config::vsidl_runtime_config::{
 use vsidl_v1::runtime_config::{SomeipRuntimeConfig, VsidlRuntimeConfig};
 use vsidl_v1_parser::{Catalog, DiagnosticsInfo, ProtoMessage, SymbolTable};
 
+use sdv_proto_utils::MessageSize;
+
 const VSIDL_SYNTAX_PROTO: &str = "sdv/vsidl/v1/syntax.proto";
 const VSIDL_ANNOTATIONS_PROTO: &str = "sdv/vsidl/v1/annotations.proto";
 const DIAG_SYNTAX_PROTO: &str = "sdv/diagnostics/v1/diagnostics_syntax.proto";
@@ -605,35 +607,50 @@ fn add_unit_types_from_service_bundle(
     target_api: &str,
 ) {
     for publisher in &service_bundle.publishers(symbol_table) {
-        add_unit_type_from_publication_definition(
-            publisher,
-            symbol_table,
-            unit_type_cache,
-            target_api,
-        );
+        if target_api == "latest" {
+            let message = publisher.message(symbol_table);
+            let unit_type = UnitType::from((message, symbol_table));
+            let msg_name = format!("{}.{}", &message.package(symbol_table), &unit_type.typename);
+            add_unit_type_from_message(
+                Some(publisher),
+                unit_type,
+                symbol_table,
+                unit_type_cache,
+                msg_name,
+                message.max_size.clone().expect("max_size should be set for latest api"),
+            );
+        } else {
+            let publication = publisher.publication(symbol_table);
+            let unit_type = UnitType::from((publication, symbol_table));
+            add_unit_type_from_publication(publisher, unit_type, symbol_table, unit_type_cache);
+        }
     }
     for subscriber in &service_bundle.subscribers(symbol_table) {
-        let any_publisher = if target_api == "latest" {
-            subscriber
+        if target_api == "latest" {
+            let publisher = subscriber
                 .topic_symbols(symbol_table)
                 .iter()
-                .find_map(|topic_symbol| topic_symbol.publishers(symbol_table).first().cloned())
-                .expect("subscriber has a publisher in valid catalogs")
+                .find_map(|topic_symbol| topic_symbol.publishers(symbol_table).first().cloned());
+            let message = subscriber.message(symbol_table);
+            let unit_type = UnitType::from((message, symbol_table));
+            let msg_name = format!("{}.{}", &message.package(symbol_table), &unit_type.typename);
+            add_unit_type_from_message(
+                publisher,
+                unit_type,
+                symbol_table,
+                unit_type_cache,
+                msg_name,
+                message.max_size.clone().expect("max_size should be set for latest api"),
+            );
         } else {
-            subscriber
-                .publication(symbol_table)
-                .publishers(symbol_table)
-                .first()
-                .cloned()
-                .expect("subscriber has a publisher in valid catalogs")
+            let publisher =
+                subscriber.publication(symbol_table).publishers(symbol_table).first().cloned();
+            if let Some(publisher) = publisher {
+                let publication = publisher.publication(symbol_table);
+                let unit_type = UnitType::from((publication, symbol_table));
+                add_unit_type_from_publication(publisher, unit_type, symbol_table, unit_type_cache);
+            }
         };
-
-        add_unit_type_from_publication_definition(
-            any_publisher,
-            symbol_table,
-            unit_type_cache,
-            target_api,
-        );
     }
     for server in &service_bundle.servers(symbol_table) {
         add_unit_type_from_rpc_definition(
@@ -662,33 +679,35 @@ fn add_unit_type_from_rpc_definition(
     }
 }
 
-fn add_unit_type_from_publication_definition(
-    publisher: &PublisherSymbol,
+fn add_unit_type_from_message(
+    publisher: Option<&PublisherSymbol>,
+    unit_type: UnitType,
     symbol_table: &SymbolTable,
     unit_type_cache: &mut HashMap<UnitType, Archetype_metadata>,
-    target_api: &str,
+    message_name: String,
+    message_size: MessageSize,
 ) {
-    if target_api == "latest" {
-        let message = publisher.message(symbol_table);
-        let unit_type = UnitType::from((message, symbol_table));
-        let message_name = format!("{}.{}", &message.package(symbol_table), &unit_type.typename);
-        if let std::collections::hash_map::Entry::Vacant(entry) = unit_type_cache.entry(unit_type) {
-            insert_topic_metadata_from_message(
-                message_name,
-                publisher,
-                symbol_table,
-                message,
-                entry,
-            );
-        }
-    } else {
-        let publication = publisher.publication(symbol_table);
-        let unit_type = UnitType::from((publication, symbol_table));
-        let message_name =
-            format!("{}.{}", &publication.package(symbol_table), &unit_type.typename);
-        if let std::collections::hash_map::Entry::Vacant(entry) = unit_type_cache.entry(unit_type) {
-            insert_topic_metadata(message_name, publication, entry);
-        }
+    if let std::collections::hash_map::Entry::Vacant(entry) = unit_type_cache.entry(unit_type) {
+        insert_topic_metadata_from_message(
+            message_name,
+            publisher,
+            symbol_table,
+            message_size,
+            entry,
+        );
+    }
+}
+
+fn add_unit_type_from_publication(
+    publisher: &PublisherSymbol,
+    unit_type: UnitType,
+    symbol_table: &SymbolTable,
+    unit_type_cache: &mut HashMap<UnitType, Archetype_metadata>,
+) {
+    let publication = publisher.publication(symbol_table);
+    let message_name = format!("{}.{}", &publication.package(symbol_table), &unit_type.typename);
+    if let std::collections::hash_map::Entry::Vacant(entry) = unit_type_cache.entry(unit_type) {
+        insert_topic_metadata(message_name, publication, entry);
     }
 }
 
@@ -720,19 +739,21 @@ fn insert_topic_metadata(
 
 fn insert_topic_metadata_from_message(
     message_name: String,
-    publisher: &PublisherSymbol,
+    publisher: Option<&PublisherSymbol>,
     symbol_table: &SymbolTable,
-    message: &ProtoMessageSymbol,
+    message_size: MessageSize,
     entry: VacantEntry<UnitType, Archetype_metadata>,
 ) {
-    let message_size = message.max_size.clone().unwrap();
-    let max_message_count = publisher
-        .message(symbol_table)
-        .publishers(symbol_table)
-        .into_iter()
-        .map(|publisher| publisher.capacity)
-        .max()
-        .expect("Expect publisher to be defined");
+    let max_message_count = match publisher {
+        Some(p) => p
+            .message(symbol_table)
+            .publishers(symbol_table)
+            .into_iter()
+            .map(|pub_instance| pub_instance.capacity)
+            .max()
+            .expect("Expect publisher to be defined"),
+        None => 2, // minimum valid message_count
+    };
     let mut topic_metadata = TopicMetadata::new();
     topic_metadata.message_name = message_name;
     topic_metadata.message_size = message_size.size as u32;

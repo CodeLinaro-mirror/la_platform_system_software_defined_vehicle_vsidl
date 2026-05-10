@@ -42,7 +42,7 @@ use vsidl_v1::someip::{
         },
         some_ip_instance_implementation,
         some_ip_instance_implementation::event,
-        some_ip_service_mapping,
+        some_ip_instance_mapping, some_ip_service_mapping,
     },
     SomeIpMapping,
 };
@@ -68,11 +68,11 @@ fn unquote(s: &str) -> String {
 }
 
 fn get_inner_str(pair: Pair<Rule>) -> &str {
-    pair.into_inner().next().unwrap().as_str().trim()
+    pair.into_inner().find(|p| p.as_rule() != Rule::COMMENT).unwrap().as_str().trim()
 }
 
 fn get_inner_pair(pair: Pair<Rule>) -> Pair<Rule> {
-    pair.into_inner().next().unwrap()
+    pair.into_inner().find(|p| p.as_rule() != Rule::COMMENT).unwrap()
 }
 
 fn proto_span(pair: Pair<Rule>, file_path: &str) -> MessageField<Span> {
@@ -93,7 +93,7 @@ pub fn convert_to_vsidl_entry(pair: Pair<Rule>, file_path: &str) -> VsidlEntry {
     for item in pair.into_inner() {
         match item.as_rule() {
             Rule::package => {
-                let value = item.into_inner().next().unwrap();
+                let value = item.into_inner().find(|p| p.as_rule() != Rule::COMMENT).unwrap();
                 vsidl_entry.package = unquote(value.as_str());
                 vsidl_entry.package_span = proto_span(value, file_path);
             }
@@ -477,6 +477,9 @@ pub fn convert_to_diagnostics_event(pair: Pair<Rule>) -> diagnostics_declaration
             Rule::diagnostics_event_service_unit_name => {
                 event.service_unit_name = unquote(get_inner_str(item));
             }
+            Rule::diagnostics_event_topic => {
+                event.topic = unquote(get_inner_str(item));
+            }
             _ => (),
         }
     }
@@ -679,10 +682,57 @@ pub fn convert_to_some_ip_instance_mapping(
                 }
                 instance_mapping.sdv_service_unit_parameterization.insert(key, value);
             }
+            Rule::some_ip_sdv_topic_parameterization_block => {
+                let mut key = 0;
+                let mut value = some_ip_instance_mapping::SdvTopicParameters::new();
+                for sub_item in item.into_inner() {
+                    match sub_item.as_rule() {
+                        Rule::some_ip_sdv_topic_parameterization_block_key => {
+                            key = parse_string::<u32>(get_inner_str(sub_item.clone())).unwrap();
+                            instance_mapping
+                                .sdv_topic_parameterization_span
+                                .insert(key, proto_span(sub_item, file_path).unwrap());
+                        }
+                        Rule::some_ip_sdv_topic_parameterization_block_value => {
+                            let inner = get_inner_pair(sub_item.clone()); // sdv_topic_parameters_ref
+                            value = convert_to_sdv_topic_parameters(inner, file_path);
+                        }
+                        _ => (),
+                    }
+                }
+                instance_mapping.sdv_topic_parameterization.insert(key, value);
+            }
             _ => (),
         }
     }
     instance_mapping
+}
+
+pub fn convert_to_sdv_topic_parameters(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> some_ip_instance_mapping::SdvTopicParameters {
+    let mut sdv_topic_parameters = some_ip_instance_mapping::SdvTopicParameters {
+        span: proto_span(pair.clone(), file_path),
+        ..Default::default()
+    };
+    for item in pair.into_inner() {
+        match item.as_rule() {
+            Rule::some_ip_sdv_topic => {
+                let inner = get_inner_pair(item.clone());
+                sdv_topic_parameters.topic = unquote(get_inner_str(item));
+                sdv_topic_parameters.topic_span = proto_span(inner, file_path);
+            }
+            Rule::some_ip_capacity => {
+                let inner = get_inner_pair(item.clone());
+                sdv_topic_parameters.capacity =
+                    parse_string::<u32>(get_inner_str(item.clone())).unwrap();
+                sdv_topic_parameters.capacity_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+    sdv_topic_parameters
 }
 
 pub fn convert_to_some_ip_instance_implementation(
@@ -744,11 +794,6 @@ pub fn convert_to_some_ip_rpc_interface(
                     .method
                     .push(convert_to_some_ip_request_response_method(inner, file_path));
                 rpc_interface.method_span.push(proto_span(item, file_path).unwrap());
-            }
-            Rule::some_ip_channel => {
-                let inner = get_inner_pair(item.clone());
-                rpc_interface.channel = unquote(get_inner_str(item));
-                rpc_interface.channel_span = proto_span(inner, file_path);
             }
             _ => (),
         }
@@ -902,13 +947,8 @@ pub fn convert_to_some_ip_simple_event(pair: Pair<Rule>, file_path: &str) -> eve
             }
             Rule::some_ip_simple_event_topic => {
                 let inner = get_inner_pair(item.clone());
-                simple_event.topic = unquote(get_inner_str(item));
+                simple_event.topic = parse_string::<u32>(get_inner_str(item)).unwrap();
                 simple_event.topic_span = proto_span(inner, file_path);
-            }
-            Rule::some_ip_simple_event_capacity => {
-                let inner = get_inner_pair(item.clone());
-                simple_event.capacity = parse_string::<u32>(get_inner_str(item)).unwrap();
-                simple_event.capacity_span = proto_span(inner, file_path);
             }
             _ => (),
         }
@@ -985,13 +1025,8 @@ pub fn convert_to_some_ip_group_event_part(
             }
             Rule::some_ip_event_part_topic => {
                 let inner = get_inner_pair(item.clone());
-                group_event_part.topic = unquote(get_inner_str(item));
+                group_event_part.topic = parse_string::<u32>(get_inner_str(item)).unwrap();
                 group_event_part.topic_span = proto_span(inner, file_path);
-            }
-            Rule::some_ip_event_part_capacity => {
-                let inner = get_inner_pair(item.clone());
-                group_event_part.capacity = parse_string::<u32>(get_inner_str(item)).unwrap();
-                group_event_part.capacity_span = proto_span(inner, file_path);
             }
             _ => (),
         }
@@ -1285,6 +1320,12 @@ pub fn convert_to_some_ip_rpc_interface_mapping(
         RpcInterfaceMapping { span: proto_span(pair.clone(), file_path), ..Default::default() };
     for item in pair.into_inner() {
         match item.as_rule() {
+            Rule::some_ip_sdv_offered_interface => {
+                let inner = item.clone();
+                mapping.offered_interface =
+                    MessageField::some(convert_to_some_ip_sdv_rpc_interface(inner, file_path));
+                mapping.offered_interface_span = proto_span(item, file_path);
+            }
             Rule::some_ip_rpc_channel_mapping => {
                 let inner = item.clone();
                 mapping
@@ -1337,6 +1378,12 @@ pub fn convert_to_some_ip_publication_mapping(
                 mapping.topic_mapping.push(convert_to_some_ip_topic_mapping(inner, file_path));
                 mapping.topic_mapping_span.push(proto_span(item, file_path).unwrap());
             }
+            Rule::some_ip_offered_topic => {
+                let inner = item.clone();
+                mapping.offered_topic =
+                    MessageField::some(convert_to_some_ip_offered_topic(inner, file_path));
+                mapping.offered_topic_span = proto_span(item, file_path);
+            }
             _ => (),
         }
     }
@@ -1362,6 +1409,11 @@ pub fn convert_to_some_ip_topic_mapping(
                 let inner = get_inner_pair(item.clone());
                 mapping.instance_id = parse_string::<u32>(get_inner_str(item)).unwrap();
                 mapping.instance_id_span = proto_span(inner, file_path);
+            }
+            Rule::some_ip_fire_and_forget_method => {
+                let inner = item.clone();
+                mapping.fire_and_forget_method.push(convert_to_some_ip_ff_method(inner, file_path));
+                mapping.fire_and_forget_method_span.push(proto_span(item, file_path).unwrap());
             }
             _ => (),
         }
@@ -1882,7 +1934,7 @@ mod test {
             converter::convert_to_vsidl_entry(parsed_file.into_iter().next().unwrap(), FILE_PATH);
 
         // THEN the some_ip_mapping is correct
-        assert_eq!(vsidl_entry.some_ip_mapping.len(), 4);
+        assert_eq!(vsidl_entry.some_ip_mapping.len(), 7);
         let some_ip_mapping = &vsidl_entry.some_ip_mapping[0];
         let service_mapping = some_ip_mapping.mapping_type.as_ref().unwrap();
         match service_mapping {
@@ -1901,6 +1953,45 @@ mod test {
                     mapping.instance[0].sdv_service_unit_parameterization.get(&1),
                     Some(&"second_service_unit".to_string())
                 );
+                assert!(mapping.instance[0].sdv_topic_parameterization.contains_key(&0));
+                assert_eq!(
+                    mapping.instance[0].sdv_topic_parameterization.get(&0).unwrap().topic,
+                    "first_topic"
+                );
+                assert_eq!(
+                    mapping.instance[0].sdv_topic_parameterization.get(&0).unwrap().capacity,
+                    10
+                );
+
+                assert!(mapping.instance[0].sdv_topic_parameterization.contains_key(&1));
+                assert_eq!(
+                    mapping.instance[0].sdv_topic_parameterization.get(&1).unwrap().topic,
+                    "second_topic"
+                );
+                assert_eq!(
+                    mapping.instance[0].sdv_topic_parameterization.get(&1).unwrap().capacity,
+                    20
+                );
+
+                assert!(mapping.instance[0].sdv_topic_parameterization.contains_key(&2));
+                assert_eq!(
+                    mapping.instance[0].sdv_topic_parameterization.get(&2).unwrap().topic,
+                    "third_topic"
+                );
+                assert_eq!(
+                    mapping.instance[0].sdv_topic_parameterization.get(&2).unwrap().capacity,
+                    30
+                );
+
+                assert!(mapping.instance[0].sdv_topic_parameterization.contains_key(&3));
+                assert_eq!(
+                    mapping.instance[0].sdv_topic_parameterization.get(&3).unwrap().topic,
+                    "fourth_topic"
+                );
+                assert_eq!(
+                    mapping.instance[0].sdv_topic_parameterization.get(&3).unwrap().capacity,
+                    40
+                );
 
                 assert_eq!(mapping.instance_impl.len(), 4);
 
@@ -1908,8 +1999,7 @@ mod test {
                 let instance_impl_0 = &mapping.instance_impl[0];
                 if let Some(vsidl_v1::someip::some_ip_mapping::some_ip_instance_implementation::Interface_type::OfferedEvent(event)) = &instance_impl_0.interface_type {
                     if let Some(vsidl_v1::someip::some_ip_mapping::some_ip_instance_implementation::event::Event_type::SimpleEvent(simple_event)) = &event.event_type {
-                        assert_eq!(simple_event.topic, "pressure-topic");
-                        assert_eq!(simple_event.capacity, 100);
+                        assert_eq!(simple_event.topic, 0);
                     } else {
                         panic!("Expected SimpleEvent");
                     }
@@ -1921,8 +2011,7 @@ mod test {
                 let instance_impl_1 = &mapping.instance_impl[1];
                 if let Some(vsidl_v1::someip::some_ip_mapping::some_ip_instance_implementation::Interface_type::OfferedEvent(event)) = &instance_impl_1.interface_type {
                     if let Some(vsidl_v1::someip::some_ip_mapping::some_ip_instance_implementation::event::Event_type::SimpleEvent(simple_event)) = &event.event_type {
-                        assert_eq!(simple_event.topic, "temperature-topic");
-                        assert_eq!(simple_event.capacity, 50);
+                        assert_eq!(simple_event.topic, 1);
                     } else {
                         panic!("Expected SimpleEvent");
                     }
@@ -1935,10 +2024,8 @@ mod test {
                 if let Some(vsidl_v1::someip::some_ip_mapping::some_ip_instance_implementation::Interface_type::OfferedEvent(event)) = &instance_impl_2.interface_type {
                     if let Some(vsidl_v1::someip::some_ip_mapping::some_ip_instance_implementation::event::Event_type::GroupEvent(group_event)) = &event.event_type {
                         assert_eq!(group_event.event_part.len(), 2);
-                        assert_eq!(group_event.event_part[0].topic, "bool-part-topic");
-                        assert_eq!(group_event.event_part[0].capacity, 10);
-                        assert_eq!(group_event.event_part[1].topic, "int-part-topic");
-                        assert_eq!(group_event.event_part[1].capacity, 20);
+                        assert_eq!(group_event.event_part[0].topic, 2);
+                        assert_eq!(group_event.event_part[1].topic, 3);
                     } else {
                         panic!("Expected GroupEvent");
                     }
@@ -1954,7 +2041,6 @@ mod test {
                         assert_eq!(rpc_interface.sdv_unit_type.as_ref().unwrap().service_bundle_name, "SomeIpBroker");
                         assert_eq!(rpc_interface.sdv_unit_type.as_ref().unwrap().type_name, "SomeIpInterface");
                         assert_eq!(rpc_interface.service_unit, 1);
-                        assert_eq!(rpc_interface.channel, "rpc-channel-1");
                         assert_eq!(rpc_interface.method.len(), 1);
                         assert_eq!(rpc_interface.method[0].procedure, "DoubleNum");
                         assert_eq!(rpc_interface.method[0].method_id, 0x1500);
@@ -2027,6 +2113,130 @@ mod test {
                 }
             }
             _ => panic!("Expected SdvTypeMapping for mapping 4"),
+        }
+
+        let some_ip_mapping_5 = &vsidl_entry.some_ip_mapping[4];
+        let service_mapping_5 = some_ip_mapping_5.mapping_type.as_ref().unwrap();
+        match service_mapping_5 {
+            vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
+                assert_eq!(
+                    mapping.unit_type.as_ref().unwrap().package_name,
+                    "com.android.sdv.someip.sample"
+                );
+                assert_eq!(
+                    mapping.unit_type.as_ref().unwrap().service_bundle_name,
+                    "ServiceBundleFoo"
+                );
+                assert_eq!(mapping.unit_type.as_ref().unwrap().type_name, "SdvInterface");
+                assert_eq!(mapping.someip_service_id, 0x48);
+                assert_eq!(mapping.version_major, 0x1);
+                assert_eq!(mapping.version_minor, 0x0);
+                match mapping.interface_type {
+                    Some(vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::Interface_type::OfferedTopic(ref offered_topic)) => {
+                        match offered_topic.topic_mapping {
+                            Some(vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::topic::Topic_mapping::SomeipFfMethods(val)) => assert!(val),
+                            _ => panic!("Expected SomeipFfMethods"),
+                        }
+                    }
+                    Some(vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::Interface_type::OfferedInterface(ref offered_interface)) => {
+                        assert_eq!(offered_interface.method.len(), 1);
+                        assert_eq!(offered_interface.method[0].procedure, "TestMethod");
+                        assert_eq!(offered_interface.method[0].method_id, 0x0001);
+                    }
+                    _ => panic!("Expected OfferedTopic or OfferedInterface"),
+                }
+                assert_eq!(mapping.service_unit_mapping.len(), 1);
+                assert_eq!(mapping.service_unit_mapping[0].instance_id, 0x0001);
+                assert_eq!(mapping.service_unit_mapping[0].fire_and_forget_method.len(), 1);
+                let ff_method = &mapping.service_unit_mapping[0].fire_and_forget_method[0];
+                assert_eq!(ff_method.service_id, 0x3700);
+                assert_eq!(ff_method.instance_id, 0x1000);
+                assert_eq!(ff_method.version_major, 0x1);
+                assert_eq!(ff_method.version_minor, 0x0);
+                assert_eq!(ff_method.method_id, 0x1000);
+            }
+            _ => panic!("Expected SdvTypeMapping for mapping 5"),
+        }
+        let some_ip_mapping_6 = &vsidl_entry.some_ip_mapping[5];
+        let service_mapping_6 = some_ip_mapping_6.mapping_type.as_ref().unwrap();
+        match service_mapping_6 {
+            vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
+                assert_eq!(
+                    mapping.unit_type.as_ref().unwrap().package_name,
+                    "com.android.sdv.test.someip.soa"
+                );
+                assert_eq!(mapping.unit_type.as_ref().unwrap().type_name, "TestRpc");
+                assert_eq!(mapping.someip_service_id, 0x4002);
+                assert_eq!(mapping.version_major, 0x1);
+                assert_eq!(mapping.version_minor, 0x0);
+                // Check service_oriented_mapping -> RpcInterfaceMapping
+                let som = mapping.service_oriented_mapping.as_ref().unwrap();
+                match som.soa_mapping_type.as_ref().unwrap() {
+                    vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::service_oriented_mapping::Soa_mapping_type::RpcInterfaceMapping(rpc_mapping) => {
+                        assert_eq!(rpc_mapping.rpc_channel_mapping.len(), 1);
+                        assert_eq!(rpc_mapping.rpc_channel_mapping[0].channel, "test_rpc_channel");
+                        assert_eq!(rpc_mapping.rpc_channel_mapping[0].instance_id, 0x0001);
+
+                        let offered_interface = rpc_mapping.offered_interface.as_ref().unwrap();
+                        assert_eq!(offered_interface.method.len(), 1);
+                        let method = &offered_interface.method[0];
+                        assert_eq!(method.procedure, "TestMethod");
+                        assert_eq!(method.method_id, 0x0001);
+
+                        let req_mapping = method.request_payload_mapping.as_ref().unwrap();
+                        assert_eq!(req_mapping.length_field_size, Some(vsidl_v1::someip_type::some_ip_type::LengthFieldSize::ZERO.into()));
+                        assert_eq!(req_mapping.field.len(), 1);
+                        assert_eq!(req_mapping.field[0].field_name, "req_val");
+                        assert_eq!(req_mapping.field[0].field_type.as_ref().unwrap().someip_type.as_ref().unwrap(), &vsidl_v1::someip_type::some_ip_type::Someip_type::SomeipPrimitive(vsidl_v1::someip_type::some_ip_type::SomeIpPrimitive::INT16.into()));
+
+                        let res_mapping = method.response_payload_mapping.as_ref().unwrap();
+                        assert_eq!(res_mapping.length_field_size, Some(vsidl_v1::someip_type::some_ip_type::LengthFieldSize::ZERO.into()));
+                        assert_eq!(res_mapping.field.len(), 1);
+                        assert_eq!(res_mapping.field[0].field_name, "res_val");
+                        assert_eq!(res_mapping.field[0].field_type.as_ref().unwrap().someip_type.as_ref().unwrap(), &vsidl_v1::someip_type::some_ip_type::Someip_type::SomeipPrimitive(vsidl_v1::someip_type::some_ip_type::SomeIpPrimitive::INT16.into()));
+                    }
+                    _ => panic!("Expected RpcInterfaceMapping"),
+                }
+            }
+            _ => panic!("Expected SdvTypeMapping for mapping 6"),
+        }
+
+        let some_ip_mapping_7 = &vsidl_entry.some_ip_mapping[6];
+        let service_mapping_7 = some_ip_mapping_7.mapping_type.as_ref().unwrap();
+        match service_mapping_7 {
+            vsidl_v1::someip::some_ip_mapping::Mapping_type::SdvTypeMapping(mapping) => {
+                assert_eq!(
+                    mapping.unit_type.as_ref().unwrap().package_name,
+                    "com.android.sdv.someip.sample"
+                );
+                assert_eq!(mapping.unit_type.as_ref().unwrap().type_name, "SimpleMapping");
+                assert_eq!(mapping.someip_service_id, 0x14);
+                assert_eq!(mapping.version_major, 0x1);
+                assert_eq!(mapping.version_minor, 0x0);
+                let som = mapping.service_oriented_mapping.as_ref().unwrap();
+                match som.soa_mapping_type.as_ref().unwrap() {
+                    vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::service_oriented_mapping::Soa_mapping_type::PublicationMapping(pub_mapping) => {
+                        assert_eq!(pub_mapping.topic_mapping.len(), 1);
+                        assert_eq!(pub_mapping.topic_mapping[0].topic, "soa-simple-mapping-topic");
+                        assert_eq!(pub_mapping.topic_mapping[0].instance_id, 0x1);
+                        let offered_topic = pub_mapping.offered_topic.as_ref().unwrap();
+                        let type_def = offered_topic.type_definition.as_ref().unwrap();
+                        assert_eq!(type_def.length_field_size, Some(vsidl_v1::someip_type::some_ip_type::LengthFieldSize::ZERO.into()));
+                        assert_eq!(type_def.field.len(), 1);
+                        assert_eq!(type_def.field[0].field_name, "value");
+                        assert_eq!(type_def.field[0].field_type.as_ref().unwrap().someip_type.as_ref().unwrap(), &vsidl_v1::someip_type::some_ip_type::Someip_type::SomeipPrimitive(vsidl_v1::someip_type::some_ip_type::SomeIpPrimitive::UINT32.into()));
+                        match offered_topic.topic_mapping.as_ref().unwrap() {
+                            vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::topic::Topic_mapping::SimpleMapping(sm) => {
+                                assert_eq!(sm.group_id, 0x491);
+                                assert_eq!(sm.event_id, 54);
+                            }
+                            _ => panic!("Expected SimpleMapping"),
+                        }
+                    }
+                    _ => panic!("Expected PublicationMapping"),
+                }
+            }
+            _ => panic!("Expected SdvTypeMapping for mapping 7"),
         }
     }
 
@@ -2143,6 +2353,13 @@ mod test {
                     i.span.clear();
                     i.instance_id_span.clear();
                     i.sdv_service_unit_parameterization_span.clear();
+                    i.sdv_topic_parameterization_span.clear();
+                    for i in i.sdv_topic_parameterization.values_mut() {
+                        i.span.clear();
+                        i.topic_span.clear();
+                        i.capacity_span.clear();
+                        i.special_fields.clear();
+                    }
                     i.special_fields.clear();
                 }
                 for i in &mut s.instance_impl {
@@ -2156,7 +2373,6 @@ mod test {
                         o.sdv_unit_type_span.clear();
                         o.service_unit_span.clear();
                         o.method_span.clear();
-                        o.channel_span.clear();
                         o.special_fields.clear();
                         if let Some(u) = o.sdv_unit_type.as_mut() {
                             u.span.clear();
@@ -2190,7 +2406,6 @@ mod test {
                             s.service_unit_span.clear();
                             s.message_translation_mode_span.clear();
                             s.topic_span.clear();
-                            s.capacity_span.clear();
                             s.special_fields.clear();
                             if let Some(u) = s.sdv_unit_type.as_mut() {
                                 u.span.clear();
@@ -2224,7 +2439,6 @@ mod test {
                                 p.field_name_mapping_span.clear();
                                 p.service_unit_span.clear();
                                 p.topic_span.clear();
-                                p.capacity_span.clear();
                                 p.special_fields.clear();
                                 if let Some(u) = p.sdv_unit_type.as_mut() {
                                     u.span.clear();
@@ -2364,6 +2578,13 @@ mod test {
                             o.span.clear();
                             o.type_definition_span.clear();
                             o.simple_mapping_span.clear();
+                            o.multipub_topic_info_span.clear();
+                            if o.has_simple_mapping() {
+                                let sm = o.mut_simple_mapping();
+                                sm.span.clear();
+                                sm.group_id_span.clear();
+                                sm.event_id_span.clear();
+                            }
                             o.someip_ff_methods_span.clear();
                             o.special_fields.clear();
                             if let Some(td) = o.type_definition.as_mut() {

@@ -231,7 +231,8 @@ impl PublicationTypeContext {
             message_count: proto_message
                 .topics(symbol_table)
                 .iter()
-                .map(|c| c.capacity as u32)
+                .flat_map(|topic| topic.publishers(symbol_table))
+                .map(|publisher| publisher.capacity)
                 .max()
                 .unwrap_or_default(),
             // TODO: b/477164517 - Set the is_multipub flag to true once all types of subscribers / observers
@@ -318,7 +319,7 @@ pub(super) struct ServiceBundleContext {
     year: i32,
     pub(super) service_bundle_name: String,
     has_unit_types: bool,
-    has_clients_or_subscriptions: bool,
+    has_tasks_in_join_set: bool,
     is_publisher: bool,
     is_subscriber: bool,
     is_server: bool,
@@ -355,7 +356,7 @@ impl ServiceBundleContext {
             year: crate::rust::generator::get_current_year(),
             service_bundle_name: service_bundle.name.clone(),
             has_unit_types: !unit_types.is_empty(),
-            has_clients_or_subscriptions: is_subscriber || is_client,
+            has_tasks_in_join_set: is_subscriber || is_client || is_publisher,
             is_publisher,
             is_subscriber,
             is_server,

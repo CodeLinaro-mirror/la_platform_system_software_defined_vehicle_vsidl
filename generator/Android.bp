@@ -52,4 +52,5 @@ rust_library_host {
     defaults: ["sdv@rust_defaults"],
     flags: ["-A missing_docs"],
     compile_multilib: "first",
+    host_cross_supported: false,
 }

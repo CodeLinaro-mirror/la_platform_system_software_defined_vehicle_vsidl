@@ -35,7 +35,6 @@ rust_library_host {
     defaults: [
         "libvsidlc_cli_default",
     ],
-    host_cross_supported: false,
 }
 
 rust_test_host {
@@ -57,5 +56,4 @@ rust_test_host {
     data: [
         ":sdv_vsidl_v1_protos",
     ],
-    host_cross_supported: false,
 }

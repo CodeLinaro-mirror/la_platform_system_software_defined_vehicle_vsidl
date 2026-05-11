@@ -21,31 +21,13 @@ rust_defaults {
     name: "vsidlc_defaults",
     defaults: ["sdv@rust_defaults"],
     rustlibs: [
-        "libhandlebars",
-        "libserde_json",
         "libvsidlc_cli",
         "libvsidl_v1_parser",
-        "libvsidl_v1_proto_rs",
-        "libsdv_vpm_api",
+        "libvsidl_generator",
+        "libvsidl_lsp",
         "libanyhow",
-        "libchrono",
         "libclap",
-        "libglob",
-        "libheck",
-        "librayon",
-        "libregex",
         "libprotobuf",
-        "libprotobuf_parse",
-        "libindexmap",
-        "libsyn",
-        "libformatter",
-        "liblsp_server",
-        "liblsp_types",
-        "libpest",
-        "libtempfile",
-        "libregenerator_proto",
-        "libtokio",
-        "libwalkdir",
     ],
     proc_macros: ["libserde_derive"],
     data: [":avbtool"],
@@ -59,50 +41,8 @@ rust_library_host {
         "vsidlc_defaults",
     ],
     crate_root: "src/lib.rs",
-    srcs: [
-        "**/*.hbs",
-    ],
-    rustlibs: [
-        "libprettyplease",
-    ],
-    // rust_binary_host Soong target are build for both build-host and target-host
-    // However, vsidlc is only supposed to be used on build host.
-    // The following flag disable cross arch build, which means if build-host and target-host
-    // have different architecture vsidlc will only be on build-host
-    // Note: This is required by libprettyplease.
     host_cross_supported: false,
     compile_multilib: "first",
-}
-
-rust_test_host {
-    name: "sdv_core_vsidl_unit_vsidlc_mod_test",
-    crate_name: "vsidlc_mod_test",
-    defaults: [
-        "vsidlc_defaults",
-    ],
-    crate_root: "src/lib.rs",
-    srcs: [
-        "**/*.hbs",
-    ],
-    rustlibs: [
-        "libprettyplease",
-    ],
-    test_suites: [
-        "automotive-sdv-tests",
-        "sdv-host-unit-tests",
-    ],
-    test_options: {
-        unit_test: true,
-    },
-    // rust_binary_host Soong target are build for both build-host and target-host
-    // However, vsidlc is only supposed to be used on build host.
-    // The following flag disable cross arch build, which means if build-host and target-host
-    // have different architecture vsidlc will only be on build-host
-    // Note: This is required by libprettyplease.
-    host_cross_supported: false,
-    data: [
-        ":sdv_vsidl_v1_protos",
-    ],
 }
 
 rust_binary_host {
@@ -112,16 +52,36 @@ rust_binary_host {
     crate_root: "src/main.rs",
     rustlibs: [
         "libvsidlc_mod",
+        "libvsidlc_cli",
         "libanyhow",
         "libclap",
-        "libprettyplease",
     ],
-    // rust_binary_host Soong target are build for both build-host and target-host
-    // However, vsidlc is only supposed to be used on build host.
-    // The following flag disable cross arch build, which means if build-host and target-host
-    // have different architecture vsidlc will only be on build-host
-    // Note: This is required by libprettyplease.
     host_cross_supported: false,
+}
+
+rust_test_host {
+    name: "sdv_core_vsidl_unit_vsidlc_mod_test",
+    crate_name: "vsidlc_mod_test",
+    defaults: [
+        "vsidlc_defaults",
+    ],
+    crate_root: "src/lib.rs",
+    rustlibs: [
+        "libvsidlc_mod",
+        "libprettyplease",
+        "libtempfile",
+    ],
+    test_suites: [
+        "automotive-sdv-tests",
+        "sdv-host-unit-tests",
+    ],
+    test_options: {
+        unit_test: true,
+    },
+    host_cross_supported: false,
+    data: [
+        ":sdv_vsidl_v1_protos",
+    ],
 }
 
 rust_test_host {
@@ -132,6 +92,7 @@ rust_test_host {
         "libwalkdir",
         "libprettyplease",
         "libtempfile",
+        "libregex",
     ],
     test_options: {
         unit_test: true,
@@ -165,6 +126,7 @@ rust_test_host {
         "libwalkdir",
         "libprettyplease",
         "libtempfile",
+        "libregex",
     ],
     test_options: {
         unit_test: true,

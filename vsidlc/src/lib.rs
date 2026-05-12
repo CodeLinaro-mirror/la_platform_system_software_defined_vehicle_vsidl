@@ -15,22 +15,18 @@
 //! Define function to reads and parses a VSIDL catalog and its dependencies.
 //! Outputs middleware code for a target catalog.
 
-/// module responsible to define command line argument of vsidlc
-mod cli;
-pub use cli::{AndroidBpFormat, Cli, TextprotoFormat};
-/// module responsible for LSP server
-mod lsp;
-/// module responsible to generated rust code
-mod rust;
-/// module responsible for generator utilities
-pub mod util;
+use vsidl_generator as rust;
+use vsidl_lsp as lsp;
+pub use vsidlc_cli::{
+    get_catalog_android_bp, AndroidBpFileGroups, AndroidBpFormat, Cli, TextprotoFormat,
+};
 
 use std::fs;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use vsidl_v1_parser::get_explanation_doc;
 use vsidl_v1_parser::SymbolTable;
-use vsidl_v1_parser::{get_explanation_doc, AndroidBpFile};
 use vsidlc_cli::VsidlcCommonCli;
 
 /// Generates the middleware code from the symbol table and writes it to the
@@ -42,8 +38,9 @@ use vsidlc_cli::VsidlcCommonCli;
 ///   middleware code needs to be generated.
 /// * `vsidlc_common_cli` - The [VsidlcCommonCli] struct containing common CLI
 ///   arguments such as output path and purge option.
-/// * `rust_formatter` - The [Format] enum specifying the tool to be used for
-///   formatting the generated Rust code.
+/// * `cli` - The [Cli] struct containing the command-line arguments.
+/// * `filegroups` - The [AndroidBpFileGroups] struct containing the filegroups
+///   categorized by catalog and dependencies.
 ///
 /// # Returns
 ///
@@ -59,12 +56,12 @@ fn generate(
 ) -> anyhow::Result<()> {
     purge_output_directories(vsidlc_common_cli, &cli)?;
 
-    crate::rust::generate_middleware(symbol_table, &cli, filegroups)
+    rust::generate_middleware(symbol_table, &cli, filegroups)
 }
 
 fn purge_output_directories(vsidlc_common_cli: &VsidlcCommonCli, cli: &Cli) -> anyhow::Result<()> {
     let mut generated_sources_path = vsidlc_common_cli.output_path.clone();
-    generated_sources_path.push(crate::rust::GENERATED_RS_SOURCES_DIR);
+    generated_sources_path.push(rust::GENERATED_RS_SOURCES_DIR);
     if generated_sources_path.exists() && vsidlc_common_cli.purge && generated_sources_path.is_dir()
     {
         // Remove the target directory and its contents
@@ -72,11 +69,11 @@ fn purge_output_directories(vsidlc_common_cli: &VsidlcCommonCli, cli: &Cli) -> a
     }
 
     if vsidlc_common_cli.purge && cli.apex {
-        let apex_path = vsidlc_common_cli.output_path.join(crate::rust::APEX_DIR);
+        let apex_path = vsidlc_common_cli.output_path.join(rust::APEX_DIR);
         if apex_path.exists() && apex_path.is_dir() {
             fs::remove_dir_all(apex_path)?;
         }
-        let configs_path = vsidlc_common_cli.output_path.join(crate::rust::CONFIGS_DIR);
+        let configs_path = vsidlc_common_cli.output_path.join(rust::CONFIGS_DIR);
         if configs_path.exists() && configs_path.is_dir() {
             fs::remove_dir_all(configs_path)?;
         }
@@ -87,7 +84,7 @@ fn purge_output_directories(vsidlc_common_cli: &VsidlcCommonCli, cli: &Cli) -> a
     }
 
     if vsidlc_common_cli.purge && cli.services {
-        let services_path = vsidlc_common_cli.output_path.join(crate::rust::SERVICES_DIR);
+        let services_path = vsidlc_common_cli.output_path.join(rust::SERVICES_DIR);
         if services_path.exists() && services_path.is_dir() {
             fs::remove_dir_all(services_path)?;
         }
@@ -145,71 +142,6 @@ fn is_less_available() -> bool {
         .is_ok_and(|status| status.success())
 }
 
-#[derive(Clone, Debug)]
-struct AndroidBpFileGroups {
-    catalog: Vec<String>,
-    dependencies: Vec<String>,
-    // This group contains filegroups from Android.bp files located in parent directories
-    // of the catalog path. It's currently populated but not used in code generation.
-    #[allow(dead_code)]
-    upper_folder: Vec<String>,
-}
-
-/// Splits Android.bp filegroup names into catalog and dependency groups.
-///
-/// This function iterates through a list of [AndroidBpFile] objects and
-/// categorizes the filegroup targets defined within them. It determines whether
-/// a filegroup belongs to the main catalog or a dependency by comparing its
-/// file path against the provided `catalog_path`.
-///
-/// # Arguments
-///
-/// *   `catalog_path` - The path to the root directory of the main VSIDL
-///     catalog.
-/// *   `android_bp` - A slice of [AndroidBpFile] objects to be processed.
-///
-/// # Returns
-///
-/// *   An [AndroidBpFileGroups] struct containing three vectors of strings:
-///     `catalog` for filegroups found within the catalog path, `dependencies`
-///     for filegroups found outside of it, and `upper_folder` for filegroups
-///     in parent directories of the catalog path.
-fn get_catalog_android_bp(
-    catalog_path: &Path,
-    android_bp: &[AndroidBpFile],
-) -> AndroidBpFileGroups {
-    let mut catalog = Vec::new();
-    let mut dependencies = Vec::new();
-    let mut upper_folder = Vec::new();
-
-    let canonical_catalog_path = catalog_path.canonicalize().unwrap();
-
-    for bp in android_bp {
-        let filegroup_names = bp.filegroup_targets.iter().map(|fg| fg.name.clone());
-        let Ok(canonical_bp_path) = bp.file_path.canonicalize() else {
-            eprintln!("unable to canonicalize file path: {}. Skipping.", bp.file_path.display());
-            continue;
-        };
-        let Some(bp_dir) = canonical_bp_path.parent() else {
-            eprintln!(
-                "unable to get parent of file path: {}. Skipping.",
-                canonical_bp_path.display()
-            );
-            continue;
-        };
-
-        if canonical_catalog_path.starts_with(bp_dir) && *bp_dir != canonical_catalog_path {
-            upper_folder.extend(filegroup_names);
-        } else if canonical_bp_path.starts_with(&canonical_catalog_path) {
-            catalog.extend(filegroup_names);
-        } else {
-            dependencies.extend(filegroup_names);
-        }
-    }
-
-    AndroidBpFileGroups { catalog, dependencies, upper_folder }
-}
-
 /// Executes the VSIDLC (Vehicle Service Interface Description Language
 /// Compiler) with the provided command-line arguments.
 ///
@@ -233,7 +165,7 @@ pub fn execute(cli: Cli) -> anyhow::Result<()> {
     }
 
     if cli.lsp {
-        return lsp::lsp_server_start(cli.clone());
+        return lsp::lsp_server_start(cli);
     }
 
     let catalog_path: PathBuf = cli.catalog_path.clone().unwrap_or_default();
@@ -300,7 +232,7 @@ mod tests {
 
     #[test]
     fn test_purge_output_directories() -> anyhow::Result<()> {
-        use crate::rust::{APEX_DIR, CONFIGS_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR};
+        use rust::{APEX_DIR, CONFIGS_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR};
         use std::fs;
         use tempfile::TempDir;
 
@@ -347,7 +279,7 @@ mod tests {
 
     #[test]
     fn test_purge_output_directories_no_flags() -> anyhow::Result<()> {
-        use crate::rust::{APEX_DIR, CONFIGS_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR};
+        use rust::{APEX_DIR, CONFIGS_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR};
         use std::fs;
         use tempfile::TempDir;
 

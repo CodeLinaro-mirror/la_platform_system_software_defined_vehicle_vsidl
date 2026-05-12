@@ -27,7 +27,7 @@ use sdv_comms::sd::UnitRegistrationArgs;
 use sdv_comms::ContextRef;
 use sdv_config_provider::vsidl_provider_api::PublicationDescriptor;
 use sdv_config_provider::{vsidl_provider, vsidl_provider_api::VsidlConfigProvider};
-use sdv_dump::DumpBinderConnection;
+use sdv_debug_utils::DebugBinderConnection;
 use sdv_status_rs::SdvResult;
 use sdv_status_rs::SdvStatus;
 use sdv_status_rs::SdvStatusCode;
@@ -305,7 +305,7 @@ static DUMP_REPORT_TITLE: &str = "SDV Agent dump - VSIDL Provider";
 async fn main() -> anyhow::Result<()> {
     sdv_log::init_logger("sdv_vsidl_provider_agent")
         .map_err(|e| anyhow::anyhow!("sdv_log::init_logger - Error {e:?}"))?;
-    let dm = DumpBinderConnection::initialize(DUMP_REPORT_TITLE, BINDER_TAG);
+    let dm = DebugBinderConnection::initialize(DUMP_REPORT_TITLE, BINDER_TAG);
 
     sdv_tracing::init_tracing();
     binder::ProcessState::start_thread_pool();

@@ -25,8 +25,8 @@ use sdv_comms::sd::UnitType;
 use sdv_comms::ContextRef;
 use sdv_config_provider::vsidl_provider_api::AvailabilityChangeEvent;
 use sdv_config_provider::{vsidl_provider, vsidl_provider_api::VsidlConfigProvider};
-use sdv_dump::DumpBinderConnection;
-use sdv_dump::DumpStateReporter;
+use sdv_debug_utils::DebugBinderConnection;
+use sdv_debug_utils::DumpStateReporter;
 use std::future;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -315,8 +315,8 @@ static DUMP_REPORT_TITLE: &str = "SDV Agent dump - VSIDL Provider Test";
 async fn main() -> anyhow::Result<()> {
     sdv_log::init_logger("sdv_vsidl_provider_query")
         .map_err(|e| anyhow::anyhow!("sdv_log::init_logger - Error {e:?}"))?;
-    let dm = DumpBinderConnection::initialize(DUMP_REPORT_TITLE, BINDER_TAG);
-    sdv_dump::ProcessState::start_thread_pool();
+    let dm = DebugBinderConnection::initialize(DUMP_REPORT_TITLE, BINDER_TAG);
+    sdv_debug_utils::ProcessState::start_thread_pool();
 
     let args: Args = Args::parse();
 
@@ -391,7 +391,7 @@ mod tests {
     async fn test_rpc_server_on_local_agent_is_reachable() {
         let test_future = async {
             // setup Binder thread pool to enable use of Comms "listener" API.
-            sdv_dump::ProcessState::start_thread_pool();
+            sdv_debug_utils::ProcessState::start_thread_pool();
             let ctx = ContextRef::create(
                 ServiceFqin::from_str(
                     "ignored:com.android.sdv.sample.test_rpc_server_on_local_agent_is_reachable.Client/ignored",

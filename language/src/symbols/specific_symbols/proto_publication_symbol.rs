@@ -20,6 +20,7 @@ use crate::{
 };
 use protobuf::descriptor::DescriptorProto;
 use sdv_proto_utils::MessageSize;
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 use vsidl_v1_common::ProtoMetadata;
 
@@ -35,9 +36,13 @@ use vsidl_v1::annotations::sdv_publication;
 /// publication characteristics, and links to related symbols like publishers,
 /// subscribers, and the owning unit type. It allows accessing the underlying
 /// [DescriptorProto] AST node via `Deref`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct ProtoPublicationSymbol {
     /// The original Protobuf AST node ([DescriptorProto]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: DescriptorProto,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,
@@ -50,8 +55,10 @@ pub struct ProtoPublicationSymbol {
     /// The number of messages the publication queue can hold, derived from the [sdv_publication] annotation.
     pub message_count: u32,
     /// The calculated maximum size of the Protobuf message associated with this publication.
+    #[serde(with = "vsidl_v1_common::serde_utils::message_size_serde")]
     pub message_size: MessageSize,
     /// The publication model (e.g., SINGLE_PUB or MULTI_PUB), derived from the [sdv_publication] annotation.
+    #[serde(with = "vsidl_v1_common::serde_utils::enum_serde")]
     pub model: sdv_publication::PublisherModel,
     /// Symbol IDs of the [PublisherSymbol]s that publish this publication. Requires the symbol table to be linked.
     pub(crate) publishers: Vec<SymbolId>,

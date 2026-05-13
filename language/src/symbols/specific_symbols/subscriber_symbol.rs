@@ -17,6 +17,7 @@
 use crate::{
     SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Subscriber;
 use vsidl_v1_common::constants::UNIQUE_CHANNEL;
@@ -33,9 +34,13 @@ use super::{
 /// including its AST node, common symbol properties, the publication it subscribes to,
 /// and the service bundle it belongs to. It allows accessing the underlying
 /// [Subscriber] AST node via `Deref`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct SubscriberSymbol {
     /// The original VSIDL AST node ([Subscriber]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: Subscriber,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,

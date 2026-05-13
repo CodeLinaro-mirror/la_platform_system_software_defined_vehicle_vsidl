@@ -227,8 +227,23 @@ fn run_compiler(cli: Cli) -> anyhow::Result<()> {
         }
     };
 
-    let symbol_table = vsidlc_common_cli.create_symbol_table_from_catalog(&catalog)?;
+    let mut symbol_table = vsidlc_common_cli.create_symbol_table_from_catalog(&catalog)?;
     let filegroups = get_catalog_android_bp(&catalog_path, &catalog.android_bp_files);
+
+    if cli.save_symbol_table {
+        let mut symbol_table_path = vsidlc_common_cli.output_path.clone();
+        symbol_table_path.push("symbol_table.json");
+        eprintln!("Saving symbol table to '{}'.", symbol_table_path.display());
+        let json = serde_json::to_string_pretty(&symbol_table)?;
+        fs::create_dir_all(&vsidlc_common_cli.output_path)?;
+        fs::write(symbol_table_path, json)?;
+    }
+
+    if let Some(load_symbol_table_path) = &cli.load_symbol_table {
+        eprintln!("Loading symbol table from '{}'.", load_symbol_table_path.display());
+        let json = fs::read_to_string(load_symbol_table_path)?;
+        symbol_table = serde_json::from_str(&json)?;
+    }
 
     generate(symbol_table, catalog, &vsidlc_common_cli, cli, filegroups)
 }

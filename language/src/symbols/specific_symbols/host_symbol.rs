@@ -18,13 +18,18 @@ use super::vm_symbol::VmSymbol;
 use crate::{
     SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::Host;
 
 /// Symbol representing a VSIDL Host (runtime architecture).
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct HostSymbol {
     /// The original VSIDL AST node ([Host]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: Host,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,

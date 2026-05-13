@@ -30,12 +30,14 @@ use super::{
     },
     symbol_table::SymbolTable,
 };
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 
 /// A unique identifier for a symbol within a [SymbolTable].
 ///
 /// It wraps a `usize` index used internally by the [SymbolTable].
-#[derive(Default, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Default, Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
 pub struct SymbolId(pub usize);
 
 // Since we have an empty channel for testing, disable the check for size differences
@@ -48,7 +50,7 @@ pub struct SymbolId(pub usize);
 /// both named `com.example.MyThing`). Each channel holds the specific data
 /// associated with that kind of symbol, along with common symbol information
 /// managed by [SymbolCommon].
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum SymbolKind {
     /// A placeholder channel used exclusively for testing purposes.
     /// It contains only the [SymbolCommon] data without specific symbol details.
@@ -257,13 +259,17 @@ implement_symbol_kind_methods!(
 /// and references to its defining (enclosing) scope and potentially the scope it
 /// represents (spanned scope). Specific symbol types ([SymbolKind] channels) embed
 /// this struct and add their own unique data.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SymbolCommon {
     /// Unique identifier ([SymbolId]) for this symbol within its [SymbolTable].
     pub id: SymbolId,
     /// The unqualified name of the symbol (e.g., "MyService", "Temperature").
     pub name: String,
     /// The location of the symbol in the source file.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto_opt",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto_opt"
+    )]
     pub span: Option<Span>,
     /// The [ScopeId] of the [Scope] where this symbol is directly defined.
     pub enclosing_scope: ScopeId,

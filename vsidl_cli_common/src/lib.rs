@@ -132,6 +132,16 @@ pub struct Cli {
     /// Optional. Starts VSIDLC as a Language Server Protocol (LSP) server. Overrides --no-pest to false.
     #[arg(long)]
     pub lsp: bool,
+
+    /// Optional. When set, the symbol table is written as JSON to the output folder.
+    /// This flag is hidden because it is intended for internal testing only.
+    #[arg(long, hide = true)]
+    pub save_symbol_table: bool,
+
+    /// Optional. Path to a serialized symbol table JSON file to use as input, bypassing parsing.
+    /// This flag is hidden because it is intended for internal testing only.
+    #[arg(long, hide = true)]
+    pub load_symbol_table: Option<PathBuf>,
 }
 
 impl Cli {

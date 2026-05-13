@@ -41,6 +41,9 @@ rust_defaults {
         "libpest",
         "libsdv_proto_utils",
         "libregenerator_proto",
+        "libserde",
+        "libserde_json",
+        "libprotobuf_json_mapping",
     ],
     proc_macros: [
         "libpest_derive",

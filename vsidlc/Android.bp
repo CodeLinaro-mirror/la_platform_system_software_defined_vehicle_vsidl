@@ -31,6 +31,8 @@ rust_defaults {
         "libprotobuf",
         "libregenerator_proto",
         "libwalkdir",
+        "libserde",
+        "libserde_json",
     ],
     proc_macros: ["libserde_derive"],
     data: [":avbtool"],

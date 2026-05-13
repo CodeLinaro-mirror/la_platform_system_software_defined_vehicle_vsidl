@@ -34,6 +34,7 @@ use super::{
 };
 use crate::SymbolCommon;
 use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -44,7 +45,7 @@ use vsidl_v1::span::Span;
 ///
 /// This enum tracks whether the symbol table has been created and whether
 /// symbols within it have been linked (resolved).
-#[derive(Default, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Default, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum SymbolTableState {
     /// The initial state before the [SymbolTableCreator] has run.
     #[default]
@@ -58,7 +59,7 @@ pub enum SymbolTableState {
 }
 
 /// Represents the target API level for code generation.
-#[derive(Default, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Default, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum TargetApi {
     /// Target PDK29.
     #[default]
@@ -77,7 +78,7 @@ pub(crate) const GLOBAL_SCOPE_ID: ScopeId = ScopeId(0);
 /// or packages defined in the input `.vsidl` and `.proto` files.
 ///
 /// The symbol table is built in stages, tracked by [SymbolTableState].
-#[derive(Default, Clone)]
+#[derive(Default, Clone, Serialize, Deserialize)]
 pub struct SymbolTable {
     /// Stores all scopes, mapped by their unique [ScopeId].
     scopes: IndexMap<ScopeId, Scope>,
@@ -89,6 +90,7 @@ pub struct SymbolTable {
     /// Symbols that still need to be linked. Enables incremental symbol table linking.
     unlinked_symbols: HashSet<SymbolId>,
     /// Stores a mapping from a location (file path and start offset) to a symbol ID.
+    #[serde(skip)]
     pub location_to_symbol: HashMap<PathBuf, BTreeMap<(usize, usize), SymbolId>>,
     /// The next available ID to assign to a new scope.
     next_scope_id: usize,
@@ -2344,5 +2346,24 @@ mod test {
         // THEN Should have resolved only the first symbol
         assert_eq!(resolved_from_com_fqn.len(), 1);
         assert_eq!(resolved_from_com_fqn[0].id(), monitor_symbol_id);
+    }
+
+    #[test]
+    fn test_symbol_table_serialization() {
+        let mut symbol_table = SymbolTable::default();
+        let global_scope_id = symbol_table.create_scope("".to_string());
+        let symbol_id = symbol_table.create_symbol(
+            "MySymbol".to_string(),
+            None,
+            SymbolKind::PlaceholderForTests(SymbolCommon::default()),
+        );
+        symbol_table.add_symbol_to_scope(&global_scope_id, &symbol_id);
+
+        let serialized = serde_json::to_string(&symbol_table).expect("Failed to serialize");
+        let deserialized: SymbolTable =
+            serde_json::from_str(&serialized).expect("Failed to deserialize");
+
+        assert_eq!(deserialized.next_symbol_id, symbol_table.next_symbol_id);
+        assert_eq!(deserialized.scopes.len(), symbol_table.scopes.len());
     }
 }

@@ -26,11 +26,13 @@ use crate::{
 use super::symbol::{SymbolId, SymbolKind};
 use crate::SymbolTable;
 use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
 
 /// A unique identifier for a [Scope] within a [SymbolTable].
 ///
 /// It wraps a `usize` index used internally by the [SymbolTable].
-#[derive(Debug, Default, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
 pub struct ScopeId(pub usize);
 
 /// Represents a lexical scope within the symbol table.
@@ -41,7 +43,7 @@ pub struct ScopeId(pub usize);
 ///
 /// Scopes can be associated with specific language constructs (like a service bundle)
 /// via the [Scope::spanning_symbol] field.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Scope {
     /// The unique identifier for this scope.
     pub id: ScopeId,

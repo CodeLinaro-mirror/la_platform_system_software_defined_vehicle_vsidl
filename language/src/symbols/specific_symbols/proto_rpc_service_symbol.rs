@@ -18,13 +18,14 @@ use crate::{
     SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
 use protobuf::descriptor::{MethodDescriptorProto, ServiceDescriptorProto};
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 use vsidl_v1_common::ProtoMetadata;
 
 use super::{rpc_client_symbol::RpcClientSymbol, rpc_server_symbol::RpcServerSymbol};
 
 /// Specifies where the VSIDL file defining a [ProtoRpcServiceSymbol] originates from.
-#[derive(Default, Debug, Clone, PartialEq)]
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ProtoRpcServiceSource {
     /// Indicates the service bundle is defined in a dependency VSIDL file.
     #[default]
@@ -39,9 +40,13 @@ pub enum ProtoRpcServiceSource {
 /// including its AST node, common symbol properties, metadata, dependencies,
 /// and links to related symbols like servers, clients, and the owning unit type.
 /// It allows accessing the underlying [ServiceDescriptorProto] AST node via `Deref`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct ProtoRpcServiceSymbol {
     /// The original Protobuf AST node ([ServiceDescriptorProto]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: ServiceDescriptorProto,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,

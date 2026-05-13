@@ -19,6 +19,7 @@ use crate::{
     proto_message_symbol::ProtoMessageSymbol,
 };
 use heck::ToKebabCase;
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Publisher;
 use vsidl_v1_common::{constants::UNIQUE_CHANNEL, format_service_unit_name};
@@ -34,9 +35,13 @@ use super::{
 /// including its AST node, common symbol properties, the publication it publishes,
 /// and the service bundle it belongs to. It allows accessing the underlying
 /// [Publisher] AST node via `Deref`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct PublisherSymbol {
     /// The original VSIDL AST node ([Publisher]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: Publisher,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,

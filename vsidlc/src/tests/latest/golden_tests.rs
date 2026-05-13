@@ -554,6 +554,49 @@ mod test {
     }
 
     #[test]
+    fn test_serialization_deserialization() {
+        let catalog = "./src/tests/catalogs/catalog";
+        let golden_dir = "./src/tests/latest/golden_catalog_rs";
+        let output_dir = "./serialization_test";
+        let output_dir_2 = "./deserialization_test";
+
+        fs::create_dir_all(output_dir).expect("Failed to create output_dir");
+        fs::create_dir_all(output_dir_2).expect("Failed to create output_dir_2");
+
+        // 1. Run with --save-symbol-table
+        // This will generate code AND save the symbol table to output_dir/symbol_table.json
+        let result = run_golden_test(
+            catalog,
+            "",
+            golden_dir,
+            output_dir,
+            Some("generated_rs"),
+            &["--no-genrule", "--save-symbol-table"],
+        );
+        assert!(result.is_ok(), "{}: {:?}", GOLDEN_TEST_UPDATE_MESSAGE, result.err());
+
+        // 2. Verify symbol_table.json was created
+        let symbol_table_path = Path::new(output_dir).join("symbol_table.json");
+        assert!(symbol_table_path.exists(), "symbol_table.json not found");
+
+        // 3. Run with --load-symbol-table
+        // We use a different output directory to ensure it's not just using leftover files
+        let result = run_golden_test(
+            catalog,
+            "",
+            golden_dir,
+            output_dir_2,
+            Some("generated_rs"),
+            &["--no-genrule", "--load-symbol-table", symbol_table_path.to_str().unwrap()],
+        );
+        assert!(result.is_ok(), "{}: {:?}", GOLDEN_TEST_UPDATE_MESSAGE, result.err());
+
+        // Cleanup
+        let _ = fs::remove_dir_all(output_dir);
+        let _ = fs::remove_dir_all(output_dir_2);
+    }
+
+    #[test]
     fn test_run_runtime_configs_golden_test() {
         let result = run_golden_test(
             "./src/tests/catalogs/runtime_configs",

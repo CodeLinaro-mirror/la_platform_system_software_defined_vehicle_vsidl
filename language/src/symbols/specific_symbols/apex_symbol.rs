@@ -18,13 +18,18 @@ use super::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
 use crate::{
     SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::Apex;
 
 /// Symbol representing a VSIDL APEX build rule.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct ApexSymbol {
     /// The original VSIDL AST node ([Apex]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: Apex,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,

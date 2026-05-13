@@ -16,6 +16,7 @@
 
 use crate::{SymbolCommon, implement_ast_node_deref, implement_symbol_deref};
 use protobuf::descriptor::EnumDescriptorProto;
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 use vsidl_v1_common::ProtoMetadata;
 
@@ -25,9 +26,13 @@ use vsidl_v1_common::ProtoMetadata;
 /// including its AST node, common symbol properties, and metadata about the
 /// originating `.proto` file. It allows accessing the underlying
 /// [EnumDescriptorProto] AST node via `Deref`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct ProtoEnumSymbol {
     /// The original Protobuf AST node ([EnumDescriptorProto]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: EnumDescriptorProto,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,

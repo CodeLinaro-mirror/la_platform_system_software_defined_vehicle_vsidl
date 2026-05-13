@@ -18,6 +18,7 @@ use crate::{SymbolCommon, implement_ast_node_deref, implement_symbol_deref};
 use crate::{SymbolId, SymbolTable};
 use indexmap::IndexSet;
 use protobuf::MessageField;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::Event;
 use vsidl_v1::span::Span;
@@ -32,7 +33,7 @@ use super::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
 use super::subscriber_symbol::SubscriberSymbol;
 
 /// Specifies where the VSIDL file defining a [ServiceBundleSymbol] originates from.
-#[derive(Default, Debug, Clone, PartialEq)]
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ServiceBundleSource {
     /// Indicates the service bundle is defined in a dependency VSIDL file.
     #[default]
@@ -47,9 +48,13 @@ pub enum ServiceBundleSource {
 /// including its AST node, common symbol properties, associated symbols (like unit types,
 /// publishers, subscribers, servers, clients), diagnostics information, and source location.
 /// It allows accessing the underlying [ServiceBundle] AST node via `Deref`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct ServiceBundleSymbol {
     /// The original VSIDL AST node ([ServiceBundle]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: ServiceBundle,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,

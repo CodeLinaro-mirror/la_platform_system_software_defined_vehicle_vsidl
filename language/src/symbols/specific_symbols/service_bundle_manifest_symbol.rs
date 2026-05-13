@@ -17,7 +17,7 @@
 use super::apex_symbol::ApexSymbol;
 use super::service_bundle_symbol::ServiceBundleSymbol;
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+    SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
@@ -30,7 +30,7 @@ pub struct ServiceBundleManifestSymbol {
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,
     /// The symbol ID of the service bundle this manifest refers to.
-    pub(crate) service_bundle_id: Option<SymbolId>,
+    pub(crate) service_bundle: Option<SymbolId>,
     /// Symbol ID of the [ApexSymbol] that owns this manifest.
     pub(crate) owning_apex: Option<SymbolId>,
 }
@@ -46,9 +46,7 @@ impl ServiceBundleManifestSymbol {
         symbol_table: &'a SymbolTable,
     ) -> Option<&'a ServiceBundleSymbol> {
         symbol_table.panic_if_not_linked();
-        self.service_bundle_id
-            .as_ref()
-            .map(|id| symbol_table.get_service_bundle_symbol(id).unwrap())
+        self.service_bundle.as_ref().map(|id| symbol_table.get_service_bundle_symbol(id).unwrap())
     }
 
     /// Returns the APEX that owns this manifest.
@@ -59,9 +57,9 @@ impl ServiceBundleManifestSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 

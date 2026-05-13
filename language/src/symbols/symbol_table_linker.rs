@@ -16,7 +16,7 @@
 
 use super::{
     symbol::SymbolKind,
-    symbol_table::{SymbolTable, SymbolTableState, GLOBAL_SCOPE_ID},
+    symbol_table::{GLOBAL_SCOPE_ID, SymbolTable, SymbolTableState},
     symbol_table_creator::SymbolTableCreator,
 };
 use std::collections::HashSet;
@@ -323,17 +323,17 @@ impl SymbolTableLinker {
             if let Some(SymbolKind::ServiceBundle(service_bundle_symbol)) =
                 self.symbol_table.get_symbol_mut(&service_bundle)
             {
-                service_bundle_symbol.manifest = Some(manifest.clone());
+                service_bundle_symbol.manifests.insert(manifest.clone());
             }
             if let Some(SymbolKind::ServiceBundleManifest(manifest_symbol)) =
                 self.symbol_table.get_symbol_mut(&manifest)
             {
-                manifest_symbol.service_bundle_id = Some(service_bundle.clone());
+                manifest_symbol.service_bundle = Some(service_bundle.clone());
             }
         }
     }
 
-    /// Links [ServiceBundleInstanceSymbol]s to the [ServiceBundleSymbol] they reference.
+    /// Links [ServiceBundleInstanceSymbol]s to the [ServiceBundleManifestSymbol] they reference.
     fn link_service_bundle_instances_to_service_bundles(&mut self) {
         let mut links = HashSet::new();
         let unlinked = self.symbol_table.get_unlinked_symbols();
@@ -355,23 +355,64 @@ impl SymbolTableLinker {
                 .symbol_table
                 .resolve(enclosing_scope_id, &sb_name, false)
                 .into_iter()
-                .filter(|symbol| matches!(symbol, SymbolKind::ServiceBundle(_)))
+                .filter(|symbol| {
+                    matches!(
+                        symbol,
+                        SymbolKind::ServiceBundle(_) | SymbolKind::ServiceBundleManifest(_)
+                    )
+                })
                 .collect();
 
             if let Some(resolved_symbol) = resolved_symbols.first() {
-                links.insert((instance_symbol.id().clone(), resolved_symbol.id().clone()));
+                match resolved_symbol {
+                    SymbolKind::ServiceBundleManifest(_) => {
+                        links.insert((instance_symbol.id().clone(), resolved_symbol.id().clone()));
+                    }
+                    SymbolKind::ServiceBundle(sb) => {
+                        // If it's a service bundle, we try to find a manifest for it.
+                        // If there is only one, we use it. If there are more, we just pick the first one
+                        // for now, but this is ambiguous.
+                        if sb.manifests.len() > 1 {
+                            eprintln!(
+                                "Warning: Ambiguous service bundle reference '{}' for instance '{}' in VM '{}'. Multiple manifests found. Picking the first one: '{}'.",
+                                sb_name,
+                                instance_symbol.name(),
+                                instance_symbol.owning_vm(&self.symbol_table).name(),
+                                self.symbol_table
+                                    .get_symbol(sb.manifests.iter().next().unwrap())
+                                    .unwrap()
+                                    .name()
+                            );
+                        }
+                        if let Some(manifest_id) = sb.manifests.iter().next() {
+                            links.insert((instance_symbol.id().clone(), manifest_id.clone()));
+                        }
+                    }
+                    _ => {}
+                }
             }
         }
 
-        for (instance_id, sb_id) in links {
+        for (instance_id, manifest_id) in links {
+            let mut sb_id = None;
+            if let Some(SymbolKind::ServiceBundleManifest(m)) =
+                self.symbol_table.get_symbol(&manifest_id)
+            {
+                sb_id = m.service_bundle.clone();
+            }
+
             if let Some(SymbolKind::ServiceBundleInstance(s)) =
                 self.symbol_table.get_symbol_mut(&instance_id)
             {
-                s.service_bundle_id = Some(sb_id.clone());
+                s.manifest = Some(manifest_id);
             }
-            if let Some(SymbolKind::ServiceBundle(s)) = self.symbol_table.get_symbol_mut(&sb_id) {
-                if !s.instances.contains(&instance_id) {
-                    s.instances.push(instance_id);
+
+            if let Some(sb_id) = sb_id {
+                if let Some(SymbolKind::ServiceBundle(s)) = self.symbol_table.get_symbol_mut(&sb_id)
+                {
+                    if !s.instances.contains(&instance_id) {
+                        s.instances.push(instance_id);
+                    }
                 }
             }
         }
@@ -901,8 +942,8 @@ mod tests {
         symbol_table_creator::SymbolTableCreator, symbol_table_linker::SymbolKind,
         symbol_table_linker::SymbolTableLinker,
     };
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
 
     fn setup() -> SymbolTableCreator {
         // GIVEN a symbol table with a service bundle, an RPC server and a Proto RPC service
@@ -1213,9 +1254,11 @@ mod tests {
             vsidl_subscriber_symbol.publication.as_ref().unwrap(),
             &proto_publication_symbol_from_subscriber.id()
         );
-        assert!(proto_publication_symbol_from_subscriber
-            .subscribers
-            .contains(&vsidl_subscriber_symbol.id()));
+        assert!(
+            proto_publication_symbol_from_subscriber
+                .subscribers
+                .contains(&vsidl_subscriber_symbol.id())
+        );
 
         // THEN Check Topic to Publication link
         let topic_one_symbol =
@@ -1344,9 +1387,11 @@ mod tests {
             vsidl_subscriber_symbol.publication.as_ref().unwrap(),
             &proto_publication_symbol_from_subscriber.id()
         );
-        assert!(proto_publication_symbol_from_subscriber
-            .subscribers
-            .contains(&vsidl_subscriber_symbol.id()));
+        assert!(
+            proto_publication_symbol_from_subscriber
+                .subscribers
+                .contains(&vsidl_subscriber_symbol.id())
+        );
 
         // THEN Check Topic to Message link
         let topic_one_symbol =

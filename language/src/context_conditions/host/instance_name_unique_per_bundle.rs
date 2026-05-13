@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use std::collections::HashMap;
 use vsidl_v1::span::Span;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
@@ -47,8 +47,8 @@ impl SymbolTableChecker for InstanceNameUniquePerBundle {
 
         let bundle_fqn = bundle_symbol.full_name(symbol_table);
 
-        // Get APEX FQN from the bundle's manifest.
-        let apex_fqn = bundle_symbol
+        // Get APEX FQN from the instance's manifest.
+        let apex_fqn = instance
             .manifest(symbol_table)
             .map(|manifest| manifest.owning_apex(symbol_table).full_name(symbol_table))
             .unwrap_or_default();
@@ -93,27 +93,52 @@ impl SymbolTableChecker for InstanceNameUniquePerBundle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::path::PathBuf;
-    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
     use vsidl_v1::syntax::host::Vm;
+    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
     use vsidl_v1::syntax::{Host, ServiceBundle, VsidlEntry};
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
     use vsidl_v1_symbols::symbol_table_linker::SymbolTableLinker;
 
-    #[test]
-    fn test_instance_name_duplicate_per_vm_and_bundle_error() {
-        // GIVEN a catalog where two instances of same bundle share same name in SAME VM
-        let mut catalog = Catalog::new();
+    fn create_base_vsidl_entry() -> VsidlEntry {
         let mut vsidl_entry = VsidlEntry::new();
         vsidl_entry.package = "com.google.sdv".to_string();
 
         let mut bundle = ServiceBundle::new();
         bundle.name = "MyService".to_string();
         vsidl_entry.service_bundle.push(bundle);
+
+        let mut apex = vsidl_v1::syntax::Apex::new();
+        apex.name = "my_apex".to_string();
+        let mut manifest = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
+        manifest.name = "MyService".to_string();
+        apex.service_bundle.push(manifest);
+        vsidl_entry.apex.push(apex);
+        vsidl_entry
+    }
+
+    fn create_catalog(vsidl_entry: VsidlEntry) -> Catalog {
+        let mut catalog = Catalog::new();
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+        catalog
+    }
+
+    fn create_symbol_table(catalog: &Catalog) -> SymbolTable {
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        linker.into_symbol_table()
+    }
+
+    #[test]
+    fn test_instance_name_duplicate_per_vm_and_bundle_error() {
+        // GIVEN a catalog where two instances of same bundle share same name in SAME VM
+        let mut vsidl_entry = create_base_vsidl_entry();
 
         let mut host = Host::new();
         host.name = "host-1".to_string();
@@ -133,35 +158,26 @@ mod tests {
 
         host.vm.push(vm);
         vsidl_entry.host.push(host);
-        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
 
-        let mut creator = SymbolTableCreator::new();
-        catalog.accept(&mut creator);
-        let mut linker = SymbolTableLinker::from(creator);
-        linker.execute();
+        let catalog = create_catalog(vsidl_entry);
+        let symbol_table = create_symbol_table(&catalog);
 
         // WHEN executing context condition
         let mut check = InstanceNameUniquePerBundle::default();
-        check.check_symbol_table(linker.symbol_table());
+        check.check_symbol_table(&symbol_table);
 
         // THEN should have found error
         assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
-            "Service bundle instance name 'inst1' is used multiple times for service bundle 'com.google.sdv.MyService' in VM 'vm-1'"
+            "Service bundle instance name 'inst1' is used multiple times for service bundle 'com.google.sdv.MyService' in VM 'vm-1' and APEX 'com.google.sdv.my_apex'"
         ));
     }
 
     #[test]
     fn test_instance_name_same_name_different_vms_ok() {
         // GIVEN a catalog where two instances of same bundle share same name but in DIFFERENT VMs
-        let mut catalog = Catalog::new();
-        let mut vsidl_entry = VsidlEntry::new();
-        vsidl_entry.package = "com.google.sdv".to_string();
-
-        let mut bundle = ServiceBundle::new();
-        bundle.name = "MyService".to_string();
-        vsidl_entry.service_bundle.push(bundle);
+        let mut vsidl_entry = create_base_vsidl_entry();
 
         let mut host = Host::new();
         host.name = "host-1".to_string();
@@ -183,16 +199,13 @@ mod tests {
         host.vm.push(vm2);
 
         vsidl_entry.host.push(host);
-        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
 
-        let mut creator = SymbolTableCreator::new();
-        catalog.accept(&mut creator);
-        let mut linker = SymbolTableLinker::from(creator);
-        linker.execute();
+        let catalog = create_catalog(vsidl_entry);
+        let symbol_table = create_symbol_table(&catalog);
 
         // WHEN executing context condition
         let mut check = InstanceNameUniquePerBundle::default();
-        check.check_symbol_table(linker.symbol_table());
+        check.check_symbol_table(&symbol_table);
 
         // THEN should be ok
         assert!(check.is_ok());
@@ -201,13 +214,7 @@ mod tests {
     #[test]
     fn test_instance_name_unique_per_bundle_ok() {
         // GIVEN a catalog where instances of same bundle have unique names
-        let mut catalog = Catalog::new();
-        let mut vsidl_entry = VsidlEntry::new();
-        vsidl_entry.package = "com.google.sdv".to_string();
-
-        let mut bundle = ServiceBundle::new();
-        bundle.name = "MyService".to_string();
-        vsidl_entry.service_bundle.push(bundle);
+        let mut vsidl_entry = create_base_vsidl_entry();
 
         let mut host = Host::new();
         host.name = "host-1".to_string();
@@ -227,16 +234,13 @@ mod tests {
 
         host.vm.push(vm);
         vsidl_entry.host.push(host);
-        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
 
-        let mut creator = SymbolTableCreator::new();
-        catalog.accept(&mut creator);
-        let mut linker = SymbolTableLinker::from(creator);
-        linker.execute();
+        let catalog = create_catalog(vsidl_entry);
+        let symbol_table = create_symbol_table(&catalog);
 
         // WHEN executing context condition
         let mut check = InstanceNameUniquePerBundle::default();
-        check.check_symbol_table(linker.symbol_table());
+        check.check_symbol_table(&symbol_table);
 
         // THEN should be ok
         assert!(check.is_ok());
@@ -245,7 +249,6 @@ mod tests {
     #[test]
     fn test_same_instance_name_for_different_bundles_ok() {
         // GIVEN a catalog where instances of different bundles share same name
-        let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         vsidl_entry.package = "com.google.sdv".to_string();
 
@@ -256,6 +259,16 @@ mod tests {
         let mut bundle2 = ServiceBundle::new();
         bundle2.name = "Service2".to_string();
         vsidl_entry.service_bundle.push(bundle2);
+
+        let mut apex = vsidl_v1::syntax::Apex::new();
+        apex.name = "my_apex".to_string();
+        let mut manifest1 = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
+        manifest1.name = "Service1".to_string();
+        apex.service_bundle.push(manifest1);
+        let mut manifest2 = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
+        manifest2.name = "Service2".to_string();
+        apex.service_bundle.push(manifest2);
+        vsidl_entry.apex.push(apex);
 
         let mut host = Host::new();
         host.name = "host-1".to_string();
@@ -274,16 +287,13 @@ mod tests {
 
         host.vm.push(vm);
         vsidl_entry.host.push(host);
-        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
 
-        let mut creator = SymbolTableCreator::new();
-        catalog.accept(&mut creator);
-        let mut linker = SymbolTableLinker::from(creator);
-        linker.execute();
+        let catalog = create_catalog(vsidl_entry);
+        let symbol_table = create_symbol_table(&catalog);
 
         // WHEN executing context condition
         let mut check = InstanceNameUniquePerBundle::default();
-        check.check_symbol_table(linker.symbol_table());
+        check.check_symbol_table(&symbol_table);
 
         // THEN should be ok
         assert!(check.is_ok());

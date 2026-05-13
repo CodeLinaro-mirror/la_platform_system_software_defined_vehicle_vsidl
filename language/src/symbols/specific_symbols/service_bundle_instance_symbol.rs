@@ -15,10 +15,11 @@
  */
 
 use super::orchestration_group_symbol::OrchestrationGroupSymbol;
+use super::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
 use super::service_bundle_symbol::ServiceBundleSymbol;
 use super::vm_symbol::VmSymbol;
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+    SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
 use vsidl_v1::span::Span;
 
@@ -29,8 +30,8 @@ pub struct ServiceBundleInstanceSymbol {
     pub ast_node: vsidl_v1::syntax::host::vm::ServiceBundleInstance,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,
-    /// The symbol ID of the service bundle this instance refers to.
-    pub(crate) service_bundle_id: Option<SymbolId>,
+    /// The symbol ID of the service bundle manifest this instance refers to.
+    pub(crate) manifest: Option<SymbolId>,
     /// Symbol IDs of the groups this instance belongs to.
     pub(crate) groups: Vec<SymbolId>,
     /// Symbol ID of the [VmSymbol] that owns this instance.
@@ -45,15 +46,23 @@ implement_ast_node_deref!(
 impl ServiceBundleInstanceSymbol {
     implement_symbol_deref!();
 
+    /// Returns the service bundle manifest this instance refers to.
+    pub fn manifest<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Option<&'a ServiceBundleManifestSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.manifest
+            .as_ref()
+            .map(|id| symbol_table.get_service_bundle_manifest_symbol(id).unwrap())
+    }
+
     /// Returns the service bundle this instance refers to.
     pub fn service_bundle<'a>(
         &self,
         symbol_table: &'a SymbolTable,
     ) -> Option<&'a ServiceBundleSymbol> {
-        symbol_table.panic_if_not_linked();
-        self.service_bundle_id
-            .as_ref()
-            .map(|id| symbol_table.get_service_bundle_symbol(id).unwrap())
+        self.manifest(symbol_table).and_then(|m| m.service_bundle(symbol_table))
     }
 
     /// Returns the groups this instance belongs to.
@@ -73,10 +82,10 @@ impl ServiceBundleInstanceSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::service_bundle_instance_symbol::ServiceBundleInstanceSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 

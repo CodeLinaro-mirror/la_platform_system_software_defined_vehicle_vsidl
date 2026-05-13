@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::generator::{get_current_year, SDV_PACKAGE_NAME};
+use crate::generator::{SDV_PACKAGE_NAME, get_current_year};
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use crate::steps::apex_data::*;
@@ -20,11 +20,11 @@ use anyhow::Result;
 use heck::ToSnakeCase;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use vsidl_v1_parser::SymbolTable;
 use vsidl_v1_parser::specific_symbols::{
     apex_symbol::ApexSymbol, service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
     service_bundle_symbol::ServiceBundleSource, service_bundle_symbol::ServiceBundleSymbol,
 };
-use vsidl_v1_parser::SymbolTable;
 
 pub struct CollectApexData;
 

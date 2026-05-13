@@ -15,7 +15,7 @@
  */
 
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+    SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Client;
@@ -109,10 +109,10 @@ impl RpcClientSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::rpc_client_symbol::RpcClientSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 

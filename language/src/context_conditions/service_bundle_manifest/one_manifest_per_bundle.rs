@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use std::collections::HashMap;
 use vsidl_v1::span::Span;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
+use vsidl_v1_symbols::SymbolKind;
 use vsidl_v1_symbols::specific_symbols::apex_symbol::ApexSymbol;
 use vsidl_v1_symbols::symbol_table::SymbolTable;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
-use vsidl_v1_symbols::SymbolKind;
 
 #[derive(Debug, Default)]
 pub struct OneManifestPerBundle {
@@ -76,13 +76,13 @@ impl SymbolTableChecker for OneManifestPerBundle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::path::PathBuf;
-    use vsidl_v1::syntax::apex::ServiceBundleManifest;
     use vsidl_v1::syntax::Apex;
     use vsidl_v1::syntax::ServiceBundle;
     use vsidl_v1::syntax::VsidlEntry;
+    use vsidl_v1::syntax::apex::ServiceBundleManifest;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;

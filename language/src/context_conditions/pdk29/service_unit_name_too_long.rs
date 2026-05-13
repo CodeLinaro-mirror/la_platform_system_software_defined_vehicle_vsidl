@@ -18,12 +18,12 @@ use crate::impl_context_condition_symtab;
 use crate::{FindingCollector, FindingId};
 use heck::ToKebabCase;
 use sdv_comms_id_validator::service_unit_name_validation::{
-    validate_length, SERVICE_UNIT_NAME_MAX_LENGTH_BYTES,
+    SERVICE_UNIT_NAME_MAX_LENGTH_BYTES, validate_length,
 };
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::Event;
 use vsidl_v1::span::Span;
-use vsidl_v1::syntax::service_bundle::{Publisher, Server};
 use vsidl_v1::syntax::VsidlEntry;
+use vsidl_v1::syntax::service_bundle::{Publisher, Server};
 use vsidl_v1_common::constants::UNIQUE_CHANNEL;
 use vsidl_v1_common::name_to_fqn;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
@@ -235,11 +235,11 @@ impl SymbolTableChecker for ServiceUnitNameTooLong {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::ServiceUnitNameTooLong;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
     use vsidl_v1_symbols::symbol_table_linker::SymbolTableLinker;
 

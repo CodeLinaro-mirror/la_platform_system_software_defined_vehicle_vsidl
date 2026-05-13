@@ -58,8 +58,8 @@ impl VsidlVisitor for DetectInputVersion {
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::test_data;
     use crate::Catalog;
+    use crate::test_data;
 
     #[test]
     fn test_should_detect_pdk29_syntax() {

@@ -99,9 +99,9 @@ impl VsidlVisitor for UserDefinedNameNamingConvention {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::user_defined_name_naming_convention::UserDefinedNameNamingConvention;
-    use crate::FindingSeverity;
     use vsidl_v1_common::Catalog;
 
     #[test]

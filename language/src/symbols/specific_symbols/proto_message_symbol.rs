@@ -18,7 +18,7 @@ use super::publisher_symbol::PublisherSymbol;
 use super::subscriber_symbol::SubscriberSymbol;
 use super::topic_symbol::TopicSymbol;
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+    SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
 use protobuf::descriptor::DescriptorProto;
 use sdv_proto_utils::MessageSize;
@@ -141,13 +141,13 @@ impl ProtoMessageSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::proto_message_symbol::ProtoMessageSymbol;
     use crate::symbol_table::TargetApi;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolTable;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
 
     fn setup_test() -> (SymbolTable, ProtoMessageSymbol) {
         // Given: A valid catalog

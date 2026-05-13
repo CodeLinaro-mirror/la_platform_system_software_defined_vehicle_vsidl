@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::specific_symbols::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
 use vsidl_v1_symbols::symbol::SymbolKind;
@@ -77,13 +77,13 @@ impl SymbolTableChecker for ManifestPackageMatch {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::path::PathBuf;
-    use vsidl_v1::syntax::apex::ServiceBundleManifest;
     use vsidl_v1::syntax::Apex;
     use vsidl_v1::syntax::ServiceBundle;
     use vsidl_v1::syntax::VsidlEntry;
+    use vsidl_v1::syntax::apex::ServiceBundleManifest;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;

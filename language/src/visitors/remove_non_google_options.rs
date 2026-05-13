@@ -17,12 +17,12 @@
 
 use crate::impl_traverse_catalog_mut;
 use crate::visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
+use protobuf::MessageField;
+use protobuf::UnknownFields;
 use protobuf::descriptor::{
     EnumOptions, EnumValueOptions, FieldOptions, FileDescriptorProto, MessageOptions,
     MethodOptions, OneofOptions, ServiceOptions,
 };
-use protobuf::MessageField;
-use protobuf::UnknownFields;
 
 /// A mutating visitor that traverses the Protobuf AST and removes any custom options
 /// that are not within the Google-reserved range (50000-59999).
@@ -163,10 +163,10 @@ fn is_google_defined_option(field_number: u32) -> bool {
 
 #[cfg(test)]
 mod test {
-    use crate::remove_non_google_options::is_google_defined_option;
-    use crate::remove_non_google_options::RemoveNonGoogleOptions;
-    use crate::test_data;
     use crate::Catalog;
+    use crate::remove_non_google_options::RemoveNonGoogleOptions;
+    use crate::remove_non_google_options::is_google_defined_option;
+    use crate::test_data;
     use protobuf::MessageField;
     use protobuf::SpecialFields;
 

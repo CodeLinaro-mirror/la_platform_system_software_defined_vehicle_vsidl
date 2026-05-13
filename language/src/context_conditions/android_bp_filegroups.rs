@@ -15,13 +15,13 @@
  */
 
 use super::print_list_of_element;
-use super::{impl_context_condition, FindingCollector, FindingId};
+use super::{FindingCollector, FindingId, impl_context_condition};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use vsidl_v1_common::Catalog;
 use vsidl_v1_common::android_bp::AndroidBpFile;
 use vsidl_v1_common::expand_file_groups_per_android_bp;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
-use vsidl_v1_common::Catalog;
 
 #[derive(Default)]
 pub struct AndroidBpFilegroups {
@@ -88,9 +88,9 @@ impl VsidlVisitor for AndroidBpFilegroups {
 
 #[cfg(test)]
 mod tests {
+    use crate::FindingSeverity;
     use crate::android_bp_filegroups::AndroidBpFilegroups;
     use crate::context_condition::ContextCondition;
-    use crate::FindingSeverity;
     use vsidl_v1_common::Catalog;
 
     #[test]

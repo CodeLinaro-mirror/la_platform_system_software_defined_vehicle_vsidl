@@ -21,7 +21,7 @@ use std::path::Component;
 use std::path::Path;
 use std::path::PathBuf;
 use tinytemplate::TinyTemplate;
-use vsidl_v1_parser::{service_bundle_symbol::ServiceBundleSymbol, SymbolTable};
+use vsidl_v1_parser::{SymbolTable, service_bundle_symbol::ServiceBundleSymbol};
 
 #[derive(Serialize)]
 struct BundleContext<'a> {
@@ -167,7 +167,7 @@ pub(super) fn render(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs::{create_dir_all, File};
+    use std::fs::{File, create_dir_all};
     use std::sync::Mutex;
 
     /// Some unit tests manipulate same OS env vars, thus need to be ran

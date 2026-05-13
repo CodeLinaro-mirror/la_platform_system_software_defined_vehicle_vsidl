@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable};
+use crate::{SymbolCommon, SymbolId, SymbolTable, implement_symbol_deref};
 use vsidl_v1::span::Span;
 
 use super::{rpc_client_symbol::RpcClientSymbol, rpc_server_symbol::RpcServerSymbol};
@@ -82,10 +82,10 @@ impl RpcChannelSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::rpc_channel_symbol::RpcChannelSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 

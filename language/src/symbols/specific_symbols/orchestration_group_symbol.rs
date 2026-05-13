@@ -17,7 +17,7 @@
 use super::service_bundle_instance_symbol::ServiceBundleInstanceSymbol;
 use super::vm_symbol::VmSymbol;
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+    SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::host::vm::orchestration::OrchestrationGroup;
@@ -88,10 +88,10 @@ impl OrchestrationGroupSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::orchestration_group_symbol::OrchestrationGroupSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 

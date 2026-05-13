@@ -15,8 +15,8 @@
  */
 
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, proto_message_symbol::ProtoMessageSymbol,
-    SymbolCommon, SymbolId, SymbolTable,
+    SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
+    proto_message_symbol::ProtoMessageSymbol,
 };
 use heck::ToKebabCase;
 use vsidl_v1::span::Span;
@@ -164,14 +164,16 @@ impl PublisherSymbol {
         if symbol_table.uses_pdk29()
             && !self.channels(symbol_table).contains(&channel_or_topic.to_string())
         {
-            panic!("service_unit_name: Channel '{channel_or_topic}' not found for publisher '{}'. Available channels: {:?}",
+            panic!(
+                "service_unit_name: Channel '{channel_or_topic}' not found for publisher '{}'. Available channels: {:?}",
                 self.full_name(symbol_table),
                 self.channels(symbol_table)
             );
         } else if !symbol_table.uses_pdk29()
             && !self.topics(symbol_table).contains(&channel_or_topic.to_string())
         {
-            panic!("service_unit_name: Topic '{channel_or_topic}' not found for publisher '{}'. Available topics: {:?}",
+            panic!(
+                "service_unit_name: Topic '{channel_or_topic}' not found for publisher '{}'. Available topics: {:?}",
                 self.full_name(symbol_table),
                 self.topics(symbol_table)
             );
@@ -277,15 +279,15 @@ impl PublisherSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolKind;
+    use crate::SymbolTable;
     use crate::proto_publication_symbol::ProtoPublicationSymbol;
     use crate::publisher_symbol::PublisherSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolKind;
-    use crate::SymbolTable;
-    use vsidl_v1_common::constants::UNIQUE_CHANNEL;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::constants::UNIQUE_CHANNEL;
 
     fn setup_test_pdk29() -> (SymbolTable, PublisherSymbol) {
         // Given: A valid catalog

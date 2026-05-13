@@ -15,8 +15,8 @@
  */
 
 use crate::Formatter;
-use anyhow::bail;
 use anyhow::Context;
+use anyhow::bail;
 use std::env;
 use std::env::consts::OS;
 use std::io::BufWriter;
@@ -107,7 +107,9 @@ fn get_rust_paths() -> anyhow::Result<(String, String)> {
 
     // if no path to rusfmt is set, fail!
     if !android_build_top_set && !custom_rustfmt_path_set {
-        bail!("Provide either ${ANDROID_BUILD_TOP_ENV_VAR} or (${RUSTFMT_PATH_ENV_VAR} and ${RUSTFMT_TOML_PATH_ENV_VAR})");
+        bail!(
+            "Provide either ${ANDROID_BUILD_TOP_ENV_VAR} or (${RUSTFMT_PATH_ENV_VAR} and ${RUSTFMT_TOML_PATH_ENV_VAR})"
+        );
     }
 
     if custom_rustfmt_path_set {

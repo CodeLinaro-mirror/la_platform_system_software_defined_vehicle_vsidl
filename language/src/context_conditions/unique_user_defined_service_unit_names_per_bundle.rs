@@ -18,8 +18,8 @@ use super::{FindingCollector, FindingId};
 use crate::impl_context_condition;
 use std::collections::HashSet;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::Event;
-use vsidl_v1::syntax::service_bundle::{Publisher, Server};
 use vsidl_v1::syntax::ServiceBundle;
+use vsidl_v1::syntax::service_bundle::{Publisher, Server};
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 
 #[derive(Debug, Default)]
@@ -99,9 +99,9 @@ impl VsidlVisitor for UniqueUserDefinedServiceUnitNamesPerBundle {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::unique_user_defined_service_unit_names_per_bundle::UniqueUserDefinedServiceUnitNamesPerBundle;
-    use crate::FindingSeverity;
     use vsidl_v1_common::Catalog;
 
     #[test]

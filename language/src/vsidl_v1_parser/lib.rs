@@ -21,7 +21,6 @@ pub use parser::*;
 // can stay a common crate name despite being internally split into
 // multiple libraries for faster compile times
 pub use vsidl_v1_common::*;
-pub use vsidl_v1_context_conditions::get_explanation_doc;
 pub use vsidl_v1_context_conditions::AndroidBpDanglingFiles;
 pub use vsidl_v1_context_conditions::ContextCondition;
 pub use vsidl_v1_context_conditions::ContextConditionChecker;
@@ -29,5 +28,6 @@ pub use vsidl_v1_context_conditions::Finding;
 pub use vsidl_v1_context_conditions::FindingCollector;
 pub use vsidl_v1_context_conditions::FindingId;
 pub use vsidl_v1_context_conditions::FindingSeverity;
+pub use vsidl_v1_context_conditions::get_explanation_doc;
 pub use vsidl_v1_pest_parser::*;
 pub use vsidl_v1_symbols::*;

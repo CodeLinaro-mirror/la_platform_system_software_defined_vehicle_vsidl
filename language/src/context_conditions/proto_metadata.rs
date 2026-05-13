@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use super::{impl_context_condition, FindingCollector, FindingId};
+use super::{FindingCollector, FindingId, impl_context_condition};
 use vsidl_v1::span::Span;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 

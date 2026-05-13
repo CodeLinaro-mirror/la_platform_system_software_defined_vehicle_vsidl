@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable};
+use crate::{SymbolCommon, SymbolId, SymbolTable, implement_symbol_deref};
 use vsidl_v1::span::Span;
 
 use super::proto_message_symbol::ProtoMessageSymbol;
@@ -110,10 +110,10 @@ impl TopicSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
     use crate::topic_symbol::TopicSymbol;
-    use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 

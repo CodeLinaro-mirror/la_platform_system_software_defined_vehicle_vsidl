@@ -33,11 +33,7 @@ where
     let used_elements = min(limit, elements.len());
     let slice = &elements[0..used_elements];
     let ret = slice.iter().map(format_element).collect::<Vec<_>>().join(",");
-    if elements.len() > limit {
-        format!("[{ret},...]")
-    } else {
-        format!("[{ret}]")
-    }
+    if elements.len() > limit { format!("[{ret},...]") } else { format!("[{ret}]") }
 }
 
 #[cfg(test)]

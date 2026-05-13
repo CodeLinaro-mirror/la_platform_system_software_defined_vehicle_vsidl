@@ -15,7 +15,7 @@
  */
 
 use crate::lsp_file_provider::LspFileProvider;
-use anyhow::{anyhow, Context};
+use anyhow::{Context, anyhow};
 use lsp_types::Url;
 use lsp_types::{DocumentFormattingParams, TextEdit};
 use pest::Parser;

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use std::collections::HashMap;
 use vsidl_v1::span::Span;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
@@ -60,8 +60,8 @@ impl SymbolTableChecker for VmNameUniquePerHost {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::path::PathBuf;
     use vsidl_v1::syntax::host::Vm;
     use vsidl_v1::syntax::{Host, VsidlEntry};

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use vsidl_v1_common::name_to_fqn;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::symbol::SymbolKind;
@@ -124,11 +124,11 @@ impl SymbolTableChecker for SdvPublication {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::SdvPublication;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]
@@ -145,8 +145,12 @@ mod test {
 
         // THEN Should have found error
         assert!(check.is_err());
-        assert!(check
-            .any_finding_contains(FindingSeverity::Error, "sdv.test.MissingMessageCountSinglePub"));
+        assert!(
+            check.any_finding_contains(
+                FindingSeverity::Error,
+                "sdv.test.MissingMessageCountSinglePub"
+            )
+        );
     }
 
     #[test]
@@ -163,8 +167,10 @@ mod test {
 
         // THEN Should have found error
         assert!(check.is_err());
-        assert!(check
-            .any_finding_contains(FindingSeverity::Error, "sdv.test.ZeroMessageCountSinglePub"));
+        assert!(
+            check
+                .any_finding_contains(FindingSeverity::Error, "sdv.test.ZeroMessageCountSinglePub")
+        );
     }
 
     #[test]
@@ -181,8 +187,12 @@ mod test {
 
         // THEN Should have found error
         assert!(check.is_err());
-        assert!(check
-            .any_finding_contains(FindingSeverity::Error, "sdv.test.UnevenMessageCountSinglePub"));
+        assert!(
+            check.any_finding_contains(
+                FindingSeverity::Error,
+                "sdv.test.UnevenMessageCountSinglePub"
+            )
+        );
     }
 
     #[test]
@@ -199,8 +209,12 @@ mod test {
 
         // THEN Should have found error
         assert!(check.is_err());
-        assert!(check
-            .any_finding_contains(FindingSeverity::Error, "sdv.test.MissingMessageCountMultiPub"));
+        assert!(
+            check.any_finding_contains(
+                FindingSeverity::Error,
+                "sdv.test.MissingMessageCountMultiPub"
+            )
+        );
     }
 
     #[test]
@@ -257,8 +271,12 @@ mod test {
 
         // THEN Should have found error
         assert!(check.is_err());
-        assert!(check
-            .any_finding_contains(FindingSeverity::Error, "sdv.test.UnevenMessageCountMultiPub"));
+        assert!(
+            check.any_finding_contains(
+                FindingSeverity::Error,
+                "sdv.test.UnevenMessageCountMultiPub"
+            )
+        );
     }
 
     #[test]
@@ -275,7 +293,9 @@ mod test {
 
         // THEN Should have found error
         assert!(check.is_err());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.MultiPubWithChannels"));
+        assert!(
+            check.any_finding_contains(FindingSeverity::Error, "sdv.test.MultiPubWithChannels")
+        );
     }
 
     #[test]

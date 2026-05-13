@@ -15,12 +15,12 @@
  */
 
 //! Provides utility functions to retrieve field options defined by VSIDL.
+use protobuf::UnknownValueRef::{self, *};
 use protobuf::descriptor::{
-    field_descriptor_proto::{Label, Type},
     FieldDescriptorProto,
+    field_descriptor_proto::{Label, Type},
 };
 use protobuf::reflect::FieldDescriptor;
-use protobuf::UnknownValueRef::{self, *};
 use std::num::TryFromIntError;
 use std::result::Result;
 
@@ -48,11 +48,7 @@ fn get_size_option(
 /// Helper function for retrieving `u64` value of a field option by its id.
 fn get_varint_option(field_descriptor: &FieldDescriptorProto, option_id: u32) -> Option<u64> {
     get_option_by_id(field_descriptor, option_id).and_then(|unknown_value| {
-        if let Varint(value) = unknown_value {
-            Some(value)
-        } else {
-            None
-        }
+        if let Varint(value) = unknown_value { Some(value) } else { None }
     })
 }
 

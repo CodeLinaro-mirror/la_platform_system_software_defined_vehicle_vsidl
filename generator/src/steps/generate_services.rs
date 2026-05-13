@@ -17,14 +17,14 @@ use crate::android_bp;
 use crate::generator::SERVICES_DIR;
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
-use crate::service_bundle::{extract_proto_typename_from_unit_type, ServiceBundleContext};
+use crate::service_bundle::{ServiceBundleContext, extract_proto_typename_from_unit_type};
 use crate::util::write_bytes_to_file;
 use anyhow::{Ok, Result};
 use serde_derive::Serialize;
 use std::collections::BTreeSet;
 use std::fs;
-use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
 use vsidl_v1_parser::FindingId;
+use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
 
 #[derive(Serialize)]
 struct ServicesTemplateData {

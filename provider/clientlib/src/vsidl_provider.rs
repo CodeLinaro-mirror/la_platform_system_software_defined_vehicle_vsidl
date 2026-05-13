@@ -375,8 +375,8 @@ mod test {
     use futures::stream;
     use protobuf::reflect::MessageDescriptor;
     use protobuf::well_known_types::empty::Empty;
-    use sdv_comms::id::ServiceFqin;
     use sdv_comms::ContextRef;
+    use sdv_comms::id::ServiceFqin;
     use sdv_status_rs::SdvStatus;
     use sdv_status_rs::SdvStatusCode;
     use std::collections::{HashMap, HashSet};
@@ -395,8 +395,8 @@ mod test {
     use futures::StreamExt;
     use sdv_status_rs::SdvResult;
 
-    use mockall::predicate::eq as mock_eq;
     use mockall::Predicate;
+    use mockall::predicate::eq as mock_eq;
 
     use futures::poll;
     use std::task::Poll;
@@ -543,7 +543,10 @@ mod test {
                 match file_descriptor_protos.get(&file_descriptor_proto.name) {
                     Some(existing_file_descriptor_proto) => {
                         if existing_file_descriptor_proto != &file_descriptor_proto {
-                            panic!("Duplicate file descriptor proto file with different contents detected: {:?}", file_descriptor_proto.name);
+                            panic!(
+                                "Duplicate file descriptor proto file with different contents detected: {:?}",
+                                file_descriptor_proto.name
+                            );
                         }
                     }
                     _ => {
@@ -1180,19 +1183,19 @@ mod test {
         // 2. P2: Unavailable
         tx2.unbounded_send(AvailabilityChangeEvent::Unavailable).unwrap();
         tokio::task::yield_now().await; // Allow the stream to process
-                                        // P1=Av, P2=Un -> Unavailable
+        // P1=Av, P2=Un -> Unavailable
         assert_eq!(stream.next().await, Some(AvailabilityChangeEvent::Unavailable));
 
         // 3. P2: Available
         tx2.unbounded_send(AvailabilityChangeEvent::Available).unwrap();
         tokio::task::yield_now().await; // Allow the stream to process
-                                        // P1=Av, P2=Av -> Available
+        // P1=Av, P2=Av -> Available
         assert_eq!(stream.next().await, Some(AvailabilityChangeEvent::Available));
 
         // 4. P1: Unavailable
         tx1.unbounded_send(AvailabilityChangeEvent::Unavailable).unwrap();
         tokio::task::yield_now().await; // Allow the stream to process
-                                        // P1=Un, P2=Av -> Unavailable
+        // P1=Un, P2=Av -> Unavailable
         assert_eq!(stream.next().await, Some(AvailabilityChangeEvent::Unavailable));
 
         drop(tx1);
@@ -1221,13 +1224,13 @@ mod test {
         // 2. P2: Unavailable
         tx2.unbounded_send(AvailabilityChangeEvent::Unavailable).unwrap();
         tokio::task::yield_now().await; // Allow the stream to process
-                                        // P1=Av, P2=Un -> Unavailable
+        // P1=Av, P2=Un -> Unavailable
         assert_eq!(stream.next().await, Some(AvailabilityChangeEvent::Unavailable));
 
         // 3. P1: Unavailable
         tx1.unbounded_send(AvailabilityChangeEvent::Unavailable).unwrap();
         tokio::task::yield_now().await; // Allow the stream to process
-                                        // P1=Un, P2=Un -> Unavailable (No change), so stream should be pending.
+        // P1=Un, P2=Un -> Unavailable (No change), so stream should be pending.
         assert_eq!(poll!(stream.next()), Poll::Pending);
 
         // Force the stream to digest P1's event sequentially.
@@ -1237,7 +1240,7 @@ mod test {
         // 4. P2: Available
         tx2.unbounded_send(AvailabilityChangeEvent::Available).unwrap();
         tokio::task::yield_now().await; // Allow the stream to process
-                                        // P1=Un, P2=Av -> Unavailable (No change), so stream should still be pending.
+        // P1=Un, P2=Av -> Unavailable (No change), so stream should still be pending.
         assert_eq!(poll!(stream.next()), Poll::Pending);
 
         drop(tx1);

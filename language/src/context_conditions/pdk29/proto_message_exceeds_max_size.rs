@@ -17,8 +17,8 @@
 use crate::impl_context_condition_symtab;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::{
-    proto_publication_symbol::ProtoPublicationSymbol, symbol_table_checker::SymbolTableChecker,
-    SymbolTable,
+    SymbolTable, proto_publication_symbol::ProtoPublicationSymbol,
+    symbol_table_checker::SymbolTableChecker,
 };
 
 use crate::{FindingCollector, FindingId};
@@ -56,9 +56,9 @@ impl SymbolTableChecker for ProtoMessageExceedsMaxSize {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::ProtoMessageExceedsMaxSize;
-    use crate::FindingSeverity;
     use vsidl_v1_common::{AstNode, Catalog};
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 

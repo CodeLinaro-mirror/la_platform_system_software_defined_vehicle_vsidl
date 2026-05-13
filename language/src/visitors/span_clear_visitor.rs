@@ -19,61 +19,60 @@ use crate::catalog::Catalog;
 use crate::visitors::visitor_mut::{CatalogVsidlFile, ProtoFile, VsidlVisitorMut};
 use vsidl_v1::annotations::SdvPublication;
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
+use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
-use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
-use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::{
     GroupsStates, InstancesStates, Orchestration, ServiceBundleInstance,
 };
-use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::{
     Apex, BuildConfiguration, Host, Metadata, Resource, ServiceBundle, VsidlEntry,
 };
 
+use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method as DiagnosticsMethod;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::{
     DataItem, Event, InputOutputControlData, Routine,
 };
-use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
 
+use vsidl_v1::someip::SomeIpMapping;
 use vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::{
-    publication_mapping::TopicMapping as SomeIpTopicMapping,
+    PublicationMapping as SomeIpPublicationMapping, RpcInterface as SomeIpMappingRpcInterface,
+    RpcInterfaceMapping as SomeIpRpcInterfaceMapping,
+    SdvServiceUnitMapping as SomeIpSdvServiceUnitMapping, ServiceUnitId as SomeIpServiceUnitId,
+    SomeIpFFMethod, Topic as SomeIpTopic, publication_mapping::TopicMapping as SomeIpTopicMapping,
     rpc_interface::Method as SomeIpMappingRpcInterfaceMethod,
     rpc_interface_mapping::RpcChannelMapping as SomeIpRpcChannelMapping,
     topic::MultipubTopicInfo as SomeIpMultipubTopicInfo,
     topic::SimpleTopicMapping as SomeIpSimpleTopicMapping,
-    PublicationMapping as SomeIpPublicationMapping, RpcInterface as SomeIpMappingRpcInterface,
-    RpcInterfaceMapping as SomeIpRpcInterfaceMapping,
-    SdvServiceUnitMapping as SomeIpSdvServiceUnitMapping, ServiceUnitId as SomeIpServiceUnitId,
-    SomeIpFFMethod, Topic as SomeIpTopic,
 };
 use vsidl_v1::someip::some_ip_mapping::some_ip_instance_implementation::{
+    Event as SomeIpEvent, RpcInterface as SomeIpRpcInterface,
     event::GroupEvent as SomeIpGroupEvent, event::GroupEventPart as SomeIpGroupEventPart,
     event::SimpleEvent as SomeIpSimpleEvent,
-    rpc_interface::RequestResponseMethod as SomeIpRequestResponseMethod, Event as SomeIpEvent,
-    RpcInterface as SomeIpRpcInterface,
+    rpc_interface::RequestResponseMethod as SomeIpRequestResponseMethod,
 };
 use vsidl_v1::someip::some_ip_mapping::some_ip_instance_mapping::SdvTopicParameters;
 use vsidl_v1::someip::some_ip_mapping::{
-    sdv_type_mapping::ServiceOrientedMapping as SomeIpServiceOrientedMapping,
     SdvTypeMapping as SomeIpSdvTypeMapping, SomeIpInstanceImplementation, SomeIpInstanceMapping,
     SomeIpServiceMapping, UnitType as SomeIpUnitType,
+    sdv_type_mapping::ServiceOrientedMapping as SomeIpServiceOrientedMapping,
 };
-use vsidl_v1::someip::SomeIpMapping;
-use vsidl_v1::someip_type::some_ip_type::{some_ip_struct::SomeIpStructField, SomeIpStruct};
+use vsidl_v1::someip_type::some_ip_type::{SomeIpStruct, some_ip_struct::SomeIpStructField};
 
 // VHAL
+use vsidl_v1::VehicleAreaConfig::VehicleAreaConfig as VhalVehicleAreaConfig;
+use vsidl_v1::VehiclePropConfig::VehiclePropConfig as VhalVehiclePropConfig;
+use vsidl_v1::vhal_proxy::VhalMapping;
 use vsidl_v1::vhal_proxy::vhal_mapping::{
     AreaMapping as VhalAreaMapping, DataSource as VhalDataSource, DefaultValue as VhalDefaultValue,
     PropertyArea as VhalPropertyArea, VehicleProperty as VhalVehicleProperty,
 };
-use vsidl_v1::vhal_proxy::VhalMapping;
-use vsidl_v1::VehicleAreaConfig::VehicleAreaConfig as VhalVehicleAreaConfig;
-use vsidl_v1::VehiclePropConfig::VehiclePropConfig as VhalVehiclePropConfig;
 
 // PROTOBUF
 use protobuf::descriptor::descriptor_proto::ReservedRange as ProtoReservedRange;

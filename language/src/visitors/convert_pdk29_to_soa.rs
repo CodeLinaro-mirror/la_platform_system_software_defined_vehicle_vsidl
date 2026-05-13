@@ -15,9 +15,9 @@
  */
 //! Implicitly creates topics from channel names if they are missing
 
+use crate::Catalog;
 use crate::impl_traverse_catalog_mut;
 use crate::visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
-use crate::Catalog;
 use heck::ToKebabCase;
 use protobuf::descriptor::{
     DescriptorProto as ProtoDescriptor, FileDescriptorProto as ProtoFileDescriptor,
@@ -25,8 +25,8 @@ use protobuf::descriptor::{
 };
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::VsidlEntry;
+use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 
 #[derive(Default)]
 pub struct ConvertPdk29ToSOA {
@@ -188,8 +188,8 @@ impl VsidlVisitorMut for ConvertPdk29ToSOA {
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::test_data;
     use crate::Catalog;
+    use crate::test_data;
     use std::path::PathBuf;
 
     #[test]

@@ -15,8 +15,8 @@
  */
 
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolKind,
-    SymbolTable,
+    SymbolCommon, SymbolId, SymbolKind, SymbolTable, implement_ast_node_deref,
+    implement_symbol_deref,
 };
 use protobuf::descriptor::DescriptorProto;
 use sdv_proto_utils::MessageSize;
@@ -208,16 +208,16 @@ impl ProtoPublicationSymbol {
 
 #[cfg(test)]
 mod tests {
-    use crate::proto_publication_symbol::ProtoPublicationSymbol;
-    use crate::symbol_table_creator::SymbolTableCreator;
-    use crate::symbol_table_linker::SymbolTableLinker;
     use crate::SymbolCommon;
     use crate::SymbolId;
     use crate::SymbolKind;
     use crate::SymbolTable;
-    use vsidl_v1_common::constants::{UNIQUE_CHANNEL, UNIQUE_ENUM};
+    use crate::proto_publication_symbol::ProtoPublicationSymbol;
+    use crate::symbol_table_creator::SymbolTableCreator;
+    use crate::symbol_table_linker::SymbolTableLinker;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::constants::{UNIQUE_CHANNEL, UNIQUE_ENUM};
 
     fn setup_test(fqn: &str) -> (SymbolTable, ProtoPublicationSymbol) {
         // Given: A valid catalog

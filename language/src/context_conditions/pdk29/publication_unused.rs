@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-use crate::impl_context_condition_symtab;
 use crate::FindingCollector;
+use crate::impl_context_condition_symtab;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::{
-    proto_publication_symbol::ProtoPublicationSymbol, SymbolTable, SymbolTableChecker,
+    SymbolTable, SymbolTableChecker, proto_publication_symbol::ProtoPublicationSymbol,
 };
 
 #[derive(Debug, Default)]
@@ -48,9 +48,9 @@ impl SymbolTableChecker for PublicationUnused {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::PublicationUnused;
-    use crate::FindingSeverity;
     use vsidl_v1_common::{AstNode, Catalog};
     use vsidl_v1_symbols::{
         symbol_table_creator::SymbolTableCreator, symbol_table_linker::SymbolTableLinker,

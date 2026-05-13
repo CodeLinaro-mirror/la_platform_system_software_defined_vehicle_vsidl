@@ -106,7 +106,9 @@ mod tests {
 
         // THEN it should be an error
         assert!(check.is_err());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "Subscriber topic is mandatory"));
+        assert!(
+            check.any_finding_contains(FindingSeverity::Error, "Subscriber topic is mandatory")
+        );
     }
 
     #[test]

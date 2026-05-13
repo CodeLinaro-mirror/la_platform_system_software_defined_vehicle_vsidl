@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use protobuf::Enum;
 use sdv_vpm_api::power::PowerStateReport;
 use sdv_vpm_api::vehicle::VpmVehicleState;
@@ -114,13 +114,13 @@ impl SymbolTableChecker for CustomModeAuthorized {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::path::PathBuf;
-    use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState;
-    use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
-    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
     use vsidl_v1::syntax::host::Vm;
+    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
+    use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
+    use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState;
     use vsidl_v1::syntax::{Host, ServiceBundle, VsidlEntry};
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;

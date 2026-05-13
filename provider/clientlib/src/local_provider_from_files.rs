@@ -57,16 +57,16 @@ impl Display for LocalProviderFromFiles {
             &self.proto_schemas.topic_unit_type_to_proto_message
         {
             writeln!(
-          f,
-          "    - Package: {}, Bundle: {}, Type: {} → {}, size {}, count: {}, constraints: {:?}",
-          unit_type.get_sdv_package_name(),
-          unit_type.get_service_bundle_name(),
-          unit_type.get_unit_type_name(),
-          message_name,
-          size_metadata.message_size,
-          size_metadata.message_count,
-          size_metadata.field_size_constraints
-      )?;
+                f,
+                "    - Package: {}, Bundle: {}, Type: {} → {}, size {}, count: {}, constraints: {:?}",
+                unit_type.get_sdv_package_name(),
+                unit_type.get_service_bundle_name(),
+                unit_type.get_unit_type_name(),
+                message_name,
+                size_metadata.message_size,
+                size_metadata.message_count,
+                size_metadata.field_size_constraints
+            )?;
         }
         writeln!(
             f,

@@ -25,10 +25,10 @@ mod service_bundle;
 mod steps;
 /// Utility functions for the code generator.
 pub mod util;
-pub use generator::generate_middleware;
 pub use generator::APEX_DIR;
 pub use generator::CONFIGS_DIR;
 pub use generator::GENERATED_RS_SOURCES_DIR;
 pub use generator::SERVICES_DIR;
+pub use generator::generate_middleware;
 
 mod diagnostics;

@@ -260,8 +260,8 @@ mod tests {
     use super::*;
     use googletest::assert_that;
     use googletest::matchers::eq;
-    use protobuf::well_known_types::timestamp::Timestamp;
     use protobuf::MessageDyn;
+    use protobuf::well_known_types::timestamp::Timestamp;
     use vsidl_provider_agent_api_test_protos::message::TestMessage;
     use vsidl_provider_agent_api_test_protos::message_with_deps::TestMessageWithDeps;
     use vsidl_provider_agent_api_test_protos::message_with_more_deps::{

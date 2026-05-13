@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{implement_ast_node_deref, implement_symbol_deref, SymbolCommon};
+use crate::{SymbolCommon, implement_ast_node_deref, implement_symbol_deref};
 use protobuf::descriptor::EnumDescriptorProto;
 use vsidl_v1::span::Span;
 use vsidl_v1_common::ProtoMetadata;
@@ -71,9 +71,9 @@ mod tests {
     use crate::proto_enum_symbol::ProtoEnumSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use vsidl_v1_common::constants::{UNIQUE_CHANNEL, UNIQUE_ENUM};
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::constants::{UNIQUE_CHANNEL, UNIQUE_ENUM};
 
     fn setup_test(fqn: &str) -> ProtoEnumSymbol {
         // Given: A valid catalog

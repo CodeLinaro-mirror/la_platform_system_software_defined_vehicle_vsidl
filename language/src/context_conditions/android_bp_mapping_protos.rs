@@ -18,13 +18,13 @@ use super::impl_context_condition;
 use super::{FindingCollector, FindingId};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use vsidl_v1_common::android_bp::RustProtobufInfo;
-use vsidl_v1_common::android_bp::{
-    expand_file_groups, get_all_proto_files_matching_target, AndroidBpFile,
-};
-use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_common::Catalog;
 use vsidl_v1_common::ProtoBuildTargetMetadata;
+use vsidl_v1_common::android_bp::RustProtobufInfo;
+use vsidl_v1_common::android_bp::{
+    AndroidBpFile, expand_file_groups, get_all_proto_files_matching_target,
+};
+use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 
 #[derive(Default)]
 pub struct AndroidBpMappingProtos {
@@ -122,9 +122,9 @@ impl VsidlVisitor for AndroidBpMappingProtos {
 
 #[cfg(test)]
 mod tests {
-    use crate::context_condition::ContextCondition;
     use crate::AndroidBpMappingProtos;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use vsidl_v1_common::Catalog;
 
     #[test]

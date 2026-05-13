@@ -17,43 +17,43 @@
 use crate::shadow_workspace::ShadowWorkspace;
 use protobuf::MessageField;
 use std::collections::HashMap;
+use vsidl_v1::someip::SomeIpMapping;
 use vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::{
-    publication_mapping::TopicMapping as SomeIpTopicMapping,
-    rpc_interface_mapping::RpcChannelMapping as SomeIpRpcChannelMapping,
     PublicationMapping as SomeIpPublicationMapping,
     RpcInterfaceMapping as SomeIpRpcInterfaceMapping,
+    publication_mapping::TopicMapping as SomeIpTopicMapping,
+    rpc_interface_mapping::RpcChannelMapping as SomeIpRpcChannelMapping,
 };
 use vsidl_v1::someip::some_ip_mapping::{
-    sdv_type_mapping::ServiceOrientedMapping as SomeIpServiceOrientedMapping,
     SdvTypeMapping as SomeIpSdvTypeMapping,
+    sdv_type_mapping::ServiceOrientedMapping as SomeIpServiceOrientedMapping,
 };
 use vsidl_v1::someip::some_ip_mapping::{
+    SomeIpInstanceMapping, SomeIpServiceMapping,
     some_ip_instance_implementation::{
-        event::GroupEventPart as SomeIpGroupEventPart, event::SimpleEvent as SomeIpSimpleEvent,
-        RpcInterface as SomeIpRpcInterface,
+        RpcInterface as SomeIpRpcInterface, event::GroupEventPart as SomeIpGroupEventPart,
+        event::SimpleEvent as SomeIpSimpleEvent,
     },
     some_ip_instance_mapping::SdvTopicParameters,
-    SomeIpInstanceMapping, SomeIpServiceMapping,
 };
-use vsidl_v1::someip::SomeIpMapping;
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
+use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::host::vm::orchestration::{OrchestrationGroup, OrchestrationState};
-use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
-use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::Health;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
 use vsidl_v1::syntax::host::vm::service_bundle_instance::QualityOfService;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstanceOrchestrationState;
+use vsidl_v1::syntax::host::vm::service_bundle_instance::quality_of_service::QualityOfServiceConfig;
 use vsidl_v1::syntax::host::vm::{
     GroupsStates, InstancesStates, Orchestration, ServiceBundleInstance,
 };
-use vsidl_v1::syntax::host::Vm;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::{
     Apex, BuildConfiguration, Host, Metadata, Resource, ServiceBundle, VsidlEntry,
 };
-use vsidl_v1_parser::visitors::visitor_mut::VsidlVisitorMut;
 use vsidl_v1_parser::Catalog;
+use vsidl_v1_parser::visitors::visitor_mut::VsidlVisitorMut;
 
 /// A visitor that post-processes AST nodes to translate file paths within `Span` objects.
 ///

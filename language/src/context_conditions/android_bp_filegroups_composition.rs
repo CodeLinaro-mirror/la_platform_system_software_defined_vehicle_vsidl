@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-use super::{impl_context_condition, FindingCollector, FindingId};
+use super::{FindingCollector, FindingId, impl_context_condition};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use vsidl_v1_common::Catalog;
 use vsidl_v1_common::android_bp::AndroidBpFile;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
-use vsidl_v1_common::Catalog;
 
 #[derive(Default)]
 pub struct AndroidBpFilegroupsComposition {
@@ -83,9 +83,9 @@ impl VsidlVisitor for AndroidBpFilegroupsComposition {
 
 #[cfg(test)]
 mod tests {
+    use crate::FindingSeverity;
     use crate::android_bp_filegroups_composition::AndroidBpFilegroupsComposition;
     use crate::context_condition::ContextCondition;
-    use crate::FindingSeverity;
     use vsidl_v1_common::Catalog;
 
     #[test]

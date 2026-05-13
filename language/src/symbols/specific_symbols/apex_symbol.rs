@@ -16,7 +16,7 @@
 
 use super::service_bundle_manifest_symbol::ServiceBundleManifestSymbol;
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+    SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::Apex;
@@ -51,10 +51,10 @@ impl ApexSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolTable;
     use crate::apex_symbol::ApexSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolTable;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
 

@@ -16,17 +16,17 @@
 
 use indexmap::IndexMap;
 use std::path::PathBuf;
-use vsidl_v1::annotations::{sdv_publication::PublisherModel, SdvPublication};
+use vsidl_v1::annotations::{SdvPublication, sdv_publication::PublisherModel};
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Client;
 use vsidl_v1::syntax::{
+    Apex, Host, ServiceBundle, VsidlEntry,
     apex::ServiceBundleManifest,
-    host::vm::orchestration::OrchestrationGroup,
+    host::Vm,
     host::vm::Orchestration,
     host::vm::ServiceBundleInstance,
-    host::Vm,
+    host::vm::orchestration::OrchestrationGroup,
     service_bundle::{Publisher, Server, Subscriber},
-    Apex, Host, ServiceBundle, VsidlEntry,
 };
 
 use super::symbol_table::GLOBAL_SCOPE_ID;
@@ -50,16 +50,16 @@ use super::{
 };
 use crate::proto_rpc_service_symbol::ProtoRpcServiceSource;
 use crate::service_bundle_symbol::ServiceBundleSource;
-use pest::iterators::Pair;
 use pest::Parser;
+use pest::iterators::Pair;
 use protobuf::descriptor::{DescriptorProto, EnumDescriptorProto, ServiceDescriptorProto};
 use sdv_proto_utils::{self, MessageSize, MessageSizeMetadataSet};
 use std::collections::{HashMap, HashSet};
+use vsidl_v1_common::{Catalog, visitors::visitor::ProtoFile};
 use vsidl_v1_common::{
-    get_proto_dependencies, DiagnosticsContext, DiagnosticsInfo, DiskFileProvider, FileProvider,
-    ProgressPrinter, ProtoMetadata, VsidlVisitor,
+    DiagnosticsContext, DiagnosticsInfo, DiskFileProvider, FileProvider, ProgressPrinter,
+    ProtoMetadata, VsidlVisitor, get_proto_dependencies,
 };
-use vsidl_v1_common::{visitors::visitor::ProtoFile, Catalog};
 use vsidl_v1_pest_parser::proto_parser::{ProtoParser, Rule as ProtoRule};
 
 /// Creates a symbol table with scopes and symbols from a [Catalog].
@@ -1460,10 +1460,10 @@ impl Default for SymbolTableCreator<DiskFileProvider> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::symbol::SymbolKind;
     use crate::GLOBAL_SCOPE_ID;
-    use vsidl_v1_common::visitors::visitor::AstNode;
+    use crate::symbol::SymbolKind;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
 
     #[test]
     fn test_create_scopes_and_symbols_main_catalog() {

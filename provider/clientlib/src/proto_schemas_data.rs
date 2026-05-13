@@ -26,9 +26,9 @@ use sdv_status_rs::{SdvResult, SdvStatus, SdvStatusCode};
 use sdv_vsidl_common::{WELLKNOWN_PROTOS_TO_DESCRIPTOR, WELLKNOWN_TYPES_TO_DESCRIPTOR};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use vsidl_v1::runtime_config::VsidlRuntimeConfig;
 use vsidl_v1::runtime_config::vsidl_runtime_config::unit_type_descriptor_mapping::Archetype_metadata;
 use vsidl_v1::runtime_config::vsidl_runtime_config::{RpcMetadata, TopicMetadata};
-use vsidl_v1::runtime_config::VsidlRuntimeConfig;
 
 const VSIDL_SYNTAX_PROTO: &str = "sdv/vsidl/v1/syntax.proto";
 const VSIDL_ANNOTATIONS_PROTO: &str = "sdv/vsidl/v1/annotations.proto";
@@ -87,7 +87,12 @@ impl ProtoSchemasData {
                 .set_unit_type_name(&unit_type_mapping.type_name)
                 .build()
             else {
-                log::error!("Unable to build Unit Type from unit type mapping! Package: {}, Service Bundle Name: {}, Unit Type Name: {}", &unit_type_mapping.package_name, &unit_type_mapping.service_bundle_name, &unit_type_mapping.type_name);
+                log::error!(
+                    "Unable to build Unit Type from unit type mapping! Package: {}, Service Bundle Name: {}, Unit Type Name: {}",
+                    &unit_type_mapping.package_name,
+                    &unit_type_mapping.service_bundle_name,
+                    &unit_type_mapping.type_name
+                );
                 continue;
             };
 

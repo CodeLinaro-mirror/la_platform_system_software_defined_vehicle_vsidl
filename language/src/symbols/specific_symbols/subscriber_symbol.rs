@@ -15,7 +15,7 @@
  */
 
 use crate::{
-    implement_ast_node_deref, implement_symbol_deref, SymbolCommon, SymbolId, SymbolTable,
+    SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
 };
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Subscriber;
@@ -115,7 +115,8 @@ impl SubscriberSymbol {
         assert!(symbol_table.uses_pdk29());
 
         if !self.channels(symbol_table).contains(&channel_name.to_string()) {
-            panic!("publisher_for_channel: Channel '{channel_name}' not found for subscriber '{}'. Available channels: {:?}",
+            panic!(
+                "publisher_for_channel: Channel '{channel_name}' not found for subscriber '{}'. Available channels: {:?}",
                 self.full_name(symbol_table),
                 self.channels(symbol_table)
             );
@@ -234,15 +235,15 @@ impl SubscriberSymbol {
 
 #[cfg(test)]
 mod tests {
+    use crate::SymbolKind;
+    use crate::SymbolTable;
     use crate::proto_publication_symbol::ProtoPublicationSymbol;
     use crate::subscriber_symbol::SubscriberSymbol;
     use crate::symbol_table_creator::SymbolTableCreator;
     use crate::symbol_table_linker::SymbolTableLinker;
-    use crate::SymbolKind;
-    use crate::SymbolTable;
+    use vsidl_v1_common::Catalog;
     use vsidl_v1_common::constants::UNIQUE_CHANNEL;
     use vsidl_v1_common::visitors::visitor::AstNode;
-    use vsidl_v1_common::Catalog;
 
     fn setup_test_pdk29() -> (SymbolTable, SubscriberSymbol) {
         // Given: A valid catalog

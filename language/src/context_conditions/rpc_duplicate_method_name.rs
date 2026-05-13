@@ -62,14 +62,14 @@ impl VsidlVisitor for RpcDuplicateMethodName {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::rpc_duplicate_method_name::RpcDuplicateMethodName;
-    use crate::FindingSeverity;
     use protobuf::descriptor::{
         FileDescriptorProto, MethodDescriptorProto, ServiceDescriptorProto,
     };
-    use vsidl_v1_common::catalog::ProtoBuildTargetMetadata;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::catalog::ProtoBuildTargetMetadata;
 
     #[test]
     fn test_rpc_no_duplicate_method_name_ok() {

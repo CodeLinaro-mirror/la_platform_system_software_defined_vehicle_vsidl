@@ -18,7 +18,7 @@ use super::{FindingCollector, FindingId};
 use crate::impl_context_condition_symtab;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
-use vsidl_v1_symbols::{publisher_symbol::PublisherSymbol, SymbolTable};
+use vsidl_v1_symbols::{SymbolTable, publisher_symbol::PublisherSymbol};
 
 #[derive(Debug, Default)]
 pub struct NoUserDefinedNamesForMultiChannelPublishers {
@@ -58,11 +58,11 @@ impl SymbolTableChecker for NoUserDefinedNamesForMultiChannelPublishers {
 mod test {
     use crate::context_condition::ContextCondition;
     use crate::no_user_defined_names_for_multi_topic_publishers::NoUserDefinedNamesForMultiChannelPublishers;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
+    use vsidl_v1_symbols::TargetApi;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
     use vsidl_v1_symbols::symbol_table_linker::SymbolTableLinker;
-    use vsidl_v1_symbols::TargetApi;
 
     #[test]
     fn test_should_accept_valid_catalog() {

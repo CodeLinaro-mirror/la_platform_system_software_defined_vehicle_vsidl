@@ -200,6 +200,11 @@ vsidl_file!(
     "duplicated_unnamed_server.vsidl"
 );
 vsidl_file!(
+    VSIDL_DUPLICATED_UNNAMED_CLIENT,
+    "tests_vsidl_v1/vsidl",
+    "duplicated_unnamed_client.vsidl"
+);
+vsidl_file!(
     VSIDL_USER_DEFINED_NAME_TOO_LONG,
     "tests_vsidl_v1/vsidl",
     "user_defined_name_too_long.vsidl"

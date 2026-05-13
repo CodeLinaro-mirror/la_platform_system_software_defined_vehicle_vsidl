@@ -20,8 +20,8 @@ pub use context_condition::ContextCondition;
 pub mod context_condition_checker;
 pub use context_condition_checker::ContextConditionChecker;
 pub mod finding_id;
-pub use finding_id::get_explanation_doc;
 pub use finding_id::FindingId;
+pub use finding_id::get_explanation_doc;
 pub mod finding;
 pub use finding::Finding;
 pub mod finding_collector;
@@ -39,9 +39,9 @@ pub mod service_bundle_manifest;
 
 // WARNINGS
 
-// Warn if a service bundle contains multiple servers for the same service
-mod multiple_rpc_servers;
-pub use multiple_rpc_servers::MultipleRpcServersForSameInterface;
+// Warn if a service bundle contains multiple servers / clients for the same service + channel
+mod multiple_rpc_declarations;
+pub use multiple_rpc_declarations::MultipleRpcDeclarationsForSameInterface;
 
 // Warn if catalog is empty or contains only empty .vsidl files
 mod empty_catalog;

@@ -16,7 +16,7 @@
 
 use super::*;
 use crate::ContextCondition;
-use anyhow::{bail, Ok};
+use anyhow::{Ok, bail};
 use rayon::prelude::*;
 use vsidl_v1_common::Catalog;
 use vsidl_v1_common::ProgressPrinter;
@@ -289,7 +289,7 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::Linked,
-            Box::new(MultipleRpcServersForSameInterface::default()),
+            Box::new(MultipleRpcDeclarationsForSameInterface::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,
@@ -703,10 +703,12 @@ mod tests {
         assert!(!checker.context_conditions.is_empty());
 
         // THEN the context conditions that require a symbol table are added to the checker's list.
-        assert!(checker
-            .context_conditions
-            .iter()
-            .any(|(state, _)| *state == SymbolTableState::CreatedNotLinked));
+        assert!(
+            checker
+                .context_conditions
+                .iter()
+                .any(|(state, _)| *state == SymbolTableState::CreatedNotLinked)
+        );
     }
 
     #[test]

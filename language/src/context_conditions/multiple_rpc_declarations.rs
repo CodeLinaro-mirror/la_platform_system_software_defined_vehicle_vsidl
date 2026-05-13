@@ -19,30 +19,30 @@ use crate::impl_context_condition_symtab;
 use std::collections::HashSet;
 use vsidl_v1_common::VsidlVisitor;
 use vsidl_v1_symbols::{
-    service_bundle_symbol::ServiceBundleSymbol, SymbolTable, SymbolTableChecker,
+    SymbolTable, SymbolTableChecker, service_bundle_symbol::ServiceBundleSymbol,
 };
 
 #[derive(Debug, Default)]
-pub struct MultipleRpcServersForSameInterface {
+pub struct MultipleRpcDeclarationsForSameInterface {
     finding_collector: FindingCollector,
 }
-impl_context_condition_symtab!(MultipleRpcServersForSameInterface);
-impl VsidlVisitor for MultipleRpcServersForSameInterface {}
+impl_context_condition_symtab!(MultipleRpcDeclarationsForSameInterface);
+impl VsidlVisitor for MultipleRpcDeclarationsForSameInterface {}
 
-/// Issues a warning if a service bundle contains multiple servers serving the same service
-impl SymbolTableChecker for MultipleRpcServersForSameInterface {
+/// Issues a warning if a service bundle contains multiple servers or clients serving/consuming the same service
+impl SymbolTableChecker for MultipleRpcDeclarationsForSameInterface {
     fn check_service_bundle(
         &mut self,
         symbol_table: &SymbolTable,
         service_bundle: &ServiceBundleSymbol,
     ) {
         // List of all unit types used by servers in the same service bundle
-        let mut services: HashSet<String> = HashSet::new();
+        let mut servers: HashSet<String> = HashSet::new();
 
         for server in &service_bundle.servers(symbol_table) {
             let service_name = server.service(symbol_table).full_name(symbol_table);
             // If we've already seen the same service name, it's not unique
-            if services.contains(&service_name.clone()) {
+            if !servers.insert(service_name) {
                 self.finding_collector.warn(
                     FindingId::MultipleRpcServersForSameInterface,
                     format!(
@@ -54,18 +54,35 @@ impl SymbolTableChecker for MultipleRpcServersForSameInterface {
                     vec![server.service_span.clone().into_option()],
                 );
             }
+        }
 
-            // Remember that the current service name has already been already seen
-            services.insert(service_name);
+        // List of all unit types used by clients in the same service bundle
+        let mut clients: HashSet<String> = HashSet::new();
+
+        for client in &service_bundle.clients(symbol_table) {
+            let service_name = client.service(symbol_table).full_name(symbol_table);
+            // If we've already seen the same service name, it's not unique
+            if !clients.insert(service_name) {
+                self.finding_collector.warn(
+                    FindingId::MultipleRpcClientsForSameInterface,
+                    format!(
+                        "Service bundle '{}' contains multiple clients for service '{}'",
+                        service_bundle.full_name(symbol_table),
+                        client.service
+                    ),
+                    Some("Service bundle contains multiple clients for this service".to_string()),
+                    vec![client.service_span.clone().into_option()],
+                );
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod test {
-    use crate::context_condition::ContextCondition;
-    use crate::multiple_rpc_servers::MultipleRpcServersForSameInterface;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
+    use crate::multiple_rpc_declarations::MultipleRpcDeclarationsForSameInterface;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::SymbolTableCreator;
@@ -86,7 +103,30 @@ mod test {
         linker.execute();
 
         // When: Executing context condition
-        let mut check = MultipleRpcServersForSameInterface::default();
+        let mut check = MultipleRpcDeclarationsForSameInterface::default();
+        check.check_linked_symbol_table(linker.symbol_table());
+
+        // Then: Should have found warning
+        assert!(check.has_findings());
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "DummyRpc"));
+    }
+
+    #[test]
+    fn test_should_reject_catalog_with_duplicated_unnamed_client() {
+        // Given: A catalog with a duplicated unnamed client
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone()]);
+        catalog
+            .catalog_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_DUPLICATED_UNNAMED_CLIENT.clone());
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        // When: Executing context condition
+        let mut check = MultipleRpcDeclarationsForSameInterface::default();
         check.check_linked_symbol_table(linker.symbol_table());
 
         // Then: Should have found warning

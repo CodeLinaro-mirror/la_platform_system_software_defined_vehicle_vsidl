@@ -73,14 +73,14 @@ impl SymbolTableChecker for SubscriberRequiresPublisher {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::subscriber_requires_publisher::SubscriberRequiresPublisher;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
+    use vsidl_v1_symbols::TargetApi;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
     use vsidl_v1_symbols::symbol_table_linker::SymbolTableLinker;
-    use vsidl_v1_symbols::TargetApi;
 
     #[test]
     fn test_should_reject_subscriber_without_publisher() {

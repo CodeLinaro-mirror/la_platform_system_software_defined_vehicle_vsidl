@@ -16,9 +16,8 @@ use crate::generator::extract_filename;
 use handlebars::Handlebars;
 use serde_derive::Serialize;
 use vsidl_v1_parser::{
-    service_bundle_symbol::ServiceBundleSymbol, DataItemInfo, DiagnosticsInfo,
-    DiagnosticsProtoMessage, EventInfo, InputOutputControlDataInfo, MethodInfo, RoutineInfo,
-    SymbolTable,
+    DataItemInfo, DiagnosticsInfo, DiagnosticsProtoMessage, EventInfo, InputOutputControlDataInfo,
+    MethodInfo, RoutineInfo, SymbolTable, service_bundle_symbol::ServiceBundleSymbol,
 };
 
 #[derive(Serialize)]

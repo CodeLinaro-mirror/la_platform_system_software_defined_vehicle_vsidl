@@ -20,12 +20,12 @@
 use crate::proto_parser::Rule;
 use pest::iterators::Pair;
 // PROTOBUF
+use protobuf::MessageField;
 use protobuf::descriptor::{
     DescriptorProto, EnumDescriptorProto, EnumValueDescriptorProto, FieldDescriptorProto,
     FileDescriptorProto, MessageOptions, MethodDescriptorProto, OneofDescriptorProto,
     ServiceDescriptorProto,
 };
-use protobuf::MessageField;
 
 // A simple helper function to unquote string literals.
 fn unquote_str(pair: Pair<Rule>) -> String {

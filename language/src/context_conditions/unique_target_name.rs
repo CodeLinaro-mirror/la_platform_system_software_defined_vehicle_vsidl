@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition};
 use std::collections::HashSet;
 use vsidl_v1::syntax::{ServiceBundle, VsidlEntry};
-use vsidl_v1_common::get_crate_and_library_name;
 use vsidl_v1_common::VsidlVisitor;
+use vsidl_v1_common::get_crate_and_library_name;
 
 #[derive(Debug, Default)]
 pub struct UniqueTargetName {
@@ -57,9 +57,9 @@ impl VsidlVisitor for UniqueTargetName {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::unique_target_name::UniqueTargetName;
-    use crate::FindingSeverity;
     use vsidl_v1_common::Catalog;
 
     #[test]

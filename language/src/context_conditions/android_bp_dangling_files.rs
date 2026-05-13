@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-use super::{impl_context_condition, FindingCollector, FindingId};
+use super::{FindingCollector, FindingId, impl_context_condition};
 use std::collections::HashSet;
 use std::path::PathBuf;
+use vsidl_v1_common::Catalog;
 use vsidl_v1_common::android_bp::expand_file_groups;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
-use vsidl_v1_common::Catalog;
 use walkdir::WalkDir;
 
 #[derive(Default)]
@@ -103,12 +103,12 @@ impl VsidlVisitor for AndroidBpDanglingFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::fs::{self, File};
     use tempfile::tempdir;
-    use vsidl_v1_common::android_bp::{extract_android_bp_filegroup, extract_android_bp_info};
     use vsidl_v1_common::AndroidBpFile;
+    use vsidl_v1_common::android_bp::{extract_android_bp_filegroup, extract_android_bp_info};
 
     #[test]
     fn test_dangling_files_are_detected() {

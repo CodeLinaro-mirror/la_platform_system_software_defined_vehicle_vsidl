@@ -16,8 +16,8 @@
 
 use crate::impl_context_condition_symtab;
 use crate::{FindingCollector, FindingId};
-use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_common::UNIQUE_CHANNEL;
+use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::specific_symbols::proto_publication_symbol::ProtoPublicationSymbol;
 use vsidl_v1_symbols::specific_symbols::subscriber_symbol::SubscriberSymbol;
 use vsidl_v1_symbols::symbol_table::SymbolTable;
@@ -97,11 +97,11 @@ impl SymbolTableChecker for SubscriberType {
 
 #[cfg(test)]
 mod tests {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::SubscriberType;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]

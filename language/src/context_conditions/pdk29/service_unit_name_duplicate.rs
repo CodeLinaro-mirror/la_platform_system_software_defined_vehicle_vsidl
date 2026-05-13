@@ -192,11 +192,11 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
 
 #[cfg(test)]
 mod tests {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::ServiceUnitNameDuplicate;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
     use vsidl_v1_symbols::symbol_table_linker::SymbolTableLinker;
 
@@ -286,8 +286,8 @@ mod tests {
     }
 
     #[test]
-    fn test_service_unit_name_conflict_within_service_bundle_generated_and_diagnostics_user_defined(
-    ) {
+    fn test_service_unit_name_conflict_within_service_bundle_generated_and_diagnostics_user_defined()
+     {
         // GIVEN a Catalog and SymbolTable with a name conflict
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([

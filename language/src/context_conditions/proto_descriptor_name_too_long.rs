@@ -49,8 +49,8 @@ impl VsidlVisitor for ProtoDescriptorNameTooLong {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
 
     #[test]
     fn test_should_reject_long_proto_descriptor_name() {

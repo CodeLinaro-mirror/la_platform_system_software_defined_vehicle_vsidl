@@ -17,8 +17,8 @@
 
 use crate::impl_traverse_catalog_mut;
 use crate::visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
-use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::VsidlEntry;
+use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 
 #[derive(Default)]
 pub struct KeywordConverter {}
@@ -67,8 +67,8 @@ impl VsidlVisitorMut for KeywordConverter {
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::test_data;
     use crate::Catalog;
+    use crate::test_data;
 
     #[test]
     fn test_should_convert_deprecated_keywords() {

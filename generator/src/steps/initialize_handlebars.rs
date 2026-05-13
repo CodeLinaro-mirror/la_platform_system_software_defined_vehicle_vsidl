@@ -194,66 +194,84 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
     /* Publisher Module Impls */
     (
         "service_bundles/publisher/impl_descriptors/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_descriptors/impl.hbs"),
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/publisher/impl_descriptors/impl.hbs"
+        ),
     ),
-    ("service_bundles/publisher/impl_descriptors/functions/get_message_metadata",
-        include_str!("../templates/latest/generated_rs/service_bundles/publisher/impl_descriptors/functions/get_message_metadata.hbs"),
+    (
+        "service_bundles/publisher/impl_descriptors/functions/get_message_metadata",
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/publisher/impl_descriptors/functions/get_message_metadata.hbs"
+        ),
     ),
-
     /* Subscriber Module Impls */
     (
         "service_bundles/subscriber/impl_descriptors/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/subscriber/impl_descriptors/impl.hbs"),
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/subscriber/impl_descriptors/impl.hbs"
+        ),
     ),
     /* Service Bundle Builder Functions */
     (
         "service_bundles/functions/service_bundle_builder",
-        include_str!("../templates/latest/generated_rs/service_bundles/functions/service_bundle_builder.hbs")
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/functions/service_bundle_builder.hbs"
+        ),
     ),
     (
         "service_bundles/service_bundle_builder/builder",
-        include_str!("../templates/latest/generated_rs/service_bundles/service_bundle_builder/builder.hbs"),
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/service_bundle_builder/builder.hbs"
+        ),
     ),
     (
         "service_bundles/service_bundle_builder/functions/set_comms",
-        include_str!("../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/set_comms.hbs"),
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/set_comms.hbs"
+        ),
     ),
     (
         "service_bundles/service_bundle_builder/functions/set_server",
-        include_str!("../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/set_server.hbs")
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/set_server.hbs"
+        ),
     ),
     (
         "service_bundles/service_bundle_builder/functions/build",
-        include_str!("../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/build.hbs")
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/build.hbs"
+        ),
     ),
-
     /* RPC Client Functions */
     (
         "service_bundles/rpc_client/client",
-        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/client.hbs")
+        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/client.hbs"),
     ),
     (
         "service_bundles/rpc_client/impl_descriptor/impl",
-        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor/impl.hbs")
+        include_str!(
+            "../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor/impl.hbs"
+        ),
     ),
     (
         "permissions_android_bp",
-        include_str!("../templates/latest/configs/permissions/Android.bp.hbs")),
+        include_str!("../templates/latest/configs/permissions/Android.bp.hbs"),
+    ),
     (
         "service_bundle_permissions",
-        include_str!("../templates/latest/configs/permissions/service_bundle_permissions.textproto.hbs")),
-    (
-        "health_android_bp",
-        include_str!("../templates/latest/configs/health/Android.bp.hbs")),
+        include_str!(
+            "../templates/latest/configs/permissions/service_bundle_permissions.textproto.hbs"
+        ),
+    ),
+    ("health_android_bp", include_str!("../templates/latest/configs/health/Android.bp.hbs")),
     (
         "service_bundle_health_config",
-        include_str!("../templates/latest/configs/health/service_bundle_health_config.textproto.hbs")),
-    (
-        "readme",
-        include_str!("../templates/latest/readme.hbs")),
-    (
-        "copyright_md",
-        include_str!("../templates/latest/copyright_md.hbs")),
+        include_str!(
+            "../templates/latest/configs/health/service_bundle_health_config.textproto.hbs"
+        ),
+    ),
+    ("readme", include_str!("../templates/latest/readme.hbs")),
+    ("copyright_md", include_str!("../templates/latest/copyright_md.hbs")),
 ];
 
 const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
@@ -279,8 +297,9 @@ const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
     ),
     (
         "service_bundles/publisher/impl_metadata/functions/get_message_metadata",
-       include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/publisher/impl_metadata/functions/get_message_metadata.hbs"),
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/publisher/impl_metadata/functions/get_message_metadata.hbs"
+        ),
     ),
     (
         "service_bundles/functions/take_publisher",
@@ -317,7 +336,7 @@ fn register_templates(handlebars: &mut Handlebars, target_api: &str) -> Result<(
             return Err(anyhow::anyhow!(
                 "Unsupported target_api: {}. Supported values: 'latest', 'pdk29'.",
                 target_api
-            ))
+            ));
         }
     };
 

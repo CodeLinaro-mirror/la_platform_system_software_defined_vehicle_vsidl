@@ -321,9 +321,9 @@ mod tests {
 
         let manager = symbols.iter().find(|s| s.name == "Manager").unwrap();
         let children = manager.children.as_ref().unwrap();
-        assert!(children
-            .iter()
-            .any(|s| s.name == "TirePressure" && s.kind == SymbolKind::FUNCTION));
+        assert!(
+            children.iter().any(|s| s.name == "TirePressure" && s.kind == SymbolKind::FUNCTION)
+        );
 
         Ok(())
     }

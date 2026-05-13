@@ -18,8 +18,8 @@ use super::{FindingCollector, FindingId};
 use crate::impl_context_condition_symtab;
 use lazy_static::lazy_static;
 use protobuf::descriptor::{
-    field_descriptor_proto::{Label, Type},
     DescriptorProto, FieldDescriptorProto,
+    field_descriptor_proto::{Label, Type},
 };
 use protobuf::reflect::ProtobufValue;
 use std::collections::{HashMap, HashSet};
@@ -273,9 +273,9 @@ impl SymbolTableChecker for ProtoMessageRequireAnnotationType {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::proto_message_datatype_require_annotation::ProtoMessageRequireAnnotationType;
-    use crate::FindingSeverity;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;

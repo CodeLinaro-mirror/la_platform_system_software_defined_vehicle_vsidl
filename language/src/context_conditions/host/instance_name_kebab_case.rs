@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition};
 use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
 use vsidl_v1_common::VsidlVisitor;
 
@@ -77,11 +77,11 @@ fn is_kebab_case(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::path::PathBuf;
-    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
     use vsidl_v1::syntax::host::Vm;
+    use vsidl_v1::syntax::host::vm::ServiceBundleInstance;
     use vsidl_v1::syntax::{Host, VsidlEntry};
     use vsidl_v1_common::Catalog;
 

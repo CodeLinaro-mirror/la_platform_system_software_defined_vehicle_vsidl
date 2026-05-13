@@ -17,9 +17,9 @@ use crate::service_bundle::UnitTypeContext;
 use handlebars::Handlebars;
 use protobuf::descriptor::MethodDescriptorProto;
 use serde_derive::Serialize;
+use vsidl_v1_parser::SymbolTable;
 use vsidl_v1_parser::proto_message_symbol::ProtoMessageSymbol;
 use vsidl_v1_parser::proto_rpc_service_symbol::ProtoRpcServiceSymbol;
-use vsidl_v1_parser::SymbolTable;
 
 #[derive(Serialize, Hash, Eq, PartialEq, Clone)]
 pub(crate) struct MessageContext {

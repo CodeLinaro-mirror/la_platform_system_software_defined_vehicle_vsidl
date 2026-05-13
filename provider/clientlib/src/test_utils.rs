@@ -28,8 +28,8 @@ use sdv_status_rs::SdvStatusCode;
 use std::collections::HashSet;
 use std::fmt;
 use std::str::FromStr;
-use vsidl_v1::diagnostics_syntax::diagnostics_declaration::{routine::Method, DataItem, Routine};
 use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
+use vsidl_v1::diagnostics_syntax::diagnostics_declaration::{DataItem, Routine, routine::Method};
 
 /// Enum to represent the different subpackage configurations for testing.
 #[derive(Clone, Copy, Debug)]

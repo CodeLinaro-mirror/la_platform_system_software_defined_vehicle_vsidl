@@ -22,12 +22,12 @@ use indexmap::IndexMap;
 use protobuf::MessageField;
 use sdv_proto_utils::{self, MessageSize, MessageSizeMetadataSet};
 use std::collections::HashMap;
-use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method;
+use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::DataItem;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::Event;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::InputOutputControlData;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::Routine;
-use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
+use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method;
 use vsidl_v1::syntax::ServiceBundle;
 
 const EMPTY_MESSAGE_NAME: &str = "google.protobuf.Empty";

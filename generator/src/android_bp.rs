@@ -18,10 +18,10 @@ use indexmap::IndexSet;
 use protobuf::MessageField;
 use serde_derive::Serialize;
 use std::path::PathBuf;
-use vsidl_v1_parser::proto_rpc_service_symbol::ProtoRpcServiceSymbol;
-use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSymbol;
 use vsidl_v1_parser::DiagnosticsProtoMessage;
 use vsidl_v1_parser::SymbolTable;
+use vsidl_v1_parser::proto_rpc_service_symbol::ProtoRpcServiceSymbol;
+use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSymbol;
 use vsidlc_cli::Cli;
 
 pub(crate) fn get_rpc_crate_name(

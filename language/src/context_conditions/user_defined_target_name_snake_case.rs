@@ -89,8 +89,8 @@ impl UserDefinedTargetNameConvention {
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use vsidl_v1_common::Catalog;
 
     #[test]
@@ -118,8 +118,10 @@ mod test {
         assert!(
             !check.any_finding_contains(FindingSeverity::Error, "8ervice_bundle_target_name_valid")
         );
-        assert!(!check
-            .any_finding_contains(FindingSeverity::Error, "service_bund7le_target_name_valid"));
+        assert!(
+            !check
+                .any_finding_contains(FindingSeverity::Error, "service_bund7le_target_name_valid")
+        );
     }
 
     #[test]

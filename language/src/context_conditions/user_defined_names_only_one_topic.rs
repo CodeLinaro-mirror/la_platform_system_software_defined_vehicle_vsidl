@@ -41,9 +41,9 @@ impl VsidlVisitor for UserDefinedNamesOnlyOneTopic {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::user_defined_names_only_one_topic::UserDefinedNamesOnlyOneTopic;
-    use crate::FindingSeverity;
     use vsidl_v1_common::Catalog;
 
     #[test]

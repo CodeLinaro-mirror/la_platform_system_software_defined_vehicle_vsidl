@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition};
 use std::path::PathBuf;
-use vsidl_v1::syntax::{apex::ServiceBundleManifest, Apex, Resource};
+use vsidl_v1::syntax::{Apex, Resource, apex::ServiceBundleManifest};
 use vsidl_v1_common::{Catalog, VsidlVisitor};
 
 #[derive(Debug, Default)]
@@ -87,9 +87,9 @@ mod tests {
     use std::fs::File;
     use std::path::PathBuf;
     use tempfile::tempdir;
-    use vsidl_v1::syntax::apex::ServiceBundleManifest;
     use vsidl_v1::syntax::Apex;
     use vsidl_v1::syntax::VsidlEntry;
+    use vsidl_v1::syntax::apex::ServiceBundleManifest;
     use vsidl_v1_common::Catalog;
 
     #[test]

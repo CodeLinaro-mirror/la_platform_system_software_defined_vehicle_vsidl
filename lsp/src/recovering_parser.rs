@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
+use pest::Parser;
 use pest::error::Error as PestError;
 use pest::iterators::Pairs;
-use pest::Parser;
 use vsidl_v1_parser::pest_parser::{Rule, VsidlParser};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

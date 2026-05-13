@@ -20,7 +20,7 @@ use lsp_types::{GotoDefinitionParams, GotoDefinitionResponse};
 use vsidl_v1::span::Span;
 use vsidl_v1_parser::file_provider::FileProvider;
 use vsidl_v1_parser::symbol::SymbolKind;
-use vsidl_v1_parser::{line_col_to_offset, SymbolTable};
+use vsidl_v1_parser::{SymbolTable, line_col_to_offset};
 use vsidlc_cli::Cli;
 
 pub(crate) fn go_to_definition<F: FileProvider>(

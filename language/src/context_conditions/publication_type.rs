@@ -18,7 +18,7 @@ use super::{FindingCollector, FindingId};
 use crate::impl_context_condition_symtab;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::SymbolTableChecker;
-use vsidl_v1_symbols::{publisher_symbol::PublisherSymbol, SymbolTable};
+use vsidl_v1_symbols::{SymbolTable, publisher_symbol::PublisherSymbol};
 
 #[derive(Debug, Default)]
 pub struct PublicationType {
@@ -71,11 +71,11 @@ impl SymbolTableChecker for PublicationType {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::publication_type::PublicationType;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]

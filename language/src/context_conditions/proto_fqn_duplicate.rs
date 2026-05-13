@@ -58,8 +58,11 @@ impl SymbolTableChecker for ProtoFqnDuplicate {
         if services.len() > 1 {
             self.finding_collector.warn(
                 FindingId::ProtoFqnDuplicate,
-                format!("There are multiple Protobuf RPC services with the fully-qualified name '{fqn}'"),
-                None, vec![rpc_service.span()],
+                format!(
+                    "There are multiple Protobuf RPC services with the fully-qualified name '{fqn}'"
+                ),
+                None,
+                vec![rpc_service.span()],
             );
         }
     }
@@ -67,11 +70,11 @@ impl SymbolTableChecker for ProtoFqnDuplicate {
 
 #[cfg(test)]
 mod tests {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::proto_fqn_duplicate::ProtoFqnDuplicate;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]

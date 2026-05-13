@@ -19,8 +19,8 @@ use std::collections::{HashMap, HashSet};
 use vsidl_v1::span::Span;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::{
-    publisher_symbol::PublisherSymbol, rpc_server_symbol::RpcServerSymbol,
-    symbol_table_checker::SymbolTableChecker, SymbolTable,
+    SymbolTable, publisher_symbol::PublisherSymbol, rpc_server_symbol::RpcServerSymbol,
+    symbol_table_checker::SymbolTableChecker,
 };
 
 use super::{FindingCollector, FindingId};
@@ -138,9 +138,9 @@ fn append(
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::unique_user_defined_service_unit_names_per_type::UniqueUserDefinedServiceUnitNamesPerType;
-    use crate::FindingSeverity;
     use vsidl_v1_common::{AstNode, Catalog};
     use vsidl_v1_symbols::SymbolTableCreator;
     use vsidl_v1_symbols::SymbolTableLinker;

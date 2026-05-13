@@ -118,7 +118,8 @@ fn get_cli_command_string(cli: &Cli) -> String {
         None => "".to_owned(),
     };
 
-    format!("vsidl_rc_generator --catalog-path ${{ANDROID_BUILD_TOP}}/{} --output-path ${{ANDROID_BUILD_TOP}}/{} --variant runtime-config-prebuilts {} {} {} {} {}",
+    format!(
+        "vsidl_rc_generator --catalog-path ${{ANDROID_BUILD_TOP}}/{} --output-path ${{ANDROID_BUILD_TOP}}/{} --variant runtime-config-prebuilts {} {} {} {} {}",
         resolve_build_path(&cli.catalog_path),
         resolve_build_path(&cli.output_path),
         command_str_vsidl_path,

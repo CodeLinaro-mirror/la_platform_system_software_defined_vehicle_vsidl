@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use vsidl_v1::span::Span;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
-use vsidl_v1_symbols::{service_bundle_symbol::ServiceBundleSymbol, SymbolTable};
+use vsidl_v1_symbols::{SymbolTable, service_bundle_symbol::ServiceBundleSymbol};
 
 #[derive(Debug, Default)]
 
@@ -71,9 +71,9 @@ impl SymbolTableChecker for SubscriberChannelsRedeclaration {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::SubscriberChannelsRedeclaration;
-    use crate::FindingSeverity;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;

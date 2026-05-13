@@ -46,10 +46,10 @@ impl VsidlVisitor for SomeIpMappingTypeConflict {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use vsidl_v1::someip::some_ip_mapping::{
-        sdv_type_mapping::SdvServiceUnitMapping, sdv_type_mapping::ServiceOrientedMapping, UnitType,
+        UnitType, sdv_type_mapping::SdvServiceUnitMapping, sdv_type_mapping::ServiceOrientedMapping,
     };
     use vsidl_v1::syntax::VsidlEntry;
     use vsidl_v1_common::Catalog;

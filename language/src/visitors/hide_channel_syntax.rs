@@ -33,9 +33,9 @@ impl VsidlVisitorMut for HideChannelSyntax {
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::Catalog;
     use crate::test_data;
     use crate::visitors::detect_input_version::DetectInputVersion;
-    use crate::Catalog;
 
     #[test]
     fn test_should_hide_channel_syntax() {

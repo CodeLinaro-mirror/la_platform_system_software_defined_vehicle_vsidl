@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
+use pest::Parser;
 use pest::iterators::Pairs;
 use pest::pratt_parser::{Assoc, Op, PrattParser};
-use pest::Parser;
 use pest_derive::Parser;
 use std::sync::OnceLock;
 

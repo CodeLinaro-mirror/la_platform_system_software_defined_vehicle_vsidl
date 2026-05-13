@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use vsidl_v1::span::Span;
 use vsidl_v1_parser::file_provider::FileProvider;
-use vsidl_v1_parser::{offset_to_line_col, Catalog, SymbolTable, TargetApi};
+use vsidl_v1_parser::{Catalog, SymbolTable, TargetApi, offset_to_line_col};
 use vsidlc_cli::Cli;
 
 /// Resolves the symbol table for a given URI.

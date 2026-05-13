@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-use super::{impl_context_condition, FindingCollector, FindingId};
+use super::{FindingCollector, FindingId, impl_context_condition};
 use vsidl_v1_common::android_bp::{
-    get_first_match, AndroidBpFile, CRATE_NAME_RE, DEFAULTS_RE, FILEGROUP_RE, NAME_RE,
-    RUST_PROTOBUF_RE, SRCS_RE,
+    AndroidBpFile, CRATE_NAME_RE, DEFAULTS_RE, FILEGROUP_RE, NAME_RE, RUST_PROTOBUF_RE, SRCS_RE,
+    get_first_match,
 };
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 
@@ -127,9 +127,9 @@ impl VsidlVisitor for AndroidBpFields {
 
 #[cfg(test)]
 mod test {
-    use crate::context_condition::ContextCondition;
     use crate::AndroidBpFields;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use vsidl_v1_common::Catalog;
 
     #[test]

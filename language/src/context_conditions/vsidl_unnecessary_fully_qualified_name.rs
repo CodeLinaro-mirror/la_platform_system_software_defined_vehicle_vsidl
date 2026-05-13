@@ -20,8 +20,8 @@ use vsidl_v1::span::Span;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
 use vsidl_v1_symbols::{
-    publisher_symbol::PublisherSymbol, rpc_client_symbol::RpcClientSymbol,
-    rpc_server_symbol::RpcServerSymbol, subscriber_symbol::SubscriberSymbol, SymbolTable,
+    SymbolTable, publisher_symbol::PublisherSymbol, rpc_client_symbol::RpcClientSymbol,
+    rpc_server_symbol::RpcServerSymbol, subscriber_symbol::SubscriberSymbol,
 };
 
 #[derive(Debug, Default)]
@@ -108,9 +108,9 @@ impl SymbolTableChecker for VsidlUnnecessaryFullyQualifiedName {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::vsidl_unnecessary_fully_qualified_name::VsidlUnnecessaryFullyQualifiedName;
-    use crate::FindingSeverity;
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;

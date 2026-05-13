@@ -17,8 +17,8 @@
 use crate::impl_context_condition_symtab;
 use crate::{FindingCollector, FindingId};
 use std::collections::{HashMap, HashSet};
-use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_common::UNIQUE_CHANNEL;
+use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::symbol::SymbolId;
 use vsidl_v1_symbols::symbol_table::SymbolTable;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
@@ -153,11 +153,11 @@ impl SymbolTableChecker for PublisherChannel {
 
 #[cfg(test)]
 mod tests {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::PublisherChannel;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]

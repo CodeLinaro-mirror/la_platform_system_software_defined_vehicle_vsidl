@@ -371,7 +371,9 @@ impl VsidlcCommonCli {
         for ignored_id in &self.ignore {
             let finding_id: FindingId = FindingId::try_from(ignored_id.as_ref())
                 .map_err(|_| anyhow!("Invalid FindingId: {}", ignored_id))?;
-            eprintln!("{BOLD_RED}WARNING{RESET}{BOLD}: Manually disabled input validation {ignored_id}. Generated code may be invalid.{RESET}");
+            eprintln!(
+                "{BOLD_RED}WARNING{RESET}{BOLD}: Manually disabled input validation {ignored_id}. Generated code may be invalid.{RESET}"
+            );
             coco_checker.disable_finding_id(finding_id);
         }
 

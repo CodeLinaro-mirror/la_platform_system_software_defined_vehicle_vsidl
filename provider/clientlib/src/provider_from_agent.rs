@@ -20,15 +20,15 @@ use dashmap::DashMap;
 use futures::Future;
 use futures::StreamExt;
 use log::info;
-use protobuf::reflect::MessageDescriptor;
 use protobuf::MessageField;
+use protobuf::reflect::MessageDescriptor;
+use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::rpc::{Client, ClientOptions};
 use sdv_comms::sd::ServiceDiscoveryManager;
 use sdv_comms::sd::ServiceUnitChangeEvent;
 use sdv_comms::sd::UnitNameDiscoveryArgs;
 use sdv_comms::sd::UnitType;
-use sdv_comms::ContextRef;
 use sdv_status_rs::SdvResult;
 use sdv_status_rs::SdvStatus;
 use sdv_status_rs::SdvStatusCode;
@@ -455,8 +455,8 @@ impl VsidlConfigProvider for ProviderFromAgent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::provider_from_agent::publication_descriptor_proto::size_metadata_proto::FieldSizeConstraintProto;
     use crate::provider_from_agent::publication_descriptor_proto::SizeMetadataProto;
+    use crate::provider_from_agent::publication_descriptor_proto::size_metadata_proto::FieldSizeConstraintProto;
     use crate::test_utils::*;
     use googletest::assert_that;
     use googletest::prelude::eq;

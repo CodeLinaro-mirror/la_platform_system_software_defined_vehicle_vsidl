@@ -18,7 +18,7 @@ use super::{FindingCollector, FindingSeverity};
 #[cfg(test)]
 use mockall::automock;
 use vsidl_v1_common::{AstNode, Catalog, VsidlVisitor};
-use vsidl_v1_symbols::{symbol_table::SymbolTable, SymbolTableChecker};
+use vsidl_v1_symbols::{SymbolTableChecker, symbol_table::SymbolTable};
 #[cfg(test)]
 impl VsidlVisitor for MockContextCondition {}
 #[cfg(test)]

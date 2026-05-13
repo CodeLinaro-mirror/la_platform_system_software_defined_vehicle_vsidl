@@ -102,12 +102,12 @@ impl SymbolTableChecker for RpcChannelUniquePerService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
+    use crate::context_condition::ContextCondition;
     use vsidl_v1_common::Catalog;
-    use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::TargetApi;
+    use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]
     fn test_should_reject_conflicting_channel_services() {

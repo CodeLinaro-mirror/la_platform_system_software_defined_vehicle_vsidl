@@ -55,11 +55,11 @@ impl SymbolTableChecker for SubscriberType {
 
 #[cfg(test)]
 mod tests {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::subscriber_type::SubscriberType;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]

@@ -29,7 +29,7 @@ use sdv_comms::id::ServiceFqin;
 use sdv_comms::sd::UnitType;
 use sdv_status_rs::SdvStatus;
 use sdv_status_rs::SdvStatusCode;
-use std::collections::{hash_map::Entry, HashMap, HashSet};
+use std::collections::{HashMap, HashSet, hash_map::Entry};
 use std::fmt;
 use std::fmt::Display;
 use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
@@ -225,8 +225,11 @@ impl Display for LocalProviderFromApexes {
                                         match interface_type {
                                             OfferedEvent(event) => {
                                                 writeln!(f, "            - Offered Event:")?;
-                                                writeln!(f, "                Event ID: 0x{:04X}, Group: 0x{:04X}",
-                                              event.event_id, event.group_id)?;
+                                                writeln!(
+                                                    f,
+                                                    "                Event ID: 0x{:04X}, Group: 0x{:04X}",
+                                                    event.event_id, event.group_id
+                                                )?;
                                             }
                                             OfferedInterface(rpc) => {
                                                 writeln!(
@@ -296,8 +299,11 @@ impl Display for LocalProviderFromApexes {
                                                 use vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::topic::Topic_mapping::*;
                                                 match topic_mapping {
                                                     SimpleMapping(simple) => {
-                                                        writeln!(f, "            Group: 0x{:04X}, Event: 0x{:04X}",
-                                                      simple.group_id, simple.event_id)?;
+                                                        writeln!(
+                                                            f,
+                                                            "            Group: 0x{:04X}, Event: 0x{:04X}",
+                                                            simple.group_id, simple.event_id
+                                                        )?;
                                                     }
                                                     _ => writeln!(
                                                         f,
@@ -425,6 +431,7 @@ mod test {
     use std::future::Future;
     use std::sync::Arc;
 
+    use crate::test_utils::Subpackage;
     use crate::test_utils::test_fixture_subscribe_availability_change_by_vm;
     use crate::test_utils::test_fixture_vsidl_init_succeeds;
     use crate::test_utils::test_fixture_vsidl_provider_api_fails;
@@ -435,7 +442,6 @@ mod test {
     use crate::test_utils::test_fixture_vsidl_provider_rpc_descriptor_api_succeeds;
     use crate::test_utils::test_fixture_vsidl_provider_with_import_catalog_dependencies_succeeds;
     use crate::test_utils::test_fixture_vsidl_provider_with_import_well_known_dependencies_succeeds;
-    use crate::test_utils::Subpackage;
     use crate::types::DataType;
 
     async fn run_test<F, Fut>(test_function: F)

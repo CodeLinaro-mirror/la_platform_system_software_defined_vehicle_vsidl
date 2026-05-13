@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition_symtab, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use std::collections::HashSet;
 use vsidl_v1::span::Span;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
@@ -57,7 +57,10 @@ impl SymbolTableChecker for OrchestrationStatesReferenceValid {
     fn check_vm(&mut self, symbol_table: &SymbolTable, vm: &VmSymbol) {
         let valid_targets: HashSet<_> =
             vm.groups(symbol_table).iter().map(|g| g.name.clone()).collect();
-        let error_msg = format!("Invalid reference '{{}}' in groups_states of VM '{}' orchestration. It must refer to a group in the same VM.", vm.name());
+        let error_msg = format!(
+            "Invalid reference '{{}}' in groups_states of VM '{}' orchestration. It must refer to a group in the same VM.",
+            vm.name()
+        );
 
         if let Some(orch) = &vm.ast_node.orchestration.clone().into_option() {
             for state in &orch.state {
@@ -92,7 +95,10 @@ impl SymbolTableChecker for OrchestrationStatesReferenceValid {
             .filter(|other| other.symbol.span == instance.symbol.span)
             .map(|other| other.name().to_string())
             .collect();
-        let error_msg = format!("Invalid reference '{{}}' in instances_states of service bundle instance '{}'. It must refer to an instance in the same block.", instance.name());
+        let error_msg = format!(
+            "Invalid reference '{{}}' in instances_states of service bundle instance '{}'. It must refer to an instance in the same block.",
+            instance.name()
+        );
 
         for state in &instance.ast_node.orchestration.state {
             if let Some(is) = &state.instances_states.clone().into_option() {
@@ -117,17 +123,17 @@ impl SymbolTableChecker for OrchestrationStatesReferenceValid {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context_condition::ContextCondition;
     use crate::FindingSeverity;
+    use crate::context_condition::ContextCondition;
     use std::path::PathBuf;
+    use vsidl_v1::syntax::host::Vm;
     use vsidl_v1::syntax::host::vm::orchestration::OrchestrationGroup;
     use vsidl_v1::syntax::host::vm::orchestration::OrchestrationState;
-    use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstOrchState;
     use vsidl_v1::syntax::host::vm::service_bundle_instance::InstanceOrchestration;
+    use vsidl_v1::syntax::host::vm::service_bundle_instance::instance_orchestration::OrchestrationState as InstOrchState;
     use vsidl_v1::syntax::host::vm::{
         GroupsStates, InstancesStates, Orchestration, ServiceBundleInstance,
     };
-    use vsidl_v1::syntax::host::Vm;
     use vsidl_v1::syntax::{Host, ServiceBundle, VsidlEntry};
     use vsidl_v1_common::AstNode;
     use vsidl_v1_common::Catalog;

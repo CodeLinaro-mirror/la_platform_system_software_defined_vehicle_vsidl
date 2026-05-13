@@ -16,8 +16,8 @@
 
 use super::{FindingCollector, FindingId};
 use crate::impl_context_condition;
-use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_common::Catalog;
+use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 
 #[derive(Debug, Default)]
 pub struct EmptyCatalog {

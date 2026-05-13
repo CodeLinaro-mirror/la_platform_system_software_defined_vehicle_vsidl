@@ -135,7 +135,7 @@ pub trait VsidlConfigProvider: Sync + Send + Display {
 
     /// Returns a list of SOME/IP mappings available on a local VM, provided by source [ServiceFqin].
     async fn get_someip_mappings(&self, source_fqin: &ServiceFqin)
-        -> SdvResult<Vec<SomeIpMapping>>;
+    -> SdvResult<Vec<SomeIpMapping>>;
 
     /// Returns [DiagnosticsDeclaration] for the provided [ServiceFqin].
     async fn get_diagnostics_declaration(

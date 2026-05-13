@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 //! Extract all information from the catalog to be used for code-generation
+use crate::Catalog;
+use crate::SymbolTable;
+use crate::TargetApi;
 use crate::symbol_table_creator::SymbolTableCreator;
 use crate::symbol_table_linker::SymbolTableLinker;
 use crate::visitors::keyword_converter::KeywordConverter;
 use crate::visitors::visitor::AstNode;
-use crate::Catalog;
-use crate::SymbolTable;
-use crate::TargetApi;
 use heck::ToKebabCase;
 use vsidl_v1_context_conditions::*;
 

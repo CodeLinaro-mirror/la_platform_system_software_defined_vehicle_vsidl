@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use crate::{impl_context_condition, FindingCollector, FindingId};
+use crate::{FindingCollector, FindingId, impl_context_condition};
 use std::collections::HashMap;
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::{Apex, Resource, VsidlEntry};
@@ -81,9 +81,9 @@ mod tests {
     use crate::ContextCondition;
     use crate::FindingSeverity;
     use std::path::PathBuf;
-    use vsidl_v1::syntax::apex::ServiceBundleManifest;
     use vsidl_v1::syntax::Apex;
     use vsidl_v1::syntax::VsidlEntry;
+    use vsidl_v1::syntax::apex::ServiceBundleManifest;
     use vsidl_v1_common::Catalog;
 
     #[test]

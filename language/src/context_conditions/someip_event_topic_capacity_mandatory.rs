@@ -56,9 +56,9 @@ mod tests {
     use crate::context_condition::ContextCondition;
     use crate::finding_severity::FindingSeverity;
     use std::collections::HashMap;
-    use vsidl_v1::someip::some_ip_mapping::some_ip_instance_mapping::SdvTopicParameters;
-    use vsidl_v1::someip::some_ip_mapping::SomeIpInstanceMapping;
     use vsidl_v1::someip::SomeIpMapping;
+    use vsidl_v1::someip::some_ip_mapping::SomeIpInstanceMapping;
+    use vsidl_v1::someip::some_ip_mapping::some_ip_instance_mapping::SdvTopicParameters;
     use vsidl_v1::syntax::VsidlEntry;
     use vsidl_v1_common::Catalog;
 

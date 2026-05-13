@@ -21,8 +21,8 @@ use crate::util::{write_bytes_to_file, write_rust_file};
 use anyhow::Result;
 use rayon::prelude::*;
 use std::fs;
-use vsidl_v1_parser::proto_rpc_service_symbol::{ProtoRpcServiceSource, ProtoRpcServiceSymbol};
 use vsidl_v1_parser::ProgressPrinter;
+use vsidl_v1_parser::proto_rpc_service_symbol::{ProtoRpcServiceSource, ProtoRpcServiceSymbol};
 
 pub struct GenerateRpc;
 

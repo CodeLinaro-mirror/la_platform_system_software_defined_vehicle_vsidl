@@ -18,13 +18,13 @@ use crate::impl_context_condition;
 use crate::{FindingCollector, FindingId};
 use lazy_static::lazy_static;
 use protobuf::descriptor::{
-    field_descriptor_proto::{Label, Type},
     DescriptorProto, FieldDescriptorProto,
+    field_descriptor_proto::{Label, Type},
 };
 use std::collections::{HashMap, HashSet};
 use vsidl_v1::annotations::{
-    exts::{repeated_field_max_count, variable_type_max_size},
     SdvPublication,
+    exts::{repeated_field_max_count, variable_type_max_size},
 };
 use vsidl_v1_common::visitors::visitor::{ProtoFile, VsidlVisitor};
 
@@ -248,9 +248,9 @@ impl VsidlVisitor for ProtoMessageRequireAnnotationType {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::pdk29::ProtoMessageRequireAnnotationType;
-    use crate::FindingSeverity;
     use vsidl_v1_common::Catalog;
 
     #[test]
@@ -283,7 +283,9 @@ mod test {
         assert!(check.any_finding_contains(FindingSeverity::Error, "protobuf_method_single"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "protobuf_mixin_single"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "protobuf_option_single"));
-        assert!(check.any_finding_contains(FindingSeverity::Error, "protobuf_sourcecontext_single"));
+        assert!(
+            check.any_finding_contains(FindingSeverity::Error, "protobuf_sourcecontext_single")
+        );
         assert!(check.any_finding_contains(FindingSeverity::Error, "protobuf_stringvalue_single"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "protobuf_struct_single"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "protobuf_type_single"));

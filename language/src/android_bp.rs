@@ -19,8 +19,8 @@ use regex::Regex;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::fs_utils::find_matching_files_glob;
 use crate::ProtoBuildTargetMetadata;
+use crate::fs_utils::find_matching_files_glob;
 
 lazy_static! {
     /// Regex to capture the value of the `name` field in an Android.bp target.
@@ -204,11 +204,7 @@ pub fn get_all_proto_files_matching_target(
                         .iter()
                         .filter_map(|g| {
                             g.extension().and_then(|ext| ext.to_str()).and_then(|ext_str| {
-                                if ext_str == "proto" {
-                                    Some(g.clone())
-                                } else {
-                                    None
-                                }
+                                if ext_str == "proto" { Some(g.clone()) } else { None }
                             })
                         })
                         .collect::<Vec<PathBuf>>();
@@ -352,7 +348,7 @@ pub fn proto_file_to_metadata(
 mod tests {
     use super::*;
     use std::fs::File;
-    use tempfile::{tempdir, TempDir};
+    use tempfile::{TempDir, tempdir};
 
     fn setup_tmp_android_bp_file() -> (TempDir, PathBuf, File) {
         let dir = tempdir().unwrap();

@@ -14,15 +14,15 @@
  * limitations under the License.
  */
 
-use std::collections::hash_map::VacantEntry;
 use std::collections::BTreeSet;
 use std::collections::HashMap;
+use std::collections::hash_map::VacantEntry;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use protobuf::descriptor::FileDescriptorProto;
 use protobuf::Message;
+use protobuf::descriptor::FileDescriptorProto;
 use vsidl_v1_parser::proto_message_symbol::ProtoMessageSymbol;
 use vsidl_v1_parser::proto_publication_symbol::ProtoPublicationSymbol;
 use vsidl_v1_parser::proto_rpc_service_symbol::ProtoRpcServiceSymbol;
@@ -909,8 +909,8 @@ mod test {
         UnitTypeDescriptorMapping,
     };
     use vsidl_v1_parser::{
-        service_bundle_symbol::ServiceBundleSource, service_bundle_symbol::ServiceBundleSymbol,
-        Catalog, SymbolTable,
+        Catalog, SymbolTable, service_bundle_symbol::ServiceBundleSource,
+        service_bundle_symbol::ServiceBundleSymbol,
     };
     use vsidlc_cli::VsidlcCommonCli;
 
@@ -919,10 +919,10 @@ mod test {
         write_bytes_to_file, write_proto_to_file,
     };
     use protobuf::MessageField;
-    use vsidl_v1::diagnostics_syntax::diagnostics_declaration::{
-        routine::Method, DataItem, Event, InputOutputControlData, Routine,
-    };
     use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
+    use vsidl_v1::diagnostics_syntax::diagnostics_declaration::{
+        DataItem, Event, InputOutputControlData, Routine, routine::Method,
+    };
 
     use anyhow::Context;
     use protobuf::Message;
@@ -932,8 +932,8 @@ mod test {
     use vsidl_v1::runtime_config::VsidlRuntimeConfig;
 
     use protobuf::descriptor::{
-        field_descriptor_proto::{Label, Type},
         DescriptorProto, FieldDescriptorProto, FileDescriptorProto,
+        field_descriptor_proto::{Label, Type},
     };
 
     const LEGACY_API: &str = "pdk29";
@@ -1664,10 +1664,12 @@ mod test {
 
         // THEN
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains(&format!("Unable to find service bundle with name {bundle_name}")));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains(&format!("Unable to find service bundle with name {bundle_name}"))
+        );
     }
 
     #[test]

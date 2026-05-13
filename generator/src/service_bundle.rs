@@ -17,6 +17,7 @@ use crate::rpc_service::RpcMethodContext;
 use handlebars::Handlebars;
 use indexmap::{IndexMap, IndexSet};
 use serde_derive::Serialize;
+use vsidl_v1_parser::SymbolTable;
 use vsidl_v1_parser::proto_message_symbol::ProtoMessageSymbol;
 use vsidl_v1_parser::proto_publication_symbol::ProtoPublicationSymbol;
 use vsidl_v1_parser::proto_rpc_service_symbol::ProtoRpcServiceSymbol;
@@ -25,16 +26,11 @@ use vsidl_v1_parser::rpc_client_symbol::RpcClientSymbol;
 use vsidl_v1_parser::rpc_server_symbol::RpcServerSymbol;
 use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSymbol;
 use vsidl_v1_parser::subscriber_symbol::SubscriberSymbol;
-use vsidl_v1_parser::SymbolTable;
 
 /// Extract protobuf message name from Unit Type typename since it might be subpackaged
 /// E.g. extract `ProtoMsg` from `sub.pkg.ProtoMsg`
 pub(super) fn extract_proto_typename_from_unit_type(type_name: &str) -> &str {
-    if let Some(idx) = type_name.rfind('.') {
-        &type_name[idx + 1..]
-    } else {
-        type_name
-    }
+    if let Some(idx) = type_name.rfind('.') { &type_name[idx + 1..] } else { type_name }
 }
 
 #[derive(Serialize, Hash, Eq, PartialEq, Clone)]

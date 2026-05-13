@@ -18,7 +18,7 @@ use crate::file_provider::FileProvider;
 use glob::glob;
 use std::collections::HashMap;
 use std::fs;
-use std::io::{self, prelude::*, BufReader};
+use std::io::{self, BufReader, prelude::*};
 use std::path::Path;
 use std::path::PathBuf;
 use termcolor::{Color, ColorSpec, StandardStream, WriteColor};

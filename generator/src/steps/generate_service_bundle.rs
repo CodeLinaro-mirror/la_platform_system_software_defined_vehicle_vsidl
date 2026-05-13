@@ -24,8 +24,8 @@ use protobuf::MessageField;
 use rayon::prelude::*;
 use std::fs;
 use std::path::PathBuf;
-use vsidl_v1_parser::service_bundle_symbol::{ServiceBundleSource, ServiceBundleSymbol};
 use vsidl_v1_parser::ProgressPrinter;
+use vsidl_v1_parser::service_bundle_symbol::{ServiceBundleSource, ServiceBundleSymbol};
 
 pub struct GenerateServiceBundle;
 

@@ -128,9 +128,9 @@ impl VsidlVisitor for ServiceBundleNamingConvention {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::service_bundle_naming_convention::ServiceBundleNamingConvention;
-    use crate::FindingSeverity;
     use vsidl_v1_common::Catalog;
 
     #[test]

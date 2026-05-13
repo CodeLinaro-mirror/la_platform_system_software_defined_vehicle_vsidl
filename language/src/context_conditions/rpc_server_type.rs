@@ -18,7 +18,7 @@ use super::{FindingCollector, FindingId};
 use crate::impl_context_condition_symtab;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
-use vsidl_v1_symbols::{rpc_server_symbol::RpcServerSymbol, SymbolTable};
+use vsidl_v1_symbols::{SymbolTable, rpc_server_symbol::RpcServerSymbol};
 
 #[derive(Debug, Default)]
 pub struct RpcServerType {
@@ -67,11 +67,11 @@ impl SymbolTableChecker for RpcServerType {
 
 #[cfg(test)]
 mod test {
+    use crate::FindingSeverity;
     use crate::context_condition::ContextCondition;
     use crate::rpc_server_type::RpcServerType;
-    use crate::FindingSeverity;
-    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_common::Catalog;
+    use vsidl_v1_common::visitors::visitor::AstNode;
     use vsidl_v1_symbols::symbol_table_creator::SymbolTableCreator;
 
     #[test]

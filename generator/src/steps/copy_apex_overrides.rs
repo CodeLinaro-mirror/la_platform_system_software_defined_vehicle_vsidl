@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::generator::{APEX_DIR, CONFIGS_DIR};
+use crate::generator::APEX_DIR;
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use anyhow::Result;
@@ -42,15 +42,8 @@ impl GeneratorStepExecution for CopyApexOverrides {
             };
 
             for sb in &data.service_bundles {
-                for (key, resource) in &sb.resources {
-                    self.copy_override(
-                        catalog_path,
-                        resource,
-                        &data.short_name,
-                        key,
-                        &output_path,
-                        &apex_dir,
-                    )?;
+                for resource in sb.resources.values() {
+                    self.copy_override(catalog_path, resource, &sb.name, &apex_dir)?;
                 }
             }
         }
@@ -64,42 +57,21 @@ impl CopyApexOverrides {
         &self,
         catalog_path: &Path,
         resource: &crate::steps::apex_data::ResourceData,
-        short_name: &str,
-        key: &str,
-        output_path: &Path,
+        sb_name: &str,
         apex_dir: &Path,
     ) -> Result<()> {
         if let Some(s) = &resource.src {
             let src_path = catalog_path.join(s);
             let filename = &resource.filename;
 
-            let target_dir = match key {
-                "orchestration" => {
-                    output_path.join(CONFIGS_DIR).join("orchestration").join(short_name)
-                }
-                "authz" => {
-                    let perm_dir =
-                        output_path.join(CONFIGS_DIR).join("permissions").join(short_name);
-                    if perm_dir.exists() {
-                        perm_dir
-                    } else {
-                        output_path.join(CONFIGS_DIR).join("acls").join(short_name)
-                    }
-                }
-                "health" => output_path.join(CONFIGS_DIR).join("health").join(short_name),
-                _ => apex_dir.to_path_buf(),
-            };
+            let target_dir = apex_dir.join(sb_name);
 
             fs::create_dir_all(&target_dir)?;
             let dst_path = target_dir.join(filename);
             if src_path.exists() {
                 fs::copy(&src_path, &dst_path)?;
             } else {
-                anyhow::bail!(
-                    "Source file '{}' for override '{}' not found",
-                    src_path.display(),
-                    key
-                );
+                anyhow::bail!("Source file '{}' for override not found", src_path.display());
             }
         }
         Ok(())

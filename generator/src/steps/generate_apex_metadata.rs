@@ -12,11 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::generator::{APEX_DIR, SDV_PACKAGE_NAME};
+use crate::generator::APEX_DIR;
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use crate::util::write_bytes_to_file;
 use anyhow::Result;
+use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -34,11 +35,6 @@ impl GeneratorStepExecution for GenerateApexMetadata {
         let handlebars = state.handlebars.as_ref().unwrap();
 
         for data in &state.apex_data {
-            if data.package_name == SDV_PACKAGE_NAME && data.service_bundles.is_empty() {
-                // Global orchestration data, skip APEX metadata
-                continue;
-            }
-
             let apex_dir = if data.short_name.is_empty() {
                 apex_dir_base.clone()
             } else {
@@ -66,6 +62,27 @@ impl GeneratorStepExecution for GenerateApexMetadata {
                 write_bytes_to_file(
                     &content,
                     &apex_dir.join(filename),
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
+            }
+
+            // Generate subfolder Android.bp for each service bundle
+            for sb in &data.service_bundles {
+                let sb_dir = apex_dir.join(&sb.name);
+                fs::create_dir_all(&sb_dir)?;
+
+                let template_data = json!({
+                    "year": data.year,
+                    "sb": sb,
+                    "use_permissions": data.use_permissions,
+                });
+
+                let content =
+                    handlebars.render("service_bundle_configs_android_bp", &template_data)?;
+                write_bytes_to_file(
+                    &content,
+                    &sb_dir.join("Android.bp"),
                     state.cli.android_bp_formatter,
                     state.cli.textproto_formatter,
                 )?;

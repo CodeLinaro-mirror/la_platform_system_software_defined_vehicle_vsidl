@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::generator::CONFIGS_DIR;
+use crate::generator::APEX_DIR;
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use crate::util::write_bytes_to_file;
@@ -36,19 +36,14 @@ impl GeneratorStepExecution for GenerateAuthzConfigs {
             }
 
             if data.use_permissions {
-                let permissions_dir = if data.short_name.is_empty() {
-                    output_path.join("configs/permissions")
-                } else {
-                    output_path.join("configs/permissions").join(&data.short_name)
-                };
-                self.generate_permissions_files(&permissions_dir, state, data)?;
+                self.generate_permissions_files(&output_path, state, data)?;
             } else {
-                let config_dir = if data.short_name.is_empty() {
-                    output_path.join(CONFIGS_DIR).join("acls")
+                let apex_dir = if data.short_name.is_empty() {
+                    output_path.join(APEX_DIR)
                 } else {
-                    output_path.join(CONFIGS_DIR).join("acls").join(&data.short_name)
+                    output_path.join(APEX_DIR).join(&data.short_name)
                 };
-                self.generate_acl_files(&config_dir, state, data)?;
+                self.generate_acl_files(&apex_dir, state, data)?;
             }
         }
 
@@ -59,26 +54,18 @@ impl GeneratorStepExecution for GenerateAuthzConfigs {
 impl GenerateAuthzConfigs {
     fn generate_acl_files(
         &self,
-        config_dir: &std::path::Path,
+        apex_dir: &std::path::Path,
         state: &GeneratorToolState,
         data: &crate::steps::apex_data::ApexData,
     ) -> Result<()> {
-        fs::create_dir_all(config_dir)?;
+        fs::create_dir_all(apex_dir)?;
         let handlebars = state.handlebars.as_ref().unwrap();
-
-        let bp_content = handlebars.render("acls_android_bp", data)?;
-        write_bytes_to_file(
-            &bp_content,
-            &config_dir.join("Android.bp"),
-            state.cli.android_bp_formatter,
-            state.cli.textproto_formatter,
-        )?;
 
         let acl_file_name = format!("{}_acls.textproto", data.package_name);
         let acl_content = handlebars.render("service_bundles_acls", data)?;
         write_bytes_to_file(
             &acl_content,
-            &config_dir.join(acl_file_name),
+            &apex_dir.join(acl_file_name),
             state.cli.android_bp_formatter,
             state.cli.textproto_formatter,
         )?;
@@ -88,26 +75,24 @@ impl GenerateAuthzConfigs {
 
     fn generate_permissions_files(
         &self,
-        config_dir: &std::path::Path,
+        output_path: &std::path::Path,
         state: &GeneratorToolState,
         data: &crate::steps::apex_data::ApexData,
     ) -> Result<()> {
-        fs::create_dir_all(config_dir)?;
         let handlebars = state.handlebars.as_ref().unwrap();
-
-        let bp_content = handlebars.render("permissions_android_bp", data)?;
-        write_bytes_to_file(
-            &bp_content,
-            &config_dir.join("Android.bp"),
-            state.cli.android_bp_formatter,
-            state.cli.textproto_formatter,
-        )?;
 
         for sb in &data.service_bundles {
             let authz_res = sb.resources.get("authz").unwrap();
             if authz_res.src.is_some() {
                 continue;
             }
+
+            let sb_dir = if data.short_name.is_empty() {
+                output_path.join(APEX_DIR).join(&sb.name)
+            } else {
+                output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name)
+            };
+            fs::create_dir_all(&sb_dir)?;
 
             let content = if let Some(bundle_perms) = data.permissions.get(&sb.full_name) {
                 let mut template_data = json!(bundle_perms);
@@ -126,7 +111,7 @@ impl GenerateAuthzConfigs {
 
             write_bytes_to_file(
                 &content,
-                &config_dir.join(&authz_res.filename),
+                &sb_dir.join(&authz_res.filename),
                 state.cli.android_bp_formatter,
                 state.cli.textproto_formatter,
             )?;

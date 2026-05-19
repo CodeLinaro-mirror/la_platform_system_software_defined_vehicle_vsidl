@@ -14,21 +14,16 @@
   limitations under the License.
 --}}
 {{> copyright}}
-
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-{{#each service_bundles}}
-{{#if this.health}}
+// Global (SDV VM instance) orchestration configurations for VM {{vm_name}}.
 prebuilt_etc {
-    name: "{{this.resources.health.target_name}}",
-    src: "{{this.resources.health.filename}}",
-    filename: "{{this.resources.health.filename}}",
-    {{#if this.resources.health.sub_dir}}
-    relative_install_path: "{{this.resources.health.sub_dir}}",
-    {{/if}}
-    installable: false,
+    name: "vm_{{snake_case vm_name}}_orchestration_configurations",
+    srcs: [
+        // Configuration to start service bundles on boot.
+        "vm_{{snake_case vm_name}}_orch_config.textproto",
+    ],
+    relative_install_path: "orch",
 }
-{{/if}}
-{{/each}}

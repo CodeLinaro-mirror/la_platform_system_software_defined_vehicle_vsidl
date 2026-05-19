@@ -41,11 +41,10 @@ pub const SERVICE_BUNDLES_DIR: &str = "service_bundles";
 pub const RPC_DIR: &str = "rpc";
 /// Directory name for generated APEX metadata.
 pub const APEX_DIR: &str = "apex";
-/// Directory name for generated configuration files.
-pub const CONFIGS_DIR: &str = "configs";
+/// Directory name for generated VM configuration files.
+pub const VM_DIR: &str = "vm";
 /// Directory name for generated service main files.
 pub const SERVICES_DIR: &str = "services";
-pub const SDV_PACKAGE_NAME: &str = "sdv";
 
 /// Generate rust middleware for each service bundle. Generated targets are written into respective folder inside `output_path`
 pub fn generate_middleware(

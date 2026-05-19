@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::steps::apex_data::ApexData;
+use crate::steps::apex_data::{ApexData, VmApexData};
 use handlebars::Handlebars;
 use vsidl_v1_parser::{FindingCollector, SymbolTable};
 use vsidlc_cli::{AndroidBpFileGroups, Cli};
@@ -33,6 +33,8 @@ pub struct GeneratorToolState {
     pub finding_collector: FindingCollector,
     /// Data for APEX and configuration generation.
     pub apex_data: Vec<ApexData>,
+    /// Data for VM-level orchestration configuration generation.
+    pub vms_data: Vec<VmApexData>,
 }
 
 impl GeneratorToolState {
@@ -45,6 +47,7 @@ impl GeneratorToolState {
             main_genrule_name: None,
             finding_collector: FindingCollector::default(),
             apex_data: Vec::new(),
+            vms_data: Vec::new(),
         }
     }
 }

@@ -1,0 +1,142 @@
+{{!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+--}}
+{{> copyright}}
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Orchestration configuration for {{sb.name}} service bundle.
+prebuilt_etc {
+    name: "{{sb.resources.orchestration.target_name}}",
+    src: "{{sb.resources.orchestration.filename}}",
+    {{#if sb.resources.orchestration.sub_dir}}
+    relative_install_path: "{{sb.resources.orchestration.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.orchestration.filename}}",
+    installable: false,
+}
+
+{{#if sb.health}}
+// Health configuration for {{sb.name}} service bundle.
+prebuilt_etc {
+    name: "{{sb.resources.health.target_name}}",
+    src: "{{sb.resources.health.filename}}",
+    filename: "{{sb.resources.health.filename}}",
+    {{#if sb.resources.health.sub_dir}}
+    relative_install_path: "{{sb.resources.health.sub_dir}}",
+    {{/if}}
+    installable: false,
+}
+{{/if}}
+
+{{#if use_permissions}}
+// Permissions policy for {{sb.name}} service bundle.
+prebuilt_etc {
+    name: "{{sb.resources.authz.target_name}}",
+    {{#if sb.resources.authz.sub_dir}}
+    relative_install_path: "{{sb.resources.authz.sub_dir}}",
+    {{/if}}
+    src: "{{sb.resources.authz.filename}}",
+    filename: "{{sb.resources.authz.filename}}",
+    installable: false,
+}
+{{else}}
+{{#if sb.resources.authz.src}}
+// Permissions policy for {{sb.name}} service bundle (override).
+prebuilt_etc {
+    name: "{{sb.resources.authz.target_name}}",
+    {{#if sb.resources.authz.sub_dir}}
+    relative_install_path: "{{sb.resources.authz.sub_dir}}",
+    {{/if}}
+    src: "{{sb.resources.authz.filename}}",
+    filename: "{{sb.resources.authz.filename}}",
+    installable: false,
+}
+{{/if}}
+{{/if}}
+
+{{#if sb.resources.concal.src}}
+prebuilt_etc {
+    name: "{{sb.resources.concal.target_name}}",
+    src: "{{sb.resources.concal.filename}}",
+    {{#if sb.resources.concal.sub_dir}}
+    relative_install_path: "{{sb.resources.concal.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.concal.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.preferences.src}}
+prebuilt_etc {
+    name: "{{sb.resources.preferences.target_name}}",
+    src: "{{sb.resources.preferences.filename}}",
+    {{#if sb.resources.preferences.sub_dir}}
+    relative_install_path: "{{sb.resources.preferences.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.preferences.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.diagnostics.src}}
+prebuilt_etc {
+    name: "{{sb.resources.diagnostics.target_name}}",
+    src: "{{sb.resources.diagnostics.filename}}",
+    {{#if sb.resources.diagnostics.sub_dir}}
+    relative_install_path: "{{sb.resources.diagnostics.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.diagnostics.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.someip.src}}
+prebuilt_etc {
+    name: "{{sb.resources.someip.target_name}}",
+    src: "{{sb.resources.someip.filename}}",
+    {{#if sb.resources.someip.sub_dir}}
+    relative_install_path: "{{sb.resources.someip.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.someip.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.vsidl_schema.src}}
+prebuilt_etc {
+    name: "{{sb.resources.vsidl_schema.target_name}}",
+    src: "{{sb.resources.vsidl_schema.filename}}",
+    {{#if sb.resources.vsidl_schema.sub_dir}}
+    relative_install_path: "{{sb.resources.vsidl_schema.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.vsidl_schema.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.scheduling.src}}
+prebuilt_etc {
+    name: "{{sb.resources.scheduling.target_name}}",
+    src: "{{sb.resources.scheduling.filename}}",
+    {{#if sb.resources.scheduling.sub_dir}}
+    relative_install_path: "{{sb.resources.scheduling.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.scheduling.filename}}",
+    installable: false,
+}
+{{/if}}

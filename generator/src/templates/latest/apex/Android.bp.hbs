@@ -58,7 +58,7 @@ apex {
         "vm_{{snake_case this.name}}_orchestration_configurations",
         {{/each}}
         {{else}}
-        "{{snake_case package_name}}_orchestration_configurations",
+        "vm_{{snake_case default_vm_name}}_orchestration_configurations",
         {{/if}}
         {{#if vms}}
         {{#each vms}}
@@ -121,76 +121,15 @@ linker_config {
     installable: false,
 }
 
-{{#each service_bundles}}
-{{#if this.resources.concal.src}}
+{{#unless use_permissions}}
+// ACLs policy for {{package_name}} sample.
 prebuilt_etc {
-    name: "{{this.resources.concal.target_name}}",
-    src: "{{this.resources.concal.filename}}",
-    {{#if this.resources.concal.sub_dir}}
-    relative_install_path: "{{this.resources.concal.sub_dir}}",
-    {{/if}}
-    filename: "{{this.resources.concal.filename}}",
+    name: "{{package_name}}.acls.config",
+    src: "{{package_name}}_acls.textproto",
+    // Filename is used in sdv service bundle metadata manifest.
+    filename: "{{package_name}}.textproto",
+    // Disable direct installation of the manifest to one of the partitions.
+    // The manifest will be used only inside of service bundles registry apexes.
     installable: false,
 }
-{{/if}}
-
-{{#if this.resources.preferences.src}}
-prebuilt_etc {
-    name: "{{this.resources.preferences.target_name}}",
-    src: "{{this.resources.preferences.filename}}",
-    {{#if this.resources.preferences.sub_dir}}
-    relative_install_path: "{{this.resources.preferences.sub_dir}}",
-    {{/if}}
-    filename: "{{this.resources.preferences.filename}}",
-    installable: false,
-}
-{{/if}}
-
-{{#if this.resources.diagnostics.src}}
-prebuilt_etc {
-    name: "{{this.resources.diagnostics.target_name}}",
-    src: "{{this.resources.diagnostics.filename}}",
-    {{#if this.resources.diagnostics.sub_dir}}
-    relative_install_path: "{{this.resources.diagnostics.sub_dir}}",
-    {{/if}}
-    filename: "{{this.resources.diagnostics.filename}}",
-    installable: false,
-}
-{{/if}}
-
-{{#if this.resources.someip.src}}
-prebuilt_etc {
-    name: "{{this.resources.someip.target_name}}",
-    src: "{{this.resources.someip.filename}}",
-    {{#if this.resources.someip.sub_dir}}
-    relative_install_path: "{{this.resources.someip.sub_dir}}",
-    {{/if}}
-    filename: "{{this.resources.someip.filename}}",
-    installable: false,
-}
-{{/if}}
-
-{{#if this.resources.vsidl_schema.src}}
-prebuilt_etc {
-    name: "{{this.resources.vsidl_schema.target_name}}",
-    src: "{{this.resources.vsidl_schema.filename}}",
-    {{#if this.resources.vsidl_schema.sub_dir}}
-    relative_install_path: "{{this.resources.vsidl_schema.sub_dir}}",
-    {{/if}}
-    filename: "{{this.resources.vsidl_schema.filename}}",
-    installable: false,
-}
-{{/if}}
-
-{{#if this.resources.scheduling.src}}
-prebuilt_etc {
-    name: "{{this.resources.scheduling.target_name}}",
-    src: "{{this.resources.scheduling.filename}}",
-    {{#if this.resources.scheduling.sub_dir}}
-    relative_install_path: "{{this.resources.scheduling.sub_dir}}",
-    {{/if}}
-    filename: "{{this.resources.scheduling.filename}}",
-    installable: false,
-}
-{{/if}}
-{{/each}}
+{{/unless}}

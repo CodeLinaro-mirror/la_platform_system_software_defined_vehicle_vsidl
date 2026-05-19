@@ -28,6 +28,7 @@ pub struct ApexData {
     pub permissions: BTreeMap<String, PermissionBundleData>,
     pub use_permissions: bool,
     pub generate_vm_configs: bool,
+    pub default_vm_name: String,
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -44,6 +45,7 @@ pub struct ServiceBundleApexData {
     pub full_name: String,
     pub short_name: String,
     pub snake_case_name: String,
+    pub package_name: String,
     pub version_number: i32,
     pub version_name: String,
     pub log_tag: Option<String>,

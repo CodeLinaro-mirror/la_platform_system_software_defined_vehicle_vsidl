@@ -161,16 +161,12 @@ macro_rules! define_common_templates {
                 include_str!(concat!($prefix, "/apex/sdv_service_bundles_manifest.textproto.hbs")),
             ),
             (
-                "orchestration_android_bp",
-                include_str!(concat!($prefix, "/configs/orchestration/Android.bp.hbs")),
+                "service_bundle_configs_android_bp",
+                include_str!(concat!($prefix, "/apex/service_bundle_configs_android_bp.hbs")),
             ),
             (
-                "service_bundle_orchestration_config",
-                include_str!(concat!($prefix, "/configs/orchestration/service_bundle_config.textproto.hbs")),
-            ),
-            (
-                "vm_orchestration_config",
-                include_str!(concat!($prefix, "/configs/orchestration/vm_orchestration_config.textproto.hbs")),
+                "vm_configs_android_bp",
+                include_str!(concat!($prefix, "/vm/Android.bp.hbs")),
             ),
 
             /* Services Templates */
@@ -254,21 +250,20 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
         ),
     ),
     (
-        "permissions_android_bp",
-        include_str!("../templates/latest/configs/permissions/Android.bp.hbs"),
-    ),
-    (
         "service_bundle_permissions",
-        include_str!(
-            "../templates/latest/configs/permissions/service_bundle_permissions.textproto.hbs"
-        ),
+        include_str!("../templates/latest/apex/service_bundle/permissions.textproto.hbs"),
     ),
-    ("health_android_bp", include_str!("../templates/latest/configs/health/Android.bp.hbs")),
     (
         "service_bundle_health_config",
-        include_str!(
-            "../templates/latest/configs/health/service_bundle_health_config.textproto.hbs"
-        ),
+        include_str!("../templates/latest/apex/service_bundle/health.textproto.hbs"),
+    ),
+    (
+        "service_bundle_orchestration_config",
+        include_str!("../templates/latest/apex/service_bundle/orchestrator.textproto.hbs"),
+    ),
+    (
+        "vm_orchestration_config",
+        include_str!("../templates/latest/vm/orchestration_config.textproto.hbs"),
     ),
     ("readme", include_str!("../templates/latest/readme.hbs")),
     ("copyright_md", include_str!("../templates/latest/copyright_md.hbs")),
@@ -325,6 +320,18 @@ const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
     (
         "service_bundles_acls",
         include_str!("../templates/pdk29/configs/acls/service_bundles_acls.textproto.hbs"),
+    ),
+    (
+        "service_bundle_orchestration_config",
+        include_str!(
+            "../templates/pdk29/configs/orchestration/service_bundle_config.textproto.hbs"
+        ),
+    ),
+    (
+        "vm_orchestration_config",
+        include_str!(
+            "../templates/pdk29/configs/orchestration/vm_orchestration_config.textproto.hbs"
+        ),
     ),
 ];
 

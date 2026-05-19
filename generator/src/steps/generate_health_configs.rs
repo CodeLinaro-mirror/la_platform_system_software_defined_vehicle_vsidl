@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::generator::CONFIGS_DIR;
+use crate::generator::APEX_DIR;
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use crate::util::write_bytes_to_file;
@@ -29,7 +29,6 @@ impl GeneratorStepExecution for GenerateHealthConfigs {
 
     fn action(&self, state: &mut GeneratorToolState) -> Result<()> {
         let output_path = state.cli.output_path.clone().unwrap_or_default();
-        let configs_dir = output_path.join(CONFIGS_DIR).join("health");
         let handlebars = state.handlebars.as_ref().ok_or_else(|| {
             anyhow::anyhow!("Handlebars engine not initialized in GenerateHealthConfigs")
         })?;
@@ -39,25 +38,16 @@ impl GeneratorStepExecution for GenerateHealthConfigs {
                 continue;
             }
 
-            let health_dir = if data.short_name.is_empty() {
-                configs_dir.clone()
-            } else {
-                configs_dir.join(&data.short_name)
-            };
-
-            fs::create_dir_all(&health_dir)?;
-
-            let bp_content = handlebars.render("health_android_bp", data)?;
-            write_bytes_to_file(
-                &bp_content,
-                &health_dir.join("Android.bp"),
-                state.cli.android_bp_formatter,
-                state.cli.textproto_formatter,
-            )?;
-
             for sb in &data.service_bundles {
                 if let (Some(_), Some(health_res)) = (&sb.health, sb.resources.get("health")) {
                     if health_res.src.is_none() {
+                        let sb_dir = if data.short_name.is_empty() {
+                            output_path.join(APEX_DIR).join(&sb.name)
+                        } else {
+                            output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name)
+                        };
+                        fs::create_dir_all(&sb_dir)?;
+
                         let template_data = json!({
                             "year": data.year,
                             "sb": sb,
@@ -67,7 +57,7 @@ impl GeneratorStepExecution for GenerateHealthConfigs {
                             handlebars.render("service_bundle_health_config", &template_data)?;
                         write_bytes_to_file(
                             &content,
-                            &health_dir.join(&health_res.filename),
+                            &sb_dir.join(&health_res.filename),
                             state.cli.android_bp_formatter,
                             state.cli.textproto_formatter,
                         )?;

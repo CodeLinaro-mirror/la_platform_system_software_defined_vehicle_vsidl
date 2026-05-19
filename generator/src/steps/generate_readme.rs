@@ -111,17 +111,12 @@ impl GeneratorStepExecution for GenerateReadme {
 
             if apex.vms.is_empty() {
                 product_packages.insert(format!(
-                    "{}_orchestration_configurations",
-                    apex.package_name.to_snake_case()
+                    "vm_{}_orchestration_configurations",
+                    apex.default_vm_name.to_snake_case()
                 ));
-                let last_comp = apex
-                    .package_name
-                    .rsplit_once('.')
-                    .map(|(_, s)| s)
-                    .unwrap_or(&apex.package_name);
                 orchestration_commands.insert(format!(
                     "adb shell setprop persist.sdv.orchestrator_config_path \"etc/orch/vm_{}_orch_config.textproto\"",
-                    last_comp.to_snake_case()
+                    apex.default_vm_name.to_snake_case()
                 ));
                 for sb in &apex.service_bundles {
                     manual_execution_commands.insert(format!(

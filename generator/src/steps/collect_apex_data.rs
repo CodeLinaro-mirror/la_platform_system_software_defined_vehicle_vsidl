@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::generator::{SDV_PACKAGE_NAME, get_current_year};
+use crate::generator::get_current_year;
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use crate::steps::apex_data::*;
@@ -44,14 +44,19 @@ impl GeneratorStepExecution for CollectApexData {
                 let data = self.collect_for_apex(state, apex_symbol)?;
                 state.apex_data.push(data);
             }
-
-            // Global orchestration config (fallback/shared)
-            let global_data = self.collect_custom_orchestration_data(state)?;
-            state.apex_data.push(global_data);
         } else {
             let default_data = self.collect_default_apex_data(state)?;
             state.apex_data.push(default_data);
         }
+
+        // Collect VM data independently of APEXes
+        let mut service_bundles: Vec<_> = symbol_table
+            .get_all_service_bundle_symbols()
+            .iter()
+            .map(|s| self.collect_service_bundle_data(symbol_table, s, None, ""))
+            .collect();
+
+        state.vms_data = self.collect_vms_data(symbol_table, &mut service_bundles, "");
 
         Ok(())
     }
@@ -85,7 +90,6 @@ impl CollectApexData {
                 &s,
                 Some(manifest),
                 &package_name,
-                &base_package_name,
             ));
         }
 
@@ -93,6 +97,8 @@ impl CollectApexData {
         let vms = self.collect_vms_data(symbol_table, &mut service_bundles, &package_name);
         let acls = self.collect_acl_data(symbol_table);
         let permissions = self.collect_permissions_data(symbol_table);
+        let default_vm_name =
+            package_name.rsplit_once('.').map(|(_, s)| s).unwrap_or(&package_name).to_string();
 
         Ok(ApexData {
             year: get_current_year(),
@@ -105,7 +111,8 @@ impl CollectApexData {
             acls,
             permissions,
             use_permissions,
-            generate_vm_configs: false,
+            generate_vm_configs: true,
+            default_vm_name,
         })
     }
 
@@ -133,7 +140,6 @@ impl CollectApexData {
                 s,
                 None,
                 &package_name,
-                &base_package_name,
             ));
         }
 
@@ -141,6 +147,8 @@ impl CollectApexData {
         let vms = self.collect_vms_data(symbol_table, &mut service_bundles, &package_name);
         let acls = self.collect_acl_data(symbol_table);
         let permissions = self.collect_permissions_data(symbol_table);
+        let default_vm_name =
+            package_name.rsplit_once('.').map(|(_, s)| s).unwrap_or(&package_name).to_string();
 
         Ok(ApexData {
             year: get_current_year(),
@@ -154,39 +162,7 @@ impl CollectApexData {
             permissions,
             use_permissions,
             generate_vm_configs: true,
-        })
-    }
-
-    fn collect_custom_orchestration_data(&self, state: &GeneratorToolState) -> Result<ApexData> {
-        let symbol_table = &state.symbol_table;
-        let mut service_bundles: Vec<_> = symbol_table
-            .get_all_service_bundle_symbols()
-            .iter()
-            .map(|s| {
-                self.collect_service_bundle_data(
-                    symbol_table,
-                    s,
-                    None,
-                    SDV_PACKAGE_NAME,
-                    SDV_PACKAGE_NAME,
-                )
-            })
-            .collect();
-
-        let vms = self.collect_vms_data(symbol_table, &mut service_bundles, SDV_PACKAGE_NAME);
-
-        Ok(ApexData {
-            year: get_current_year(),
-            package_name: SDV_PACKAGE_NAME.to_string(),
-            base_package_name: SDV_PACKAGE_NAME.to_string(),
-            short_name: "".to_string(),
-            service_bundle_names: Vec::new(),
-            service_bundles: Vec::new(),
-            vms,
-            acls: AclData::default(),
-            permissions: BTreeMap::new(),
-            use_permissions: false,
-            generate_vm_configs: true,
+            default_vm_name,
         })
     }
 
@@ -196,18 +172,29 @@ impl CollectApexData {
         s: &ServiceBundleSymbol,
         manifest: Option<&ServiceBundleManifestSymbol>,
         package_name: &str,
-        base_package_name: &str,
     ) -> ServiceBundleApexData {
         let name = s.name();
         let full_name = s.full_name(symbol_table);
         let short_name = name.strip_prefix("ServiceBundle").unwrap_or(&name).to_snake_case();
         let snake_case_name = full_name.to_snake_case();
 
+        let real_package_name = if let Some(m) = manifest {
+            m.owning_apex(symbol_table).full_name(symbol_table)
+        } else {
+            let manifests = s.manifests(symbol_table);
+            if let Some(m) = manifests.first() {
+                m.owning_apex(symbol_table).full_name(symbol_table)
+            } else {
+                package_name.to_string()
+            }
+        };
+
         let mut data = ServiceBundleApexData {
             name: name.clone(),
             full_name: full_name.clone(),
             short_name: short_name.clone(),
             snake_case_name: snake_case_name.clone(),
+            package_name: real_package_name.clone(),
             version_number: manifest.and_then(|m| m.version_number).unwrap_or(0),
             version_name: manifest
                 .and_then(|m| m.version_name.as_ref())
@@ -254,43 +241,46 @@ impl CollectApexData {
             ("scheduling", manifest.and_then(|m| m.scheduling.as_ref()), None, None),
         ];
 
-        for (key, resource, default_sub, default_ext) in config_configs {
+        for (key, resource, _default_sub, default_ext) in config_configs {
             let src = resource.and_then(|r| r.src.clone());
             let dst = resource.and_then(|r| r.dst.clone());
 
             // Determine sub_dir and filename
             let (sub_dir, filename) = if let Some(d) = &dst {
-                self.split_path(d)
+                let (sd, f) = self.split_path(d);
+                let sd = Some(match sd {
+                    Some(s) => format!("{}/{}", name, s),
+                    None => name.clone(),
+                });
+                (sd, f)
             } else {
                 let fname = if let Some(s_path) = &src {
                     // No dst provided: extract filename from src
                     Path::new(s_path).file_name().unwrap().to_string_lossy().to_string()
                 } else if let Some(de) = default_ext {
-                    // No dst or src: use the default filename
-                    if key == "authz" {
-                        format!("{}.{}", full_name, de)
-                    } else {
-                        format!("{}.{}", short_name, de)
-                    }
+                    // No dst or src: use a simplified filename based on the configuration type.
+                    // The directory path already identifies the service bundle.
+                    let base = match key {
+                        "orchestration" => "orchestrator",
+                        "authz" => "permissions",
+                        "health" => "health",
+                        _ => &short_name,
+                    };
+                    format!("{}.{}", base, de)
                 } else {
                     "".to_string()
                 };
-                (default_sub.map(|s| s.to_string()), fname)
+                // Install directly under the service bundle directory in the APEX.
+                let sd = Some(name.clone());
+                (sd, fname)
             };
 
             // Determine the target_name
-            let target_name = if src.is_some() {
-                format!("{}.{}.{}", package_name, name, key)
-            } else {
-                match key {
-                    "orchestration" => {
-                        // Default target name. Custom target name is updated in collect_vms_data.
-                        format!("{}.{}.orch.config", base_package_name, short_name)
-                    }
-                    "authz" => format!("{}.permissions.config", full_name),
-                    "health" => format!("{}.health_config", full_name),
-                    _ => format!("{}.{}.{}", package_name, name, key),
-                }
+            let target_name = match key {
+                "orchestration" => format!("{}.{}.orch.config", real_package_name, name),
+                "authz" => format!("{}.{}.permissions.config", real_package_name, name),
+                "health" => format!("{}.{}.health_config", real_package_name, name),
+                _ => format!("{}.{}.{}", real_package_name, name, key),
             };
 
             // Assemble ResourceData
@@ -365,120 +355,117 @@ impl CollectApexData {
                 let mut vm_instances_map: BTreeMap<String, ServiceBundleInstanceApexData> =
                     BTreeMap::new();
                 for instance in vm.service_bundle_instances(symbol_table) {
-                    if let Some(sb) = instance.service_bundle(symbol_table) {
-                        let sb_name = sb.name().to_string();
-                        if let Some(sb_data) =
-                            service_bundles_data.iter_mut().find(|s| s.name == sb_name)
-                        {
-                            let entry =
-                                vm_instances_map.entry(sb_name.clone()).or_insert_with(|| {
-                                    let mut orchestration = sb_data
-                                        .resources
-                                        .get("orchestration")
-                                        .cloned()
-                                        .unwrap_or_default();
+                    let sb_name = if let Some(sb) = instance.service_bundle(symbol_table) {
+                        sb.name().to_string()
+                    } else {
+                        // Fallback to name from AST if symbol is not linked
+                        instance
+                            .ast_node
+                            .service_bundle
+                            .rsplit_once('.')
+                            .map(|(_, s)| s)
+                            .unwrap_or(&instance.ast_node.service_bundle)
+                            .to_string()
+                    };
 
-                                    // In custom apex, the generated orchestration target name depends on VM name.
-                                    if orchestration.src.is_none() {
-                                        orchestration.target_name =
-                                            format!("{}.{}.orch.config", vm.name(), sb_name);
-                                    }
+                    if let Some(sb_data) =
+                        service_bundles_data.iter_mut().find(|s| s.name == sb_name)
+                    {
+                        let entry = vm_instances_map.entry(sb_name.clone()).or_insert_with(|| {
+                            let orchestration =
+                                sb_data.resources.get("orchestration").cloned().unwrap_or_default();
 
-                                    ServiceBundleInstanceApexData {
-                                        service_bundle: sb.name().clone(),
-                                        service_bundle_full_name: sb.full_name(symbol_table),
-                                        package_name: sb.package(symbol_table),
-                                        instance_names: Vec::new(),
-                                        groups: Vec::new(),
-                                        retries: instance
-                                            .orchestration
-                                            .as_ref()
-                                            .and_then(|o| o.retries),
-                                        custom_modes: instance
-                                            .orchestration
-                                            .as_ref()
-                                            .map(|o| o.custom_mode.clone())
-                                            .unwrap_or_default(),
-                                        states: Vec::new(),
-                                        orchestration,
-                                        health_resource: sb_data
-                                            .resources
-                                            .get("health")
-                                            .cloned()
-                                            .unwrap_or_default(),
-                                        health: None,
-                                    }
-                                });
-
-                            for name in &instance.name {
-                                if !entry.instance_names.contains(name) {
-                                    entry.instance_names.push(name.clone());
-                                }
-                                if !sb_data.all_instances.contains(name) {
-                                    sb_data.all_instances.push(name.clone());
-                                }
+                            ServiceBundleInstanceApexData {
+                                service_bundle: sb_name.clone(),
+                                service_bundle_full_name: instance.ast_node.service_bundle.clone(),
+                                package_name: sb_data.package_name.clone(),
+                                instance_names: Vec::new(),
+                                groups: Vec::new(),
+                                retries: instance.orchestration.as_ref().and_then(|o| o.retries),
+                                custom_modes: instance
+                                    .orchestration
+                                    .as_ref()
+                                    .map(|o| o.custom_mode.clone())
+                                    .unwrap_or_default(),
+                                states: Vec::new(),
+                                orchestration,
+                                health_resource: sb_data
+                                    .resources
+                                    .get("health")
+                                    .cloned()
+                                    .unwrap_or_default(),
+                                health: None,
                             }
+                        });
 
-                            for g in instance.groups(symbol_table) {
-                                entry.groups.push(InstanceGroupApexData {
-                                    name: g.name().clone(),
-                                    instance_names: instance.name.clone(),
-                                });
+                        for name in &instance.name {
+                            if !entry.instance_names.contains(name) {
+                                entry.instance_names.push(name.clone());
                             }
-
-                            if let Some(orch) = instance.orchestration.as_ref() {
-                                for state in &orch.state {
-                                    entry.states.push(OrchestrationStateApexData {
-                                        condition: state.condition.clone(),
-                                        destroyed: state
-                                            .instances_states
-                                            .as_ref()
-                                            .map(|is| is.destroy.clone())
-                                            .unwrap_or_default(),
-                                        started: state
-                                            .instances_states
-                                            .as_ref()
-                                            .map(|is| is.start.clone())
-                                            .unwrap_or_default(),
-                                        created: state
-                                            .instances_states
-                                            .as_ref()
-                                            .map(|is| is.create.clone())
-                                            .unwrap_or_default(),
-                                    });
-                                }
+                            if !sb_data.all_instances.contains(name) {
+                                sb_data.all_instances.push(name.clone());
                             }
+                        }
 
-                            let mut h_data = HealthConfigData::default();
+                        for g in instance.groups(symbol_table) {
+                            entry.groups.push(InstanceGroupApexData {
+                                name: g.name().clone(),
+                                instance_names: instance.name.clone(),
+                            });
+                        }
 
-                            if let Some(h) = instance.health.as_ref() {
-                                h_data.initial_delay_ms = h.initial_delay_ms;
-                                h_data.period_ms = h.period_ms;
-                                h_data.num_periods = h.num_periods;
-                                h_data.task_duration_ms = h.task_duration_ms;
-                            }
-
-                            h_data.qos_topics = instance
-                                .qos
-                                .iter()
-                                .map(|q| QosTopicConfigData {
-                                    topic: q.topic.clone(),
-                                    qos_period_threshold_ms: q
-                                        .config
+                        if let Some(orch) = instance.orchestration.as_ref() {
+                            for state in &orch.state {
+                                entry.states.push(OrchestrationStateApexData {
+                                    condition: state.condition.clone(),
+                                    destroyed: state
+                                        .instances_states
                                         .as_ref()
-                                        .and_then(|c| c.qos_period_threshold_ms),
-                                    qos_latency_threshold_ms: q
-                                        .config
+                                        .map(|is| is.destroy.clone())
+                                        .unwrap_or_default(),
+                                    started: state
+                                        .instances_states
                                         .as_ref()
-                                        .and_then(|c| c.qos_latency_threshold_ms),
-                                })
-                                .collect();
-
-                            // Only assign if at least one config source was present
-                            if instance.health.is_some() || !instance.qos.is_empty() {
-                                entry.health = Some(h_data.clone());
-                                sb_data.health = Some(h_data);
+                                        .map(|is| is.start.clone())
+                                        .unwrap_or_default(),
+                                    created: state
+                                        .instances_states
+                                        .as_ref()
+                                        .map(|is| is.create.clone())
+                                        .unwrap_or_default(),
+                                });
                             }
+                        }
+
+                        let mut h_data = HealthConfigData::default();
+
+                        if let Some(h) = instance.health.as_ref() {
+                            h_data.initial_delay_ms = h.initial_delay_ms;
+                            h_data.period_ms = h.period_ms;
+                            h_data.num_periods = h.num_periods;
+                            h_data.task_duration_ms = h.task_duration_ms;
+                        }
+
+                        h_data.qos_topics = instance
+                            .qos
+                            .iter()
+                            .map(|q| QosTopicConfigData {
+                                topic: q.topic.clone(),
+                                qos_period_threshold_ms: q
+                                    .config
+                                    .as_ref()
+                                    .and_then(|c| c.qos_period_threshold_ms),
+                                qos_latency_threshold_ms: q
+                                    .config
+                                    .as_ref()
+                                    .and_then(|c| c.qos_latency_threshold_ms),
+                            })
+                            .collect();
+
+                        // Only assign if at least one config source was present
+                        if instance.health.is_some() || !instance.qos.is_empty() {
+                            entry.health = Some(h_data.clone());
+                            sb_data.health = Some(h_data);
                         }
                     }
                 }

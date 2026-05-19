@@ -74,9 +74,9 @@ fn purge_output_directories(vsidlc_common_cli: &VsidlcCommonCli, cli: &Cli) -> a
         if apex_path.exists() && apex_path.is_dir() {
             fs::remove_dir_all(apex_path)?;
         }
-        let configs_path = vsidlc_common_cli.output_path.join(rust::CONFIGS_DIR);
-        if configs_path.exists() && configs_path.is_dir() {
-            fs::remove_dir_all(configs_path)?;
+        let vm_path = vsidlc_common_cli.output_path.join(rust::VM_DIR);
+        if vm_path.exists() && vm_path.is_dir() {
+            fs::remove_dir_all(vm_path)?;
         }
         let readme_path = vsidlc_common_cli.output_path.join("README.md");
         if readme_path.exists() && readme_path.is_file() {
@@ -266,7 +266,7 @@ mod tests {
 
     #[test]
     fn test_purge_output_directories() -> anyhow::Result<()> {
-        use rust::{APEX_DIR, CONFIGS_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR};
+        use rust::{APEX_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR, VM_DIR};
         use std::fs;
         use tempfile::TempDir;
 
@@ -276,17 +276,17 @@ mod tests {
 
         let gen_rs_path = output_path.join(GENERATED_RS_SOURCES_DIR);
         let apex_path = output_path.join(APEX_DIR);
-        let configs_path = output_path.join(CONFIGS_DIR);
+        let vm_path = output_path.join(VM_DIR);
         let services_path = output_path.join(SERVICES_DIR);
 
         fs::create_dir_all(&gen_rs_path)?;
         fs::create_dir_all(&apex_path)?;
-        fs::create_dir_all(&configs_path)?;
+        fs::create_dir_all(&vm_path)?;
         fs::create_dir_all(&services_path)?;
 
         fs::write(gen_rs_path.join("file.rs"), "content")?;
         fs::write(apex_path.join("file.apex"), "content")?;
-        fs::write(configs_path.join("file.textproto"), "content")?;
+        fs::write(vm_path.join("file.textproto"), "content")?;
         fs::write(services_path.join("file.rs"), "content")?;
 
         let vsidlc_common_cli =
@@ -305,7 +305,7 @@ mod tests {
         // THEN directories are removed
         assert!(!gen_rs_path.exists());
         assert!(!apex_path.exists());
-        assert!(!configs_path.exists());
+        assert!(!vm_path.exists());
         assert!(!services_path.exists());
 
         Ok(())
@@ -313,7 +313,7 @@ mod tests {
 
     #[test]
     fn test_purge_output_directories_no_flags() -> anyhow::Result<()> {
-        use rust::{APEX_DIR, CONFIGS_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR};
+        use rust::{APEX_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR, VM_DIR};
         use std::fs;
         use tempfile::TempDir;
 
@@ -323,12 +323,12 @@ mod tests {
 
         let gen_rs_path = output_path.join(GENERATED_RS_SOURCES_DIR);
         let apex_path = output_path.join(APEX_DIR);
-        let configs_path = output_path.join(CONFIGS_DIR);
+        let vm_path = output_path.join(VM_DIR);
         let services_path = output_path.join(SERVICES_DIR);
 
         fs::create_dir_all(&gen_rs_path)?;
         fs::create_dir_all(&apex_path)?;
-        fs::create_dir_all(&configs_path)?;
+        fs::create_dir_all(&vm_path)?;
         fs::create_dir_all(&services_path)?;
 
         let vsidlc_common_cli =
@@ -347,7 +347,7 @@ mod tests {
         // THEN only gen_rs is removed
         assert!(!gen_rs_path.exists());
         assert!(apex_path.exists());
-        assert!(configs_path.exists());
+        assert!(vm_path.exists());
         assert!(services_path.exists());
 
         Ok(())

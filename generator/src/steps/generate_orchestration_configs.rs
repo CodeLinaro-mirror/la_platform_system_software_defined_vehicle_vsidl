@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::generator::CONFIGS_DIR;
+use crate::generator::{APEX_DIR, VM_DIR};
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use crate::steps::apex_data::ApexData;
@@ -23,7 +23,6 @@ use protobuf::Enum;
 use sdv_vpm_api::power::PowerStateReport;
 use sdv_vpm_api::vehicle::VpmVehicleState;
 use serde_json::json;
-use std::collections::HashSet;
 use std::fs;
 use vsidl_v1_parser::condition_parser::{self, ConditionExpr};
 
@@ -31,25 +30,18 @@ pub struct GenerateOrchestrationConfigs;
 
 impl GeneratorStepExecution for GenerateOrchestrationConfigs {
     fn should_run(&self, state: &GeneratorToolState) -> bool {
-        !state.apex_data.is_empty()
+        !state.apex_data.is_empty() || !state.vms_data.is_empty()
     }
 
     fn action(&self, state: &mut GeneratorToolState) -> Result<()> {
         let output_path = state.cli.output_path.clone().unwrap_or_default();
-        let configs_dir = output_path.join(CONFIGS_DIR).join("orchestration");
 
-        for data in &state.apex_data {
-            let orch_dir = if data.short_name.is_empty() {
-                configs_dir.clone()
-            } else {
-                configs_dir.join(&data.short_name)
-            };
-
-            if data.vms.is_empty() {
-                self.generate_default_orchestration(&orch_dir, state, data)?;
-            } else {
-                self.generate_custom_orchestration(&orch_dir, state, data)?;
+        if state.vms_data.is_empty() {
+            if let Some(data) = state.apex_data.first() {
+                self.generate_default_orchestration(&output_path, state, data)?;
             }
+        } else {
+            self.generate_custom_orchestration_vms(&output_path, state)?;
         }
 
         Ok(())
@@ -59,39 +51,28 @@ impl GeneratorStepExecution for GenerateOrchestrationConfigs {
 impl GenerateOrchestrationConfigs {
     fn generate_default_orchestration(
         &self,
-        orch_dir: &std::path::Path,
+        output_path: &std::path::Path,
         state: &GeneratorToolState,
         data: &ApexData,
     ) -> Result<()> {
         if data.service_bundles.is_empty() {
             return Ok(());
         }
-        fs::create_dir_all(orch_dir)?;
 
-        let vm_name =
-            data.package_name.rsplit_once('.').map(|(_, s)| s).unwrap_or(&data.package_name);
-
-        let mut bp_data = json!(data);
-        bp_data.as_object_mut().unwrap().insert("vm_name".to_string(), json!(vm_name));
-        bp_data
-            .as_object_mut()
-            .unwrap()
-            .insert("generate_vm_configs".to_string(), json!(data.generate_vm_configs));
-
-        let bp_content =
-            state.handlebars.as_ref().unwrap().render("orchestration_android_bp", &bp_data)?;
-        write_bytes_to_file(
-            &bp_content,
-            &orch_dir.join("Android.bp"),
-            state.cli.android_bp_formatter,
-            state.cli.textproto_formatter,
-        )?;
+        let vm_name = &data.default_vm_name;
 
         for sb in &data.service_bundles {
             let orch_res = sb.resources.get("orchestration").unwrap();
             if orch_res.src.is_some() {
                 continue;
             }
+
+            let sb_dir = if data.short_name.is_empty() {
+                output_path.join(APEX_DIR).join(&sb.name)
+            } else {
+                output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name)
+            };
+            fs::create_dir_all(&sb_dir)?;
 
             let mut template_data = json!(data);
             let map = template_data.as_object_mut().unwrap();
@@ -105,14 +86,18 @@ impl GenerateOrchestrationConfigs {
                 .render("service_bundle_orchestration_config", &template_data)?;
             write_bytes_to_file(
                 &content,
-                &orch_dir.join(&orch_res.filename),
+                &sb_dir.join(&orch_res.filename),
                 state.cli.android_bp_formatter,
                 state.cli.textproto_formatter,
             )?;
         }
 
         if data.generate_vm_configs {
-            let vm_config_file_name = format!("vm_{}_orch_config.textproto", vm_name);
+            let vm_dir = output_path.join(VM_DIR).join(vm_name.to_snake_case());
+            fs::create_dir_all(&vm_dir)?;
+
+            let vm_config_file_name =
+                format!("vm_{}_orch_config.textproto", vm_name.to_snake_case());
             let mut vm_template_data = json!(data);
             let map = vm_template_data.as_object_mut().unwrap();
             map.insert("vm_name".to_string(), json!(vm_name));
@@ -126,7 +111,19 @@ impl GenerateOrchestrationConfigs {
                 .render("vm_orchestration_config", &vm_template_data)?;
             write_bytes_to_file(
                 &vm_config_content,
-                &orch_dir.join(vm_config_file_name),
+                &vm_dir.join(vm_config_file_name),
+                state.cli.android_bp_formatter,
+                state.cli.textproto_formatter,
+            )?;
+
+            let vm_bp_content = state
+                .handlebars
+                .as_ref()
+                .unwrap()
+                .render("vm_configs_android_bp", &vm_template_data)?;
+            write_bytes_to_file(
+                &vm_bp_content,
+                &vm_dir.join("Android.bp"),
                 state.cli.android_bp_formatter,
                 state.cli.textproto_formatter,
             )?;
@@ -135,106 +132,97 @@ impl GenerateOrchestrationConfigs {
         Ok(())
     }
 
-    fn generate_custom_orchestration(
+    fn generate_custom_orchestration_vms(
         &self,
-        orch_dir: &std::path::Path,
+        output_path: &std::path::Path,
         state: &GeneratorToolState,
-        data: &ApexData,
     ) -> Result<()> {
-        let service_bundle_names: HashSet<&str> =
-            data.service_bundles.iter().map(|s| s.name.as_str()).collect();
-        fs::create_dir_all(orch_dir)?;
+        let year = crate::generator::get_current_year();
 
-        let mut bp_vms = Vec::new();
-        for vm in &data.vms {
-            let mut filtered_instances = Vec::new();
-            for instance in &vm.instances {
-                // If service_bundle_names is empty, it means we generate a global orchestration
-                // config. In this mode, we only want to generate the VM orchestration
-                // configuration (.textproto) and its corresponding prebuilt_etc
-                // in Android.bp, but NOT the individual service bundle orchestration configs,
-                // as those are generated in their respective APEX folders.
-                if !service_bundle_names.is_empty()
-                    && service_bundle_names.contains(instance.service_bundle.as_str())
-                {
-                    filtered_instances.push(instance.clone());
+        for vm in &state.vms_data {
+            let vm_dir = output_path.join(VM_DIR).join(vm.name.to_snake_case());
+            fs::create_dir_all(&vm_dir)?;
+
+            let vm_config_file_name =
+                format!("vm_{}_orch_config.textproto", vm.name.to_snake_case());
+            let vm_template_data = json!({
+                "year": year,
+                "vm_name": vm.name,
+                "groups": vm.groups,
+                "states": vm.states,
+                "instances": vm.instances,
+            });
+
+            let vm_config_content = state
+                .handlebars
+                .as_ref()
+                .unwrap()
+                .render("vm_orchestration_config", &vm_template_data)?;
+            write_bytes_to_file(
+                &vm_config_content,
+                &vm_dir.join(vm_config_file_name),
+                state.cli.android_bp_formatter,
+                state.cli.textproto_formatter,
+            )?;
+
+            let vm_bp_content = state
+                .handlebars
+                .as_ref()
+                .unwrap()
+                .render("vm_configs_android_bp", &vm_template_data)?;
+            write_bytes_to_file(
+                &vm_bp_content,
+                &vm_dir.join("Android.bp"),
+                state.cli.android_bp_formatter,
+                state.cli.textproto_formatter,
+            )?;
+        }
+
+        // Generate service bundle-level orchestration configurations under real APEX directories
+        for data in &state.apex_data {
+            for sb in &data.service_bundles {
+                let orch_res = sb.resources.get("orchestration").unwrap();
+                if orch_res.src.is_some() {
+                    continue;
                 }
-            }
-            // Always include the VM to ensure global prebuilt_etc (like textprotos) are generated.
-            let mut vm_copy = vm.clone();
-            vm_copy.instances = filtered_instances;
-            bp_vms.push(vm_copy);
-        }
 
-        let mut bp_data = json!(data);
-        bp_data["vms"] = json!(bp_vms);
-        bp_data["generate_vm_configs"] = json!(data.generate_vm_configs);
-
-        if !bp_vms.is_empty() {
-            bp_data["vm_name"] = json!(bp_vms[0].name.to_snake_case());
-        }
-
-        let bp_content =
-            state.handlebars.as_ref().unwrap().render("orchestration_android_bp", &bp_data)?;
-        write_bytes_to_file(
-            &bp_content,
-            &orch_dir.join("Android.bp"),
-            state.cli.android_bp_formatter,
-            state.cli.textproto_formatter,
-        )?;
-
-        for vm in &data.vms {
-            if data.generate_vm_configs {
-                let vm_config_file_name =
-                    format!("vm_{}_orch_config.textproto", vm.name.to_snake_case());
-                let vm_template_data = json!({
-                    "year": data.year,
-                    "vm_name": vm.name,
-                    "groups": vm.groups,
-                    "states": vm.states,
-                    "instances": vm.instances,
-                    "package_name": data.package_name,
-                });
-
-                let vm_config_content = state
-                    .handlebars
-                    .as_ref()
-                    .unwrap()
-                    .render("vm_orchestration_config", &vm_template_data)?;
-                write_bytes_to_file(
-                    &vm_config_content,
-                    &orch_dir.join(vm_config_file_name),
-                    state.cli.android_bp_formatter,
-                    state.cli.textproto_formatter,
-                )?;
-            }
-
-            for instance in &vm.instances {
-                let sb = data.service_bundles.iter().find(|s| s.name == instance.service_bundle);
-                if let Some(sb) = sb {
-                    let orch_res = sb.resources.get("orchestration").unwrap();
-                    if orch_res.src.is_some() {
-                        continue;
-                    }
-
-                    let template_data = json!({
-                        "year": data.year,
-                        "instance": instance,
-                        "vm_name": vm.name,
-                        "package_name": data.package_name,
+                for vm in &state.vms_data {
+                    let instance = vm.instances.iter().find(|i| {
+                        let sb_name = i
+                            .service_bundle_full_name
+                            .rsplit_once('.')
+                            .map(|(_, s)| s)
+                            .unwrap_or(&i.service_bundle);
+                        *sb_name == sb.name
                     });
 
-                    let content = state
-                        .handlebars
-                        .as_ref()
-                        .unwrap()
-                        .render("service_bundle_orchestration_config", &template_data)?;
-                    write_bytes_to_file(
-                        &content,
-                        &orch_dir.join(&orch_res.filename),
-                        state.cli.android_bp_formatter,
-                        state.cli.textproto_formatter,
-                    )?;
+                    if let Some(instance) = instance {
+                        let sb_dir = if data.short_name.is_empty() {
+                            output_path.join(APEX_DIR).join(&sb.name)
+                        } else {
+                            output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name)
+                        };
+                        fs::create_dir_all(&sb_dir)?;
+
+                        let template_data = json!({
+                            "year": year,
+                            "instance": instance,
+                            "vm_name": vm.name,
+                            "package_name": data.package_name,
+                        });
+
+                        let content = state
+                            .handlebars
+                            .as_ref()
+                            .unwrap()
+                            .render("service_bundle_orchestration_config", &template_data)?;
+                        write_bytes_to_file(
+                            &content,
+                            &sb_dir.join(&orch_res.filename),
+                            state.cli.android_bp_formatter,
+                            state.cli.textproto_formatter,
+                        )?;
+                    }
                 }
             }
         }

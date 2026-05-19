@@ -14,19 +14,21 @@
   limitations under the License.
 --}}
 {{> copyright}}
+
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-{{#each service_bundles}}
-// Permissions policy for {{this.name}} service bundle.
+// Orchestration configuration for {{sb.name}} service bundle.
 prebuilt_etc {
-    name: "{{this.resources.authz.target_name}}",
-    {{#if this.resources.authz.sub_dir}}
-    relative_install_path: "{{this.resources.authz.sub_dir}}",
+    name: "{{sb.resources.orchestration.target_name}}",
+    src: "{{sb.resources.orchestration.filename}}",
+    {{#if sb.resources.orchestration.sub_dir}}
+    relative_install_path: "{{sb.resources.orchestration.sub_dir}}",
     {{/if}}
-    src: "{{this.resources.authz.filename}}",
-    filename: "{{this.resources.authz.filename}}",
+    // Filename is used in sdv service bundle metadata manifest.
+    filename: "{{sb.resources.orchestration.filename}}",
+    // Disable direct installation of the configuration to one of the partitions.
+    // The configuration will be used only inside of service bundles registry apexes.
     installable: false,
 }
-{{/each}}

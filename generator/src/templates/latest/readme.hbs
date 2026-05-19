@@ -33,8 +33,9 @@ This output directory contains the following APEX packages:
 *   `services/` - Implementation of service bundle libraries. One source file for each service bundle.
 {{/if}}
 {{#if cli.apex}}
-*   `apex/` - APEX package configurations.
-*   `configs/` - Orchestration and authorization configurations.
+*   `apex/` - APEX package configurations and service bundle-specific
+    configurations.
+*   `vm/` - Global VM-level orchestration configurations.
 {{/if}}
 
 {{#if cli.services}}

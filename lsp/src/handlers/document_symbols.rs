@@ -55,7 +55,7 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
         Rule::host_vm => Some(SymbolKind::CLASS),
         Rule::vm_orchestration_group => Some(SymbolKind::CLASS),
         Rule::host_vm_service_bundle_instance => Some(SymbolKind::CLASS),
-        Rule::apex_service_bundle => Some(SymbolKind::CLASS),
+        Rule::apex_service_bundle_manifest => Some(SymbolKind::CLASS),
         Rule::publisher => Some(SymbolKind::FUNCTION),
         Rule::subscriber => Some(SymbolKind::FUNCTION),
         Rule::server => Some(SymbolKind::FUNCTION),
@@ -111,7 +111,7 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
             | Rule::host_vm
             | Rule::vm_orchestration_group
             | Rule::host_vm_service_bundle_instance
-            | Rule::apex_service_bundle => {
+            | Rule::apex_service_bundle_manifest => {
                 let body_rule = match pair.as_rule() {
                     Rule::apex => Some(Rule::apex_body),
                     Rule::host => Some(Rule::host_body),
@@ -120,7 +120,9 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
                     Rule::host_vm_service_bundle_instance => {
                         Some(Rule::service_bundle_instance_body)
                     }
-                    Rule::apex_service_bundle => Some(Rule::apex_service_bundle_body),
+                    Rule::apex_service_bundle_manifest => {
+                        Some(Rule::apex_service_bundle_manifest_body)
+                    }
                     _ => None,
                 };
                 let name_rule = match pair.as_rule() {
@@ -131,7 +133,9 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
                     Rule::host_vm_service_bundle_instance => {
                         Some(Rule::service_bundle_instance_name)
                     }
-                    Rule::apex_service_bundle => Some(Rule::apex_service_bundle_name),
+                    Rule::apex_service_bundle_manifest => {
+                        Some(Rule::apex_service_bundle_manifest_name)
+                    }
                     _ => None,
                 };
 
@@ -162,7 +166,7 @@ fn extract_document_symbols(symbols: &mut Vec<DocumentSymbol>, pair: pest::itera
                         Rule::host_vm => "vm",
                         Rule::vm_orchestration_group => "group",
                         Rule::host_vm_service_bundle_instance => "instance",
-                        Rule::apex_service_bundle => "manifest entry",
+                        Rule::apex_service_bundle_manifest => "manifest entry",
                         _ => "unnamed",
                     }
                     .to_string()

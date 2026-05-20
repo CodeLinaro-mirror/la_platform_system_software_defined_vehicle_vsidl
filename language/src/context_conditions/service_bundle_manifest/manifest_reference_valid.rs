@@ -30,12 +30,12 @@ impl_context_condition_symtab!(ServiceBundleManifestReferenceValid);
 impl VsidlVisitor for ServiceBundleManifestReferenceValid {}
 
 impl SymbolTableChecker for ServiceBundleManifestReferenceValid {
-    fn check_apex_service_bundle(
+    fn check_apex_service_bundle_manifest(
         &mut self,
         symbol_table: &SymbolTable,
         manifest: &ServiceBundleManifestSymbol,
     ) {
-        let bundle_name = &manifest.name; // This is the field in the manifest AST node
+        let bundle_name = &manifest.ast_node.service_bundle; // This is the field in the manifest AST node
         let enclosing_scope_id = &manifest.symbol.enclosing_scope;
 
         // Resolve the service bundle name
@@ -54,7 +54,7 @@ impl SymbolTableChecker for ServiceBundleManifestReferenceValid {
                     bundle_name
                 ),
                 Some(format!("Service bundle '{}' does not exist", bundle_name)),
-                vec![manifest.name_span.clone().into_option()],
+                vec![manifest.service_bundle_span.clone().into_option()],
             );
         }
     }
@@ -85,7 +85,8 @@ mod tests {
         apex.name = "my_apex".to_string();
         let mut manifest = ServiceBundleManifest::new();
         manifest.name = "UnknownService".to_string();
-        apex.service_bundle.push(manifest);
+        manifest.service_bundle = "UnknownService".to_string();
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry.apex.push(apex);
 
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
@@ -120,7 +121,8 @@ mod tests {
         apex.name = "my_apex".to_string();
         let mut manifest = ServiceBundleManifest::new();
         manifest.name = "MyService".to_string();
-        apex.service_bundle.push(manifest);
+        manifest.service_bundle = "MyService".to_string();
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry.apex.push(apex);
 
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));

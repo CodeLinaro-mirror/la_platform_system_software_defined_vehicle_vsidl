@@ -235,51 +235,54 @@ message Metadata {
 message Apex {
   // Defines a service bundle manifest within an APEX
   message ServiceBundleManifest {
-    // Required. Name of the service bundle.
+    // Required. Name of the service bundle in the APEX.
     string name = 1;
+    // Required. The service bundle in VSIDL.
+    string service_bundle = 2;
     // Optional. Version number.
-    optional int32 version_number = 2;
+    optional int32 version_number = 3;
     // Optional. Version name.
-    optional string version_name = 3;
+    optional string version_name = 4;
     // Optional. Log tag.
-    optional string log_tag = 4;
+    optional string log_tag = 5;
     // Optional. Path to the native library.
-    optional string native_library_path = 5;
+    optional string native_library_path = 6;
     // Optional. Orchestration configuration.
-    optional Resource orchestration = 6;
+    optional Resource orchestration = 7;
     // Optional. Authorization configuration.
-    optional Resource authz = 7;
+    optional Resource authz = 8;
     // Optional. Configuration and Calibration configuration.
-    optional Resource concal = 8;
+    optional Resource concal = 9;
     // Optional. User Preferences configuration.
-    optional Resource preferences = 9;
+    optional Resource preferences = 10;
     // Optional. Health monitoring configuration.
-    optional Resource health = 10;
+    optional Resource health = 11;
     // Optional. Diagnostics configuration.
-    optional Resource diagnostics = 11;
+    optional Resource diagnostics = 12;
     // Optional. SOME/IP configuration.
-    optional Resource someip = 12;
+    optional Resource someip = 13;
     // Optional. VSIDL schema configuration.
-    optional Resource vsidl_schema = 13;
+    optional Resource vsidl_schema = 14;
     // Optional. Scheduling configuration.
-    optional Resource scheduling = 14;
+    optional Resource scheduling = 15;
     // Optional. Custom metadata.
-    repeated Metadata metadata = 15;
+    repeated Metadata metadata = 16;
 
     // Parsing metadata that describes where the syntax element was found in the
     // input. Do not fill fields of this type manually.
     Span span = 10000;
     Span name_span = 10001;
-    Span version_number_span = 10002;
-    Span version_name_span = 10003;
-    Span log_tag_span = 10004;
-    Span native_library_path_span = 10005;
+    Span service_bundle_span = 10002;
+    Span version_number_span = 10003;
+    Span version_name_span = 10004;
+    Span log_tag_span = 10005;
+    Span native_library_path_span = 10006;
   }
 
   // Required. Name of the APEX.
   string name = 1;
   // List of service bundles included in the APEX.
-  repeated ServiceBundleManifest service_bundle = 2;
+  repeated ServiceBundleManifest service_bundle_manifest = 2;
 
   // Parsing metadata that describes where the syntax element was found in the
   // input. Do not fill fields of this type manually.
@@ -456,8 +459,8 @@ message Host {
         Span config_span = 10002;
       }
 
-      // Required. Name of the service bundle.
-      string service_bundle = 1;
+      // Required. Name of the service bundle manifest.
+      string service_bundle_manifest = 1;
       // Required. List of instance names.
       repeated string name = 2;
       // List of groups the instances belong to.
@@ -472,7 +475,7 @@ message Host {
       // Parsing metadata that describes where the syntax element was found in
       // the input. Do not fill fields of this type manually.
       Span span = 10000;
-      Span service_bundle_span = 10001;
+      Span service_bundle_manifest_span = 10001;
       repeated Span name_span = 10002;
       repeated Span group_span = 10003;
     }

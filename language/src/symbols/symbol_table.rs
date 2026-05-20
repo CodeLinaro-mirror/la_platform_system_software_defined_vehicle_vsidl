@@ -1028,7 +1028,7 @@ impl SymbolTable {
     implement_fqn_resolver!(resolve_rpc_client_fqn, SymbolKind::RpcClient, RpcClientSymbol);
     implement_fqn_resolver!(resolve_apex_fqn, SymbolKind::Apex, ApexSymbol);
     implement_fqn_resolver!(
-        resolve_apex_service_bundle_fqn,
+        resolve_apex_service_bundle_manifest_fqn,
         SymbolKind::ServiceBundleManifest,
         ServiceBundleManifestSymbol
     );
@@ -1293,7 +1293,7 @@ impl SymbolTable {
                 }
                 SymbolKind::Apex(apex) => checker.check_apex(self, apex),
                 SymbolKind::ServiceBundleManifest(apex_sb) => {
-                    checker.check_apex_service_bundle(self, apex_sb)
+                    checker.check_apex_service_bundle_manifest(self, apex_sb)
                 }
                 SymbolKind::Host(host) => checker.check_host(self, host),
                 SymbolKind::Vm(vm) => checker.check_vm(self, vm),

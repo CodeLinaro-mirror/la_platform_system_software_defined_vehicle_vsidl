@@ -76,6 +76,7 @@ impl SymbolTableLinker {
         self.link_rpc_clients_to_channels();
 
         self.link_service_bundle_manifests_to_service_bundles();
+        self.link_service_bundle_instances_to_service_bundle_manifests();
         self.link_service_bundle_instances_to_service_bundles();
         self.link_service_bundle_instances_to_groups();
         self.link_groups_to_parent_groups();
@@ -300,7 +301,7 @@ impl SymbolTableLinker {
             .into_iter()
             .filter(|s| unlinked.contains(&s.id()))
         {
-            let service_bundle_name = &manifest_symbol.name;
+            let service_bundle_name = &manifest_symbol.ast_node.service_bundle;
             let enclosing_scope_id = &manifest_symbol.symbol.enclosing_scope;
 
             // Resolve the served service name
@@ -334,7 +335,7 @@ impl SymbolTableLinker {
     }
 
     /// Links [ServiceBundleInstanceSymbol]s to the [ServiceBundleManifestSymbol] they reference.
-    fn link_service_bundle_instances_to_service_bundles(&mut self) {
+    fn link_service_bundle_instances_to_service_bundle_manifests(&mut self) {
         let mut links = HashSet::new();
         let unlinked = self.symbol_table.get_unlinked_symbols();
 
@@ -344,7 +345,7 @@ impl SymbolTableLinker {
             .into_iter()
             .filter(|s| unlinked.contains(&s.id()))
         {
-            let sb_name = instance_symbol.ast_node.service_bundle.clone();
+            let sb_name = instance_symbol.ast_node.service_bundle_manifest.clone();
             if sb_name.is_empty() {
                 continue;
             }
@@ -355,65 +356,21 @@ impl SymbolTableLinker {
                 .symbol_table
                 .resolve(enclosing_scope_id, &sb_name, false)
                 .into_iter()
-                .filter(|symbol| {
-                    matches!(
-                        symbol,
-                        SymbolKind::ServiceBundle(_) | SymbolKind::ServiceBundleManifest(_)
-                    )
-                })
+                .filter(|symbol| matches!(symbol, SymbolKind::ServiceBundleManifest(_)))
                 .collect();
 
             if let Some(resolved_symbol) = resolved_symbols.first() {
-                match resolved_symbol {
-                    SymbolKind::ServiceBundleManifest(_) => {
-                        links.insert((instance_symbol.id().clone(), resolved_symbol.id().clone()));
-                    }
-                    SymbolKind::ServiceBundle(sb) => {
-                        // If it's a service bundle, we try to find a manifest for it.
-                        // If there is only one, we use it. If there are more, we just pick the first one
-                        // for now, but this is ambiguous.
-                        if sb.manifests.len() > 1 {
-                            eprintln!(
-                                "Warning: Ambiguous service bundle reference '{}' for instance '{}' in VM '{}'. Multiple manifests found. Picking the first one: '{}'.",
-                                sb_name,
-                                instance_symbol.name(),
-                                instance_symbol.owning_vm(&self.symbol_table).name(),
-                                self.symbol_table
-                                    .get_symbol(sb.manifests.iter().next().unwrap())
-                                    .unwrap()
-                                    .name()
-                            );
-                        }
-                        if let Some(manifest_id) = sb.manifests.iter().next() {
-                            links.insert((instance_symbol.id().clone(), manifest_id.clone()));
-                        }
-                    }
-                    _ => {}
-                }
+                links.insert((instance_symbol.id().clone(), resolved_symbol.id().clone()));
+            } else {
+                eprintln!("Warning: Unresolved Service Bundle Manifest reference '{}'", sb_name);
             }
         }
 
         for (instance_id, manifest_id) in links {
-            let mut sb_id = None;
-            if let Some(SymbolKind::ServiceBundleManifest(m)) =
-                self.symbol_table.get_symbol(&manifest_id)
-            {
-                sb_id = m.service_bundle.clone();
-            }
-
             if let Some(SymbolKind::ServiceBundleInstance(s)) =
                 self.symbol_table.get_symbol_mut(&instance_id)
             {
                 s.manifest = Some(manifest_id);
-            }
-
-            if let Some(sb_id) = sb_id {
-                if let Some(SymbolKind::ServiceBundle(s)) = self.symbol_table.get_symbol_mut(&sb_id)
-                {
-                    if !s.instances.contains(&instance_id) {
-                        s.instances.push(instance_id);
-                    }
-                }
             }
         }
     }
@@ -457,6 +414,38 @@ impl SymbolTableLinker {
             if let Some(SymbolKind::Group(s)) = self.symbol_table.get_symbol_mut(&group_id) {
                 if !s.instances.contains(&instance_id) {
                     s.instances.push(instance_id);
+                }
+            }
+        }
+    }
+
+    fn link_service_bundle_instances_to_service_bundles(&mut self) {
+        let mut links = Vec::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+
+        for instance_symbol in self
+            .symbol_table
+            .get_all_service_bundle_instance_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            if let Some(manifest_id) = &instance_symbol.manifest {
+                if let Some(SymbolKind::ServiceBundleManifest(manifest)) =
+                    self.symbol_table.get_symbol(manifest_id)
+                {
+                    if let Some(bundle_id) = &manifest.service_bundle {
+                        links.push((instance_symbol.id().clone(), bundle_id.clone()));
+                    }
+                }
+            }
+        }
+
+        for (instance_id, bundle_id) in links {
+            if let Some(SymbolKind::ServiceBundle(bundle)) =
+                self.symbol_table.get_symbol_mut(&bundle_id)
+            {
+                if !bundle.instances.contains(&instance_id) {
+                    bundle.instances.push(instance_id);
                 }
             }
         }

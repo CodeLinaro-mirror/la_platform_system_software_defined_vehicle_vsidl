@@ -102,7 +102,8 @@ mod tests {
         apex.name = "my_apex".to_string();
         let mut manifest = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
         manifest.name = "MyService".to_string();
-        apex.service_bundle.push(manifest);
+        manifest.service_bundle = ".sdv.test.MyService".to_string();
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry.apex.push(apex);
 
         let mut host = Host::new();
@@ -111,7 +112,7 @@ mod tests {
         vm.name = "vm1".to_string();
         let mut inst = ServiceBundleInstance::new();
         inst.name.push("inst1".to_string());
-        inst.service_bundle = "MyService".to_string();
+        inst.service_bundle_manifest = ".sdv.test.my_apex.MyService".to_string();
 
         let mut health = Health::new();
         health.period_ms = 1000;

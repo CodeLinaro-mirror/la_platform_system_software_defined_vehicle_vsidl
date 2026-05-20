@@ -15,7 +15,10 @@
  */
 
 use super::impl_context_condition;
+use protobuf::MessageField;
 use unicode_xid::UnicodeXID;
+use vsidl_v1::span::Span;
+use vsidl_v1::syntax::apex::ServiceBundleManifest;
 use vsidl_v1::syntax::{ServiceBundle, VsidlEntry};
 use vsidl_v1_common::constants::{RUST_RESERVED_KEYWORDS, RUST_STRICT_KEYWORDS};
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
@@ -30,22 +33,17 @@ pub struct ServiceBundleNamingConvention {
 }
 impl_context_condition!(ServiceBundleNamingConvention);
 
-/// Checks that service bundle names follow naming guideline
-impl VsidlVisitor for ServiceBundleNamingConvention {
-    fn start_visit_vsidl_entry(&mut self, node: &VsidlEntry) {
-        self.package = node.package.clone();
-    }
-
-    fn start_visit_service_bundle(&mut self, node: &ServiceBundle) {
-        let mut service_bundle_name_chars = node.name.chars();
+impl ServiceBundleNamingConvention {
+    fn check(&mut self, name: String, span: MessageField<Span>) {
+        let mut service_bundle_name_chars = name.chars();
 
         // The name must not be empty
-        if node.name.is_empty() {
+        if name.is_empty() {
             self.finding_collector.error(
                 FindingId::ServiceBundleNamingConventionEmptyName,
                 format!("Package '{}' contains a service bundle with an empty name.", self.package),
                 Some("Service bundle name may not be empty".to_string()),
-                vec![node.span.clone().into_option()],
+                vec![span.clone().into_option()],
             );
         }
 
@@ -57,10 +55,10 @@ impl VsidlVisitor for ServiceBundleNamingConvention {
                     format!(
                         "Character '{}' in service bundle name '{}' is not a valid first character. The name must start with unicode XID start character. See: https://util.unicode.org/UnicodeJsps/list-unicodeset.jsp?a=%5B%3AXID_Start%3A%5D&abb=on&g=&i=",
                         first_char,
-                        node.name.clone()
+                        name.clone()
                     ),
                     Some(format!("Character '{}' is not a valid first character. Must start with unicode XID start character.", first_char)),
-                    vec![node.name_span.clone().into_option()],
+                    vec![span.clone().into_option()],
                 );
             }
         }
@@ -73,56 +71,71 @@ impl VsidlVisitor for ServiceBundleNamingConvention {
                     format!(
                         "Character '{}' in service bundle name '{}' is invalid. The name must only contain unicode XID continue characters. See: https://util.unicode.org/UnicodeJsps/list-unicodeset.jsp?a=%5B%3AXID_Continue%3A%5D&abb=on&g=&i=",
                         current_char,
-                        node.name.clone()
+                        name.clone()
                     ),
                     Some(format!("Character '{}' is invalid. Must only contain unicode XID continue characters.", current_char)),
-                    vec![node.name_span.clone().into_option()],
+                    vec![span.clone().into_option()],
                 );
             }
         }
 
         // The name must not be a Rust strict or reserved keyword
-        if RUST_STRICT_KEYWORDS.contains(&node.name.as_str())
-            || RUST_RESERVED_KEYWORDS.contains(&node.name.as_str())
+        if RUST_STRICT_KEYWORDS.contains(&name.as_str())
+            || RUST_RESERVED_KEYWORDS.contains(&name.as_str())
         {
             self.finding_collector.error(
                 FindingId::ServiceBundleNamingConventionForbiddenName,
                 format!(
                     "Service bundle name '{}' is a reserved Rust keyword and cannot be used. See: https://doc.rust-lang.org/reference/keywords.html",
-                    node.name
+                    name
                 ),
-                Some(format!("'{}' is a reserved Rust keyword", node.name)),
-                vec![node.name_span.clone().into_option()],
+                Some(format!("'{}' is a reserved Rust keyword", name)),
+                vec![span.clone().into_option()],
             );
         }
 
         // The name must not be a Java reserved or contextual keyword
-        if JAVA_RESERVED_KEYWORDS.contains(&node.name.as_str())
-            || JAVA_CONTEXTUAL_KEYWORDS.contains(&node.name.as_str())
+        if JAVA_RESERVED_KEYWORDS.contains(&name.as_str())
+            || JAVA_CONTEXTUAL_KEYWORDS.contains(&name.as_str())
         {
             self.finding_collector.error(
                 FindingId::ServiceBundleNamingConventionForbiddenName,
                 format!(
                     "Service bundle name '{}' is a reserved Java keyword and cannot be used. See: https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-Keyword",
-                    node.name
+                    name
                 ),
-                Some(format!("'{}' is a reserved Java keyword", node.name)),
-                vec![node.name_span.clone().into_option()],
+                Some(format!("'{}' is a reserved Java keyword", name)),
+                vec![span.clone().into_option()],
             );
         }
 
         // The name must not be a C++ reserved keyword
-        if CPP_RESERVED_KEYWORDS.contains(&node.name.as_str()) {
+        if CPP_RESERVED_KEYWORDS.contains(&name.as_str()) {
             self.finding_collector.error(
                 FindingId::ServiceBundleNamingConventionForbiddenName,
                 format!(
                     "Service bundle name '{}' is a reserved C++ keyword and cannot be used. See: https://en.cppreference.com/w/cpp/keyword",
-                    node.name
+                    name
                 ),
-                Some(format!("'{}' is a reserved C++ keyword", node.name)),
-                vec![node.name_span.clone().into_option()],
+                Some(format!("'{}' is a reserved C++ keyword", name)),
+                vec![span.clone().into_option()],
             );
         }
+    }
+}
+
+/// Checks that service bundle names follow naming guideline
+impl VsidlVisitor for ServiceBundleNamingConvention {
+    fn start_visit_vsidl_entry(&mut self, node: &VsidlEntry) {
+        self.package = node.package.clone();
+    }
+
+    fn start_visit_service_bundle(&mut self, node: &ServiceBundle) {
+        self.check(node.name.clone(), node.name_span.clone());
+    }
+
+    fn start_visit_service_bundle_manifest(&mut self, node: &ServiceBundleManifest) {
+        self.check(node.name.clone(), node.name_span.clone());
     }
 }
 

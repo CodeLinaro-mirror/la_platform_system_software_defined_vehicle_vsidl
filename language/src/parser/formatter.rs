@@ -286,17 +286,17 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         }
 
         // System Graph
-        Rule::apex_service_bundle
-        | Rule::apex_service_bundle_orchestration
-        | Rule::apex_service_bundle_authz
-        | Rule::apex_service_bundle_concal
-        | Rule::apex_service_bundle_preferences
-        | Rule::apex_service_bundle_health
-        | Rule::apex_service_bundle_diagnostics
-        | Rule::apex_service_bundle_someip
-        | Rule::apex_service_bundle_vsidl_schema
-        | Rule::apex_service_bundle_scheduling
-        | Rule::apex_service_bundle_metadata
+        Rule::apex_service_bundle_manifest
+        | Rule::apex_service_bundle_manifest_orchestration
+        | Rule::apex_service_bundle_manifest_authz
+        | Rule::apex_service_bundle_manifest_concal
+        | Rule::apex_service_bundle_manifest_preferences
+        | Rule::apex_service_bundle_manifest_health
+        | Rule::apex_service_bundle_manifest_diagnostics
+        | Rule::apex_service_bundle_manifest_someip
+        | Rule::apex_service_bundle_manifest_vsidl_schema
+        | Rule::apex_service_bundle_manifest_scheduling
+        | Rule::apex_service_bundle_manifest_metadata
         | Rule::host_vm
         | Rule::host_vm_orchestration
         | Rule::host_vm_service_bundle_instance
@@ -440,11 +440,12 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::some_ip_struct_field_field_name
         | Rule::apex_name_prop
         | Rule::host_name_prop
-        | Rule::apex_service_bundle_name
-        | Rule::apex_service_bundle_version_number
-        | Rule::apex_service_bundle_version_name
-        | Rule::apex_service_bundle_log_tag
-        | Rule::apex_service_bundle_native_library_path
+        | Rule::apex_service_bundle_manifest_name
+        | Rule::apex_service_bundle_manifest_service_bundle
+        | Rule::apex_service_bundle_manifest_version_number
+        | Rule::apex_service_bundle_manifest_version_name
+        | Rule::apex_service_bundle_manifest_log_tag
+        | Rule::apex_service_bundle_manifest_native_library_path
         | Rule::resource_src
         | Rule::resource_dst
         | Rule::metadata_key
@@ -457,7 +458,7 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::states_destroy
         | Rule::states_start
         | Rule::states_create
-        | Rule::service_bundle_instance_service_bundle
+        | Rule::service_bundle_instance_service_bundle_manifest
         | Rule::service_bundle_instance_name
         | Rule::service_bundle_instance_group
         | Rule::instance_orchestration_retries

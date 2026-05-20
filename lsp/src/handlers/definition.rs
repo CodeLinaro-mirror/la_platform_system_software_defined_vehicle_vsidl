@@ -134,8 +134,8 @@ pub(crate) fn go_to_definition<F: FileProvider>(
                         }
                     }
                     SymbolKind::ServiceBundleInstance(instance) => {
-                        if offset >= instance.service_bundle_span.start as usize
-                            && offset <= instance.service_bundle_span.end as usize
+                        if offset >= instance.service_bundle_manifest_span.start as usize
+                            && offset <= instance.service_bundle_manifest_span.end as usize
                         {
                             instance.service_bundle(symbol_table).and_then(|s| s.span())
                         } else if let Some(qos) = instance.ast_node.qos.iter().find(|q| {

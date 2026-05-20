@@ -2299,7 +2299,7 @@ impl AstNode for Apex {
     }
 
     fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
-        for child_node in &self.service_bundle {
+        for child_node in &self.service_bundle_manifest {
             child_node.accept(visitor);
         }
     }

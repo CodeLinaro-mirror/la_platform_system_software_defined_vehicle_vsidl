@@ -20,8 +20,9 @@ service_bundle {
 
 apex {
     name: "MyApex"
-    service_bundle {
+    service_bundle_manifest {
         name: "ServiceBundleOne"
+        service_bundle: "ServiceBundleOne"
     }
 }
 
@@ -30,7 +31,7 @@ host {
     vm {
         name: "MyVM"
         service_bundle_instance {
-            service_bundle: "ServiceBundleOne"
+            service_bundle_manifest: ".sdv.test.MyApex.ServiceBundleOne"
             name: "inst1"
         }
     }

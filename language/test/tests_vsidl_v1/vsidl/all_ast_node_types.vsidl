@@ -606,11 +606,13 @@ vhal_mapping {
 
 apex {
   name: "com.android.sdv.example"
-  service_bundle {
+  service_bundle_manifest {
     name: "TireZoneController"
+    service_bundle: "TireZoneController"
   }
-  service_bundle {
+  service_bundle_manifest {
     name: "TireAnalytics"
+    service_bundle: "TireAnalytics"
     version_number: 2
     version_name: "2.7.0-beta"
     log_tag: "ta-bundle"
@@ -678,7 +680,7 @@ host {
       }
     }
     service_bundle_instance {
-      service_bundle: "TireZoneController"
+      service_bundle_manifest: "TireZoneController"
       name: "tpms_driver"
       name: "tpms_driver2"
       name: "tpms_driver3"
@@ -715,11 +717,11 @@ host {
   vm {
     name: "AnalyticsController"
     service_bundle_instance {
-      service_bundle: "TireAnalytics"
+      service_bundle_manifest: "TireAnalytics"
       name: "instance1"
     }
     service_bundle_instance {
-      service_bundle: "TireAnalytics"
+      service_bundle_manifest: "TireAnalytics"
       name: "instance2"
     }
   }

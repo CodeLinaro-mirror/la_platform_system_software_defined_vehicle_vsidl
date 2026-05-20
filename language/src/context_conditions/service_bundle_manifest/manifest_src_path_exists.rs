@@ -103,12 +103,13 @@ mod tests {
         apex.name = "my_apex".to_string();
         let mut manifest = ServiceBundleManifest::new();
         manifest.name = "MyService".to_string();
+        manifest.service_bundle = "MyService".to_string();
 
         let mut resource = Resource::new();
         resource.src = Some("non_existent_file.json".to_string());
         manifest.orchestration = protobuf::MessageField::some(resource);
 
-        apex.service_bundle.push(manifest);
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry.apex.push(apex);
 
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
@@ -142,12 +143,13 @@ mod tests {
         apex.name = "my_apex".to_string();
         let mut manifest = ServiceBundleManifest::new();
         manifest.name = "MyService".to_string();
+        manifest.service_bundle = "MyService".to_string();
 
         let mut resource = Resource::new();
         resource.src = Some("config.json".to_string());
         manifest.health = protobuf::MessageField::some(resource);
 
-        apex.service_bundle.push(manifest);
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry.apex.push(apex);
 
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));

@@ -156,7 +156,7 @@ mod tests {
         vm.name = "vm1".to_string();
         let mut inst = ServiceBundleInstance::new();
         inst.name.push("inst1".to_string());
-        inst.service_bundle = "SomeService".to_string();
+        inst.service_bundle_manifest = "SomeService".to_string();
 
         let mut orch = InstanceOrchestration::new();
         let mut state = InstOrchState::new();
@@ -207,7 +207,7 @@ mod tests {
         let mut inst = ServiceBundleInstance::new();
         inst.name.push("inst1".to_string());
         inst.name.push("inst2".to_string());
-        inst.service_bundle = "SomeService".to_string();
+        inst.service_bundle_manifest = "SomeService".to_string();
         // Give it a non-default span so siblings can be matched
         let block_span = vsidl_v1::span::Span { start: 100, end: 500, ..Default::default() };
         inst.span = protobuf::MessageField::some(block_span);
@@ -311,7 +311,7 @@ mod tests {
         // Add an instance
         let mut inst = ServiceBundleInstance::new();
         inst.name.push("inst1".to_string());
-        inst.service_bundle = "SomeService".to_string();
+        inst.service_bundle_manifest = "SomeService".to_string();
 
         let mut orch_inst = InstanceOrchestration::new();
         let mut state = InstOrchState::new();

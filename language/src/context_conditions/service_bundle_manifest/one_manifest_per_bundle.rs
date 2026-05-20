@@ -36,7 +36,7 @@ impl SymbolTableChecker for OneManifestPerBundle {
         let mut bundle_to_manifests: HashMap<String, Vec<Option<Span>>> = HashMap::new();
 
         for manifest in apex.service_bundle_manifests(symbol_table) {
-            let bundle_name = &manifest.name;
+            let bundle_name = &manifest.ast_node.service_bundle;
             let enclosing_scope_id = &manifest.symbol.enclosing_scope;
 
             // Resolve the service bundle name to get its FQN
@@ -51,7 +51,7 @@ impl SymbolTableChecker for OneManifestPerBundle {
                 bundle_to_manifests
                     .entry(bundle_fqn)
                     .or_default()
-                    .push(manifest.name_span.clone().into_option());
+                    .push(manifest.service_bundle_span.clone().into_option());
             }
         }
 
@@ -115,11 +115,13 @@ mod tests {
 
         let mut manifest1 = ServiceBundleManifest::new();
         manifest1.name = "MyService".to_string();
-        apex.service_bundle.push(manifest1);
+        manifest1.service_bundle = ".com.google.sdv.MyService".to_string();
+        apex.service_bundle_manifest.push(manifest1);
 
         let mut manifest2 = ServiceBundleManifest::new();
         manifest2.name = "MyService".to_string();
-        apex.service_bundle.push(manifest2);
+        manifest2.service_bundle = ".com.google.sdv.MyService".to_string();
+        apex.service_bundle_manifest.push(manifest2);
 
         vsidl_entry.apex.push(apex);
 
@@ -151,14 +153,16 @@ mod tests {
         apex1.name = "apex1".to_string();
         let mut manifest1 = ServiceBundleManifest::new();
         manifest1.name = "MyService".to_string();
-        apex1.service_bundle.push(manifest1);
+        manifest1.service_bundle = ".com.google.sdv.MyService".to_string();
+        apex1.service_bundle_manifest.push(manifest1);
         vsidl_entry.apex.push(apex1);
 
         let mut apex2 = Apex::new();
         apex2.name = "apex2".to_string();
         let mut manifest2 = ServiceBundleManifest::new();
         manifest2.name = "MyService".to_string();
-        apex2.service_bundle.push(manifest2);
+        manifest2.service_bundle = ".com.google.sdv.MyService".to_string();
+        apex2.service_bundle_manifest.push(manifest2);
         vsidl_entry.apex.push(apex2);
 
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
@@ -190,11 +194,13 @@ mod tests {
 
         let mut manifest1 = ServiceBundleManifest::new();
         manifest1.name = "Service1".to_string();
-        apex.service_bundle.push(manifest1);
+        manifest1.service_bundle = ".com.google.sdv.Service1".to_string();
+        apex.service_bundle_manifest.push(manifest1);
 
         let mut manifest2 = ServiceBundleManifest::new();
         manifest2.name = "Service2".to_string();
-        apex.service_bundle.push(manifest2);
+        manifest2.service_bundle = ".com.google.sdv.Service2".to_string();
+        apex.service_bundle_manifest.push(manifest2);
 
         vsidl_entry.apex.push(apex);
 

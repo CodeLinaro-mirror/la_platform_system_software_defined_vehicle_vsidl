@@ -98,7 +98,7 @@ host {
   vm {
     name: "vm1"
     instance {
-      service_bundle: "com.sdv.tm.Manager"
+      service_bundle_manifest: "com.sdv.system.myapex.Manager"
       name: "manager-inst"
       qos {
         topic: "front-right"
@@ -111,6 +111,20 @@ host {
 }
 "##;
     system_vsidl_file.write_all(file_content.as_bytes()).expect("Failed to write to system.vsidl");
+
+    // Create a apex.vsidl file
+    let apex_vsidl_path = temp_dir.path().join("apex.vsidl");
+    let mut apex_vsidl_file = File::create(&apex_vsidl_path).expect("Failed to create apex.vsidl");
+    let file_content = r##"package: "com.sdv"
+apex {
+  name: "tm"
+  service_bundle_manifest {
+    name: "Manager"
+    service_bundle: "com.sdv.tm.Manager"
+  }
+}
+"##;
+    apex_vsidl_file.write_all(file_content.as_bytes()).expect("Failed to write to apex.vsidl");
 
     temp_dir
 }

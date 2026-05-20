@@ -2521,7 +2521,7 @@ impl AstNodeMut for Apex {
     }
 
     fn traverse(&mut self, visitor: &mut dyn VsidlVisitorMut) {
-        for child_node in &mut self.service_bundle {
+        for child_node in &mut self.service_bundle_manifest {
             child_node.accept(visitor);
         }
     }

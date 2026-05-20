@@ -30,12 +30,12 @@ impl_context_condition_symtab!(ManifestPackageMatch);
 impl VsidlVisitor for ManifestPackageMatch {}
 
 impl SymbolTableChecker for ManifestPackageMatch {
-    fn check_apex_service_bundle(
+    fn check_apex_service_bundle_manifest(
         &mut self,
         symbol_table: &SymbolTable,
         manifest: &ServiceBundleManifestSymbol,
     ) {
-        let bundle_name = &manifest.name;
+        let bundle_name = &manifest.ast_node.service_bundle;
         let enclosing_scope_id = &manifest.symbol.enclosing_scope;
 
         // 1. Get APEX FQN
@@ -67,7 +67,7 @@ impl SymbolTableChecker for ManifestPackageMatch {
                         bundle_package
                     ),
                     Some(format!("Must be in package '{}'", apex_fqn)),
-                    vec![manifest.name_span.clone().into_option()],
+                    vec![manifest.service_bundle_span.clone().into_option()],
                 );
             }
         }
@@ -92,22 +92,24 @@ mod tests {
     fn test_manifest_package_mismatch_error() {
         // GIVEN a catalog where service bundle package does not match APEX FQN
         let mut catalog = Catalog::new();
-        let mut vsidl_entry = VsidlEntry::new();
-        vsidl_entry.package = "com.sdv.oem".to_string();
 
+        let mut vsidl_entry1 = VsidlEntry::new();
+        vsidl_entry1.package = "com.pkg1".to_string();
         let mut bundle = ServiceBundle::new();
         bundle.name = "MyService".to_string();
-        // Package of bundle will be "com.sdv.oem"
-        vsidl_entry.service_bundle.push(bundle);
+        vsidl_entry1.service_bundle.push(bundle);
+        catalog.catalog_vsidl_files.push((PathBuf::from("file1.vsidl"), vsidl_entry1));
 
+        let mut vsidl_entry2 = VsidlEntry::new();
+        vsidl_entry2.package = "com.pkg2".to_string();
         let mut apex = Apex::new();
-        apex.name = "myapex".to_string(); // FQN: "com.sdv.oem.myapex"
+        apex.name = "MyApex".to_string(); // FQN: "com.pkg2.MyApex"
         let mut manifest = ServiceBundleManifest::new();
         manifest.name = "MyService".to_string();
-        apex.service_bundle.push(manifest);
-        vsidl_entry.apex.push(apex);
-
-        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+        manifest.service_bundle = ".com.pkg1.MyService".to_string();
+        apex.service_bundle_manifest.push(manifest);
+        vsidl_entry2.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("file2.vsidl"), vsidl_entry2));
 
         let mut creator = SymbolTableCreator::new();
         catalog.accept(&mut creator);
@@ -120,7 +122,7 @@ mod tests {
         assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
-            "must be in package 'com.sdv.oem.myapex', but is in package 'com.sdv.oem'"
+            "must be in package 'com.pkg2.MyApex', but is in package 'com.pkg1'"
         ));
     }
 
@@ -130,19 +132,20 @@ mod tests {
         let mut catalog = Catalog::new();
 
         let mut vsidl_entry1 = VsidlEntry::new();
-        vsidl_entry1.package = "com.sdv.oem.myapex".to_string();
+        vsidl_entry1.package = "com.pkg1".to_string();
         let mut bundle = ServiceBundle::new();
         bundle.name = "MyService".to_string();
         vsidl_entry1.service_bundle.push(bundle);
         catalog.catalog_vsidl_files.push((PathBuf::from("file1.vsidl"), vsidl_entry1));
 
         let mut vsidl_entry2 = VsidlEntry::new();
-        vsidl_entry2.package = "com.sdv.oem".to_string();
+        vsidl_entry2.package = "com".to_string();
         let mut apex = Apex::new();
-        apex.name = "myapex".to_string(); // FQN: "com.sdv.oem.myapex"
+        apex.name = "pkg1".to_string(); // FQN: "com.pkg1"
         let mut manifest = ServiceBundleManifest::new();
-        manifest.name = "com.sdv.oem.myapex.MyService".to_string();
-        apex.service_bundle.push(manifest);
+        manifest.name = "MyService".to_string();
+        manifest.service_bundle = ".com.pkg1.MyService".to_string();
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry2.apex.push(apex);
         catalog.catalog_vsidl_files.push((PathBuf::from("file2.vsidl"), vsidl_entry2));
 

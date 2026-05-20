@@ -16,8 +16,9 @@ package: "sdv.system_graph"
 
 apex {
     name: "myapex"
-    service_bundle {
-        name: "sdv.system_graph.myapex.Manager"
+    service_bundle_manifest {
+        name: "Manager"
+        service_bundle: "sdv.system_graph.myapex.Manager"
     }
 }
 
@@ -26,7 +27,7 @@ host {
     vm {
         name: "MyVM"
         service_bundle_instance {
-            service_bundle: "sdv.system_graph.myapex.Manager"
+            service_bundle_manifest: "sdv.system_graph.myapex.Manager"
             name: "inst1"
 
             qos {

@@ -112,7 +112,7 @@ mod tests {
 
         let mut inst1 = ServiceBundleInstance::new();
         inst1.name.push("inst1".to_string());
-        inst1.service_bundle = "SomeService".to_string();
+        inst1.service_bundle_manifest = "SomeService".to_string();
         inst1.group.push("group1".to_string());
         vm1.service_bundle_instance.push(inst1);
 
@@ -162,7 +162,7 @@ mod tests {
 
         let mut inst1 = ServiceBundleInstance::new();
         inst1.name.push("inst1".to_string());
-        inst1.service_bundle = "SomeService".to_string();
+        inst1.service_bundle_manifest = "SomeService".to_string();
         inst1.group.push(".sdv.test.host1.vm1.group1".to_string());
         vm2.service_bundle_instance.push(inst1);
         host.vm.push(vm2);
@@ -205,7 +205,7 @@ mod tests {
 
         let mut inst1 = ServiceBundleInstance::new();
         inst1.name.push("inst1".to_string());
-        inst1.service_bundle = "SomeService".to_string();
+        inst1.service_bundle_manifest = "SomeService".to_string();
         inst1.group.push("nonexistent_group".to_string());
         vm1.service_bundle_instance.push(inst1);
 

@@ -133,8 +133,9 @@ mod tests {
         let mut apex = Apex::new();
         apex.name = "my_apex".to_string();
         let mut manifest = ServiceBundleManifest::new();
-        manifest.name = "com.google.sdv.MyService".to_string();
-        apex.service_bundle.push(manifest);
+        manifest.name = "MyService".to_string();
+        manifest.service_bundle = "com.google.sdv.MyService".to_string();
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry.apex.push(apex);
 
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));

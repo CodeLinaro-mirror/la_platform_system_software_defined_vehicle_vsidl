@@ -189,10 +189,10 @@ pub trait SymbolTableChecker: AsDynChecker {
     fn check_apex(&mut self, _symbol_table: &SymbolTable, _apex: &ApexSymbol) {}
 
     /// Checks a specific [ServiceBundleManifestSymbol].
-    fn check_apex_service_bundle(
+    fn check_apex_service_bundle_manifest(
         &mut self,
         _symbol_table: &SymbolTable,
-        _apex_service_bundle: &ServiceBundleManifestSymbol,
+        _apex_service_bundle_manifest: &ServiceBundleManifestSymbol,
     ) {
     }
 

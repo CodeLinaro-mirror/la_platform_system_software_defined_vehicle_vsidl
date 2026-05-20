@@ -143,7 +143,7 @@ mod tests {
         vm.name = "vm1".to_string();
         let mut inst = ServiceBundleInstance::new();
         inst.name.push("inst1".to_string());
-        inst.service_bundle = "MyService".to_string();
+        inst.service_bundle_manifest = "MyService".to_string();
 
         let mut orch = InstanceOrchestration::new();
         let mut state = OrchestrationState::new();
@@ -190,7 +190,7 @@ mod tests {
         // Publisher instance
         let mut inst1 = ServiceBundleInstance::new();
         inst1.name.push("inst1".to_string());
-        inst1.service_bundle = "MyService".to_string();
+        inst1.service_bundle_manifest = "MyService".to_string();
         let mut orch1 = InstanceOrchestration::new();
         orch1.custom_mode.push("BATTERY_CRITICAL".to_string());
         inst1.orchestration = protobuf::MessageField::some(orch1);
@@ -199,7 +199,7 @@ mod tests {
         // Subscriber instance
         let mut inst2 = ServiceBundleInstance::new();
         inst2.name.push("inst2".to_string());
-        inst2.service_bundle = "MyService".to_string();
+        inst2.service_bundle_manifest = "MyService".to_string();
         let mut orch2 = InstanceOrchestration::new();
         let mut state = OrchestrationState::new();
         state.condition = Some("BATTERY_CRITICAL".to_string());
@@ -240,7 +240,7 @@ mod tests {
         vm.name = "vm1".to_string();
         let mut inst = ServiceBundleInstance::new();
         inst.name.push("inst1".to_string());
-        inst.service_bundle = "MyService".to_string();
+        inst.service_bundle_manifest = "MyService".to_string();
 
         let mut orch = InstanceOrchestration::new();
         let mut state = OrchestrationState::new();

@@ -70,6 +70,7 @@ enum SymbolCompletionType {
     ProtoMessageOrEnum,
     ProtoRpcService,
     ServiceBundle,
+    ServiceBundleManifest,
     ServiceBundleInstance,
     PubSubChannel,
     RpcChannel,
@@ -838,15 +839,22 @@ impl LanguageConfig {
             Rule::apex_body | Rule::apex => vec![
                 ("name", false, &[], Some("Name of the APEX package"), false),
                 (
-                    "service_bundle",
+                    "service_bundle_manifest",
                     true,
-                    &["name"],
+                    &["name", "service_bundle"],
                     Some("Service bundle to include in the APEX"),
                     false,
                 ),
             ],
-            Rule::apex_service_bundle_body | Rule::apex_service_bundle => vec![
+            Rule::apex_service_bundle_manifest_body | Rule::apex_service_bundle_manifest => vec![
                 ("name", false, &[], Some("Name of the service bundle"), false),
+                (
+                    "service_bundle",
+                    false,
+                    &[],
+                    Some("Service bundle to include in the APEX"),
+                    false,
+                ),
                 ("version_number", false, &[], Some("Optional version number"), false),
                 ("version_name", false, &[], Some("Optional version name"), false),
                 ("log_tag", false, &[], Some("Optional log tag"), false),
@@ -872,14 +880,14 @@ impl LanguageConfig {
                 (
                     "service_bundle_instance",
                     true,
-                    &["service_bundle", "name"],
+                    &["service_bundle_manifest", "name"],
                     Some("Instance of a service bundle on this VM (use 'instance' instead)"),
                     true,
                 ),
                 (
                     "instance",
                     true,
-                    &["service_bundle", "name"],
+                    &["service_bundle_manifest", "name"],
                     Some("Instance of a service bundle on this VM"),
                     false,
                 ),
@@ -894,7 +902,13 @@ impl LanguageConfig {
                 ("subgroup_of", false, &[], Some("Parent groups of this group"), false),
             ],
             Rule::service_bundle_instance_body | Rule::host_vm_service_bundle_instance => vec![
-                ("service_bundle", false, &[], Some("Service bundle to instantiate"), false),
+                (
+                    "service_bundle_manifest",
+                    false,
+                    &[],
+                    Some("Service bundle to instantiate"),
+                    false,
+                ),
                 ("name", false, &[], Some("Name(s) of the instance"), false),
                 ("group", false, &[], Some("Group(s) this instance belongs to"), false),
                 ("orchestration", true, &[], Some("Orchestration configuration"), false),
@@ -908,19 +922,19 @@ impl LanguageConfig {
                 ("qos", true, &[], Some("Quality of service monitoring configuration"), false),
             ],
             Rule::resource_body
-            | Rule::apex_service_bundle_orchestration
-            | Rule::apex_service_bundle_authz
-            | Rule::apex_service_bundle_concal
-            | Rule::apex_service_bundle_preferences
-            | Rule::apex_service_bundle_health
-            | Rule::apex_service_bundle_diagnostics
-            | Rule::apex_service_bundle_someip
-            | Rule::apex_service_bundle_vsidl_schema
-            | Rule::apex_service_bundle_scheduling => vec![
+            | Rule::apex_service_bundle_manifest_orchestration
+            | Rule::apex_service_bundle_manifest_authz
+            | Rule::apex_service_bundle_manifest_concal
+            | Rule::apex_service_bundle_manifest_preferences
+            | Rule::apex_service_bundle_manifest_health
+            | Rule::apex_service_bundle_manifest_diagnostics
+            | Rule::apex_service_bundle_manifest_someip
+            | Rule::apex_service_bundle_manifest_vsidl_schema
+            | Rule::apex_service_bundle_manifest_scheduling => vec![
                 ("src", false, &[], Some("Source path"), false),
                 ("dst", false, &[], Some("Destination path"), false),
             ],
-            Rule::metadata_body | Rule::apex_service_bundle_metadata => vec![
+            Rule::metadata_body | Rule::apex_service_bundle_manifest_metadata => vec![
                 ("key", false, &[], Some("Metadata key"), false),
                 ("value", false, &[], Some("Metadata value"), false),
             ],
@@ -1072,13 +1086,7 @@ impl LanguageConfig {
             | "unit_type" => SymbolCompletionType::ProtoMessageOrEnum,
             "interface" | "service" => SymbolCompletionType::ProtoRpcService,
             "service_bundle" => SymbolCompletionType::ServiceBundle,
-            "name" => {
-                if matches!(parent, Rule::apex_service_bundle_body | Rule::apex_service_bundle) {
-                    SymbolCompletionType::ServiceBundle
-                } else {
-                    SymbolCompletionType::None
-                }
-            }
+            "service_bundle_manifest" => SymbolCompletionType::ServiceBundleManifest,
             "start" | "destroy" | "create" => {
                 if matches!(parent, Rule::vm_orchestration_state) {
                     SymbolCompletionType::OrchestrationGroup
@@ -1126,19 +1134,25 @@ impl LanguageConfig {
             "interface" | "service" => {
                 matches!(parent, Rule::server_body | Rule::client_body | Rule::vsidl_file)
             }
-            "service_bundle" => matches!(
+            "service_bundle_manifest" => matches!(
                 parent,
                 Rule::service_bundle_instance_body | Rule::host_vm_service_bundle_instance
             ),
-            "name" => matches!(
+            "service_bundle" => matches!(
                 parent,
                 Rule::service_bundle_instance_body
-                    | Rule::host_vm_service_bundle_instance
-                    | Rule::apex_service_bundle_body
-                    | Rule::apex_service_bundle
+                    | Rule::apex_service_bundle_manifest_body
+                    | Rule::apex_service_bundle_manifest
+            ),
+            "name" => matches!(
+                parent,
+                Rule::service_bundle_instance_body | Rule::host_vm_service_bundle_instance
             ),
             "version_number" | "version_name" | "log_tag" | "native_library_path" => {
-                matches!(parent, Rule::apex_service_bundle_body | Rule::apex_service_bundle)
+                matches!(
+                    parent,
+                    Rule::apex_service_bundle_manifest_body | Rule::apex_service_bundle_manifest
+                )
             }
             "retries" | "custom_mode" => {
                 matches!(
@@ -1685,6 +1699,17 @@ impl<'a> CompletionSession<'a> {
             }
             SymbolCompletionType::ServiceBundle => {
                 for s in table.get_all_service_bundle_symbols() {
+                    candidates.push((
+                        s.full_name(table),
+                        s.package(table),
+                        s.name(),
+                        s.symbol.span.clone(),
+                        CompletionItemKind::CLASS,
+                    ));
+                }
+            }
+            SymbolCompletionType::ServiceBundleManifest => {
+                for s in table.get_all_service_bundle_manifest_symbols() {
                     candidates.push((
                         s.full_name(table),
                         s.package(table),
@@ -2346,7 +2371,7 @@ service_bundle {
         let content = r#"package: "com.sdv.tm"
 apex {
   name: "my_apex"
-  service_bundle {
+  service_bundle_manifest {
     name: "MyBundle"
     orchestration {
       src: ""
@@ -2477,7 +2502,7 @@ host {
 host {
   vm {
     instance {
-      service_bundle: ""
+      service_bundle_manifest: ""
     }
   }
 }"#;
@@ -2487,7 +2512,7 @@ host {
                 text_document: TextDocumentIdentifier {
                     uri: Url::from_file_path(&test_file_path).unwrap(),
                 },
-                position: Position { line: 4, character: 23 },
+                position: Position { line: 4, character: 32 },
             },
             work_done_progress_params: WorkDoneProgressParams::default(),
             partial_result_params: PartialResultParams::default(),
@@ -2498,7 +2523,7 @@ host {
             CompletionResponse::Array(i) => i,
             _ => panic!("Expected array"),
         };
-        assert!(items.iter().any(|i| i.label.contains("TargetBundle")));
+        assert!(items.iter().any(|i| i.label.contains("Manager")));
         Ok(())
     }
 
@@ -2550,15 +2575,15 @@ host {
     }
 
     #[test]
-    fn test_completion_apex_service_bundle_name() -> anyhow::Result<()> {
+    fn test_completion_apex_service_bundle_manifest_service_bundle() -> anyhow::Result<()> {
         let (file_provider, mut context, temp_dir) = setup_orch_test_state();
         let test_file_path = temp_dir.path().join("test_completion.vsidl");
 
         let content = r#"package: "com.sdv.tm"
 apex {
   name: "MyApex"
-  service_bundle {
-    name: ""
+  service_bundle_manifest {
+    service_bundle: ""
   }
 }"#;
         std::fs::write(&test_file_path, content)?;
@@ -2567,7 +2592,7 @@ apex {
                 text_document: TextDocumentIdentifier {
                     uri: Url::from_file_path(&test_file_path).unwrap(),
                 },
-                position: Position { line: 4, character: 11 },
+                position: Position { line: 4, character: 21 },
             },
             work_done_progress_params: WorkDoneProgressParams::default(),
             partial_result_params: PartialResultParams::default(),

@@ -190,6 +190,7 @@ impl VsidlVisitorMut for SpanClearVisitor {
     fn start_visit_service_bundle_manifest(&mut self, node: &mut ServiceBundleManifest) {
         node.span.clear();
         node.name_span.clear();
+        node.service_bundle_span.clear();
         node.version_number_span.clear();
         node.version_name_span.clear();
         node.log_tag_span.clear();
@@ -252,7 +253,7 @@ impl VsidlVisitorMut for SpanClearVisitor {
 
     fn start_visit_service_bundle_instance(&mut self, node: &mut ServiceBundleInstance) {
         node.span.clear();
-        node.service_bundle_span.clear();
+        node.service_bundle_manifest_span.clear();
         node.name_span.clear();
         node.group_span.clear();
         node.special_fields.clear();

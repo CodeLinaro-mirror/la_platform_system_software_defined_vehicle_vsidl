@@ -101,14 +101,14 @@ mod tests {
         let mut res1 = Resource::new();
         res1.dst = Some("etc/config.json".to_string());
         manifest1.orchestration = protobuf::MessageField::some(res1);
-        apex.service_bundle.push(manifest1);
+        apex.service_bundle_manifest.push(manifest1);
 
         let mut manifest2 = ServiceBundleManifest::new();
         manifest2.name = "ServiceTwo".to_string();
         let mut res2 = Resource::new();
         res2.dst = Some("etc/config.json".to_string());
         manifest2.health = protobuf::MessageField::some(res2);
-        apex.service_bundle.push(manifest2);
+        apex.service_bundle_manifest.push(manifest2);
 
         vsidl_entry.apex.push(apex);
 
@@ -138,6 +138,7 @@ mod tests {
 
         let mut manifest = ServiceBundleManifest::new();
         manifest.name = "MyService".to_string();
+        manifest.service_bundle = "MyService".to_string();
 
         let mut res1 = Resource::new();
         res1.dst = Some("etc/orch.json".to_string());
@@ -147,7 +148,7 @@ mod tests {
         res2.dst = Some("etc/health.json".to_string());
         manifest.health = protobuf::MessageField::some(res2);
 
-        apex.service_bundle.push(manifest);
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry.apex.push(apex);
 
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));

@@ -137,17 +137,17 @@ fn extract_ranges(ranges: &mut Vec<FoldingRange>, pair: pest::iterators::Pair<Ru
         | Rule::message_field // Textproto-like field
 
         // --- System Graph ---
-        | Rule::apex_service_bundle
-        | Rule::apex_service_bundle_orchestration
-        | Rule::apex_service_bundle_authz
-        | Rule::apex_service_bundle_concal
-        | Rule::apex_service_bundle_preferences
-        | Rule::apex_service_bundle_health
-        | Rule::apex_service_bundle_diagnostics
-        | Rule::apex_service_bundle_someip
-        | Rule::apex_service_bundle_vsidl_schema
-        | Rule::apex_service_bundle_scheduling
-        | Rule::apex_service_bundle_metadata
+        | Rule::apex_service_bundle_manifest
+        | Rule::apex_service_bundle_manifest_orchestration
+        | Rule::apex_service_bundle_manifest_authz
+        | Rule::apex_service_bundle_manifest_concal
+        | Rule::apex_service_bundle_manifest_preferences
+        | Rule::apex_service_bundle_manifest_health
+        | Rule::apex_service_bundle_manifest_diagnostics
+        | Rule::apex_service_bundle_manifest_someip
+        | Rule::apex_service_bundle_manifest_vsidl_schema
+        | Rule::apex_service_bundle_manifest_scheduling
+        | Rule::apex_service_bundle_manifest_metadata
         | Rule::host_vm
         | Rule::host_vm_orchestration
         | Rule::vm_orchestration_group

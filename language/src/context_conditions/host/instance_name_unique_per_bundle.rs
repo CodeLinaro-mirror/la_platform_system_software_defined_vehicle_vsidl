@@ -116,7 +116,8 @@ mod tests {
         apex.name = "my_apex".to_string();
         let mut manifest = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
         manifest.name = "MyService".to_string();
-        apex.service_bundle.push(manifest);
+        manifest.service_bundle = ".com.google.sdv.MyService".to_string();
+        apex.service_bundle_manifest.push(manifest);
         vsidl_entry.apex.push(apex);
         vsidl_entry
     }
@@ -148,12 +149,12 @@ mod tests {
 
         let mut inst1 = ServiceBundleInstance::new();
         inst1.name.push("inst1".to_string());
-        inst1.service_bundle = "MyService".to_string();
+        inst1.service_bundle_manifest = ".com.google.sdv.my_apex.MyService".to_string();
         vm.service_bundle_instance.push(inst1);
 
         let mut inst2 = ServiceBundleInstance::new();
         inst2.name.push("inst1".to_string()); // Duplicate name in same VM
-        inst2.service_bundle = "MyService".to_string();
+        inst2.service_bundle_manifest = ".com.google.sdv.my_apex.MyService".to_string();
         vm.service_bundle_instance.push(inst2);
 
         host.vm.push(vm);
@@ -186,7 +187,7 @@ mod tests {
         vm1.name = "vm-1".to_string();
         let mut inst1 = ServiceBundleInstance::new();
         inst1.name.push("inst1".to_string());
-        inst1.service_bundle = "MyService".to_string();
+        inst1.service_bundle_manifest = ".com.google.sdv.my_apex.MyService".to_string();
         vm1.service_bundle_instance.push(inst1);
         host.vm.push(vm1);
 
@@ -194,7 +195,7 @@ mod tests {
         vm2.name = "vm-2".to_string();
         let mut inst2 = ServiceBundleInstance::new();
         inst2.name.push("inst1".to_string()); // Same name, but different VM
-        inst2.service_bundle = "MyService".to_string();
+        inst2.service_bundle_manifest = ".com.google.sdv.my_apex.MyService".to_string();
         vm2.service_bundle_instance.push(inst2);
         host.vm.push(vm2);
 
@@ -224,12 +225,12 @@ mod tests {
 
         let mut inst1 = ServiceBundleInstance::new();
         inst1.name.push("inst1".to_string());
-        inst1.service_bundle = "MyService".to_string();
+        inst1.service_bundle_manifest = ".com.google.sdv.my_apex.MyService".to_string();
         vm.service_bundle_instance.push(inst1);
 
         let mut inst2 = ServiceBundleInstance::new();
         inst2.name.push("inst2".to_string());
-        inst2.service_bundle = "MyService".to_string();
+        inst2.service_bundle_manifest = ".com.google.sdv.my_apex.MyService".to_string();
         vm.service_bundle_instance.push(inst2);
 
         host.vm.push(vm);
@@ -264,10 +265,12 @@ mod tests {
         apex.name = "my_apex".to_string();
         let mut manifest1 = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
         manifest1.name = "Service1".to_string();
-        apex.service_bundle.push(manifest1);
+        manifest1.service_bundle = ".com.google.sdv.Service1".to_string();
+        apex.service_bundle_manifest.push(manifest1);
         let mut manifest2 = vsidl_v1::syntax::apex::ServiceBundleManifest::new();
         manifest2.name = "Service2".to_string();
-        apex.service_bundle.push(manifest2);
+        manifest2.service_bundle = ".com.google.sdv.Service2".to_string();
+        apex.service_bundle_manifest.push(manifest2);
         vsidl_entry.apex.push(apex);
 
         let mut host = Host::new();
@@ -277,12 +280,12 @@ mod tests {
 
         let mut inst1 = ServiceBundleInstance::new();
         inst1.name.push("inst-shared".to_string());
-        inst1.service_bundle = "Service1".to_string();
+        inst1.service_bundle_manifest = ".com.google.sdv.my_apex.Service1".to_string();
         vm.service_bundle_instance.push(inst1);
 
         let mut inst2 = ServiceBundleInstance::new();
         inst2.name.push("inst-shared".to_string());
-        inst2.service_bundle = "Service2".to_string();
+        inst2.service_bundle_manifest = ".com.google.sdv.my_apex.Service2".to_string();
         vm.service_bundle_instance.push(inst2);
 
         host.vm.push(vm);

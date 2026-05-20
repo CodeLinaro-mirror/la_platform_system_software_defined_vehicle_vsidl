@@ -361,10 +361,10 @@ impl CollectApexData {
                         // Fallback to name from AST if symbol is not linked
                         instance
                             .ast_node
-                            .service_bundle
+                            .service_bundle_manifest
                             .rsplit_once('.')
                             .map(|(_, s)| s)
-                            .unwrap_or(&instance.ast_node.service_bundle)
+                            .unwrap_or(&instance.ast_node.service_bundle_manifest)
                             .to_string()
                     };
 
@@ -377,7 +377,10 @@ impl CollectApexData {
 
                             ServiceBundleInstanceApexData {
                                 service_bundle: sb_name.clone(),
-                                service_bundle_full_name: instance.ast_node.service_bundle.clone(),
+                                service_bundle_full_name: instance
+                                    .ast_node
+                                    .service_bundle_manifest
+                                    .clone(),
                                 package_name: sb_data.package_name.clone(),
                                 instance_names: Vec::new(),
                                 groups: Vec::new(),

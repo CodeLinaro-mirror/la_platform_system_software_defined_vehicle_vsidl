@@ -451,8 +451,9 @@ pub fn convert_to_apex(pair: Pair<Rule>, file_path: &str) -> Result<Apex> {
                 apex.name = unquote(inner.as_str());
                 apex.name_span = proto_span(inner, file_path);
             }
-            Rule::apex_service_bundle => {
-                apex.service_bundle.push(convert_to_apex_service_bundle(item, file_path)?);
+            Rule::apex_service_bundle_manifest => {
+                apex.service_bundle_manifest
+                    .push(convert_to_apex_service_bundle_manifest(item, file_path)?);
             }
             _ => (),
         }
@@ -461,7 +462,7 @@ pub fn convert_to_apex(pair: Pair<Rule>, file_path: &str) -> Result<Apex> {
     Ok(apex)
 }
 
-pub fn convert_to_apex_service_bundle(
+pub fn convert_to_apex_service_bundle_manifest(
     pair: Pair<Rule>,
     file_path: &str,
 ) -> Result<vsidl_v1::syntax::apex::ServiceBundleManifest> {
@@ -470,10 +471,10 @@ pub fn convert_to_apex_service_bundle(
     let body = pair
         .clone()
         .into_inner()
-        .find(|inner_pair| inner_pair.as_rule() == Rule::apex_service_bundle_body)
+        .find(|inner_pair| inner_pair.as_rule() == Rule::apex_service_bundle_manifest_body)
         .ok_or_else(|| {
             anyhow!(DetailedError {
-                message: "Expected Rule::apex_service_bundle_body inside service_bundle"
+                message: "Expected Rule::apex_service_bundle_manifest_body inside service_bundle"
                     .to_string(),
                 file_path: None,
                 span: Some((pair.as_span().start(), pair.as_span().end())),
@@ -482,60 +483,65 @@ pub fn convert_to_apex_service_bundle(
 
     for item in body.into_inner() {
         match item.as_rule() {
-            Rule::apex_service_bundle_name => {
+            Rule::apex_service_bundle_manifest_name => {
                 let inner = get_inner_pair(&item)?;
                 manifest.name = unquote(inner.as_str());
                 manifest.name_span = proto_span(inner, file_path);
             }
-            Rule::apex_service_bundle_version_number => {
+            Rule::apex_service_bundle_manifest_service_bundle => {
+                let inner = get_inner_pair(&item)?;
+                manifest.service_bundle = unquote(inner.as_str());
+                manifest.service_bundle_span = proto_span(inner, file_path);
+            }
+            Rule::apex_service_bundle_manifest_version_number => {
                 let inner = get_inner_pair(&item)?;
                 manifest.version_number =
                     Some(with_span(parse_string::<i32>(inner.as_str()), &inner)?);
                 manifest.version_number_span = proto_span(inner, file_path);
             }
-            Rule::apex_service_bundle_version_name => {
+            Rule::apex_service_bundle_manifest_version_name => {
                 let inner = get_inner_pair(&item)?;
                 manifest.version_name = Some(unquote(inner.as_str()));
                 manifest.version_name_span = proto_span(inner, file_path);
             }
-            Rule::apex_service_bundle_log_tag => {
+            Rule::apex_service_bundle_manifest_log_tag => {
                 let inner = get_inner_pair(&item)?;
                 manifest.log_tag = Some(unquote(inner.as_str()));
                 manifest.log_tag_span = proto_span(inner, file_path);
             }
-            Rule::apex_service_bundle_native_library_path => {
+            Rule::apex_service_bundle_manifest_native_library_path => {
                 let inner = get_inner_pair(&item)?;
                 manifest.native_library_path = Some(unquote(inner.as_str()));
                 manifest.native_library_path_span = proto_span(inner, file_path);
             }
-            Rule::apex_service_bundle_orchestration => {
+            Rule::apex_service_bundle_manifest_orchestration => {
                 manifest.orchestration = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_authz => {
+            Rule::apex_service_bundle_manifest_authz => {
                 manifest.authz = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_concal => {
+            Rule::apex_service_bundle_manifest_concal => {
                 manifest.concal = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_preferences => {
+            Rule::apex_service_bundle_manifest_preferences => {
                 manifest.preferences = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_health => {
+            Rule::apex_service_bundle_manifest_health => {
                 manifest.health = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_diagnostics => {
+            Rule::apex_service_bundle_manifest_diagnostics => {
                 manifest.diagnostics = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_someip => {
+            Rule::apex_service_bundle_manifest_someip => {
                 manifest.someip = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_vsidl_schema => {
+            Rule::apex_service_bundle_manifest_vsidl_schema => {
                 manifest.vsidl_schema = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_scheduling => {
+            Rule::apex_service_bundle_manifest_scheduling => {
                 manifest.scheduling = MessageField::some(convert_to_resource(item, file_path)?);
             }
-            Rule::apex_service_bundle_metadata => {
+            Rule::apex_service_bundle_manifest_metadata => {
                 manifest.metadata.push(convert_to_metadata(item, file_path)?);
             }
             _ => (),
@@ -848,10 +854,10 @@ pub fn convert_to_service_bundle_instance(
 
     for item in body.into_inner() {
         match item.as_rule() {
-            Rule::service_bundle_instance_service_bundle => {
+            Rule::service_bundle_instance_service_bundle_manifest => {
                 let inner = get_inner_pair(&item)?;
-                instance.service_bundle = unquote(inner.as_str());
-                instance.service_bundle_span = proto_span(inner, file_path);
+                instance.service_bundle_manifest = unquote(inner.as_str());
+                instance.service_bundle_manifest_span = proto_span(inner, file_path);
             }
             Rule::service_bundle_instance_name => {
                 let inner = get_inner_pair(&item)?;
@@ -2867,18 +2873,18 @@ mod test {
 
         let apex = &vsidl_entry.apex[0];
         assert_eq!(apex.name, "com.android.sdv.example");
-        assert_eq!(apex.service_bundle.len(), 2);
-        assert_eq!(apex.service_bundle[0].name, "TireZoneController");
-        assert_eq!(apex.service_bundle[1].name, "TireAnalytics");
-        assert_eq!(apex.service_bundle[1].version_number, Some(2));
-        assert_eq!(apex.service_bundle[1].version_name, Some("2.7.0-beta".to_string()));
-        assert_eq!(apex.service_bundle[1].log_tag, Some("ta-bundle".to_string()));
+        assert_eq!(apex.service_bundle_manifest.len(), 2);
+        assert_eq!(apex.service_bundle_manifest[0].name, "TireZoneController");
+        assert_eq!(apex.service_bundle_manifest[1].name, "TireAnalytics");
+        assert_eq!(apex.service_bundle_manifest[1].version_number, Some(2));
+        assert_eq!(apex.service_bundle_manifest[1].version_name, Some("2.7.0-beta".to_string()));
+        assert_eq!(apex.service_bundle_manifest[1].log_tag, Some("ta-bundle".to_string()));
         assert_eq!(
-            apex.service_bundle[1].native_library_path,
+            apex.service_bundle_manifest[1].native_library_path,
             Some("lib/libtpms_service.so".to_string())
         );
 
-        let manifest = &apex.service_bundle[1];
+        let manifest = &apex.service_bundle_manifest[1];
         assert_eq!(
             manifest.orchestration.as_ref().unwrap().src,
             Some("configs/orch.textproto".to_string())
@@ -2909,7 +2915,7 @@ mod test {
         assert_eq!(vm0.service_bundle_instance.len(), 1);
 
         let sbi = &vm0.service_bundle_instance[0];
-        assert_eq!(sbi.service_bundle, "TireZoneController");
+        assert_eq!(sbi.service_bundle_manifest, "TireZoneController");
         assert_eq!(sbi.name, vec!["tpms_driver", "tpms_driver2", "tpms_driver3"]);
         assert_eq!(sbi.group, vec!["CriticalInstances", "OtherServices"]);
         assert_eq!(sbi.orchestration.as_ref().unwrap().retries, Some(2));
@@ -2918,9 +2924,9 @@ mod test {
         let vm1 = &host.vm[1];
         assert_eq!(vm1.name, "AnalyticsController");
         assert_eq!(vm1.service_bundle_instance.len(), 2);
-        assert_eq!(vm1.service_bundle_instance[0].service_bundle, "TireAnalytics");
+        assert_eq!(vm1.service_bundle_instance[0].service_bundle_manifest, "TireAnalytics");
         assert_eq!(vm1.service_bundle_instance[0].name, vec!["instance1"]);
-        assert_eq!(vm1.service_bundle_instance[1].service_bundle, "TireAnalytics");
+        assert_eq!(vm1.service_bundle_instance[1].service_bundle_manifest, "TireAnalytics");
         assert_eq!(vm1.service_bundle_instance[1].name, vec!["instance2"]);
     }
 
@@ -3373,7 +3379,7 @@ host {
   vm {
     name: "vm1"
     service_bundle_instance {
-      service_bundle: "bundle1"
+      service_bundle_manifest: "bundle1"
       health {
         initial_delay_ms: -20
       }

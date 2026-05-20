@@ -334,8 +334,8 @@ impl<'a> VsidlVisitorMut for SpanSourceRemapper<'a> {
 
     fn start_visit_service_bundle_instance(&mut self, node: &mut ServiceBundleInstance) {
         self.update_message_field_span(&mut node.span);
-        self.update_message_field_span(&mut node.service_bundle_span);
         self.update_spans(&mut node.name_span);
+        self.update_message_field_span(&mut node.service_bundle_manifest_span);
         self.update_spans(&mut node.group_span);
     }
 

@@ -153,47 +153,49 @@ build_configuration_skip_codegen = { "skip_codegen" ~ ":" ~ skip_codegen }
 apex_body = {
     (
         apex_name_prop |
-        apex_service_bundle
+        apex_service_bundle_manifest
     )*
 }
 apex_name_prop = { "name" ~ ":" ~ string }
-apex_service_bundle = { "service_bundle" ~ "{" ~ apex_service_bundle_body ~ "}" }
+apex_service_bundle_manifest = { "service_bundle_manifest" ~ "{" ~ apex_service_bundle_manifest_body ~ "}" }
 
-apex_service_bundle_body = {
+apex_service_bundle_manifest_body = {
     (
-        apex_service_bundle_name |
-        apex_service_bundle_version_number |
-        apex_service_bundle_version_name |
-        apex_service_bundle_log_tag |
-        apex_service_bundle_native_library_path |
-        apex_service_bundle_orchestration |
-        apex_service_bundle_authz |
-        apex_service_bundle_concal |
-        apex_service_bundle_preferences |
-        apex_service_bundle_health |
-        apex_service_bundle_diagnostics |
-        apex_service_bundle_someip |
-        apex_service_bundle_vsidl_schema |
-        apex_service_bundle_scheduling |
-        apex_service_bundle_metadata
+        apex_service_bundle_manifest_name |
+        apex_service_bundle_manifest_service_bundle |
+        apex_service_bundle_manifest_version_number |
+        apex_service_bundle_manifest_version_name |
+        apex_service_bundle_manifest_log_tag |
+        apex_service_bundle_manifest_native_library_path |
+        apex_service_bundle_manifest_orchestration |
+        apex_service_bundle_manifest_authz |
+        apex_service_bundle_manifest_concal |
+        apex_service_bundle_manifest_preferences |
+        apex_service_bundle_manifest_health |
+        apex_service_bundle_manifest_diagnostics |
+        apex_service_bundle_manifest_someip |
+        apex_service_bundle_manifest_vsidl_schema |
+        apex_service_bundle_manifest_scheduling |
+        apex_service_bundle_manifest_metadata
     )*
 }
 
-apex_service_bundle_name = { "name" ~ ":" ~ string }
-apex_service_bundle_version_number = { "version_number" ~ ":" ~ integer }
-apex_service_bundle_version_name = { "version_name" ~ ":" ~ string }
-apex_service_bundle_log_tag = { "log_tag" ~ ":" ~ string }
-apex_service_bundle_native_library_path = { "native_library_path" ~ ":" ~ string }
-apex_service_bundle_orchestration = { "orchestration" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_authz = { "authz" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_concal = { "concal" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_preferences = { "preferences" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_health = { "health" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_diagnostics = { "diagnostics" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_someip = { "someip" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_vsidl_schema = { "vsidl_schema" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_scheduling = { "scheduling" ~ "{" ~ resource_body ~ "}" }
-apex_service_bundle_metadata = { "metadata" ~ "{" ~ metadata_body ~ "}" }
+apex_service_bundle_manifest_name = { "name" ~ ":" ~ string }
+apex_service_bundle_manifest_service_bundle = { "service_bundle" ~ ":" ~ string }
+apex_service_bundle_manifest_version_number = { "version_number" ~ ":" ~ integer }
+apex_service_bundle_manifest_version_name = { "version_name" ~ ":" ~ string }
+apex_service_bundle_manifest_log_tag = { "log_tag" ~ ":" ~ string }
+apex_service_bundle_manifest_native_library_path = { "native_library_path" ~ ":" ~ string }
+apex_service_bundle_manifest_orchestration = { "orchestration" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_authz = { "authz" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_concal = { "concal" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_preferences = { "preferences" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_health = { "health" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_diagnostics = { "diagnostics" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_someip = { "someip" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_vsidl_schema = { "vsidl_schema" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_scheduling = { "scheduling" ~ "{" ~ resource_body ~ "}" }
+apex_service_bundle_manifest_metadata = { "metadata" ~ "{" ~ metadata_body ~ "}" }
 
 resource_body = {
     (
@@ -277,7 +279,7 @@ states_create = { "create" ~ ":" ~ string }
 
 service_bundle_instance_body = {
     (
-        service_bundle_instance_service_bundle |
+        service_bundle_instance_service_bundle_manifest |
         service_bundle_instance_name |
         service_bundle_instance_group |
         service_bundle_instance_orchestration |
@@ -286,7 +288,7 @@ service_bundle_instance_body = {
     )*
 }
 
-service_bundle_instance_service_bundle = { "service_bundle" ~ ":" ~ string }
+service_bundle_instance_service_bundle_manifest = { "service_bundle_manifest" ~ ":" ~ string }
 service_bundle_instance_name = { "name" ~ ":" ~ string }
 service_bundle_instance_group = { "group" ~ ":" ~ string }
 service_bundle_instance_orchestration = { "orchestration" ~ "{" ~ instance_orchestration_body ~ "}" }
@@ -932,7 +934,7 @@ impl Rule {
             Rule::unit_type => "'unit_type {'",
             Rule::build_configuration => "'build_cfg {'",
 
-            Rule::apex_service_bundle => "'service_bundle {'",
+            Rule::apex_service_bundle_manifest => "'service_bundle_manifest {'",
             Rule::host_vm => "'vm {'",
             Rule::vm_orchestration_group => "'group {'",
             Rule::vm_orchestration_state | Rule::instance_orchestration_state => "'state {'",

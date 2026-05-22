@@ -11,15 +11,40 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Orchestration configuration for Manager service bundle.
+prebuilt_etc {
+    name: "sdv.system_graph.myapex.Manager.orch.config",
+    src: "orchestrator.textproto",
+    relative_install_path: "Manager",
+    filename: "orchestrator.textproto",
+    installable: false,
+}
+
+// Health configuration for Manager service bundle.
+prebuilt_etc {
+    name: "sdv.system_graph.myapex.Manager.health_config",
+    src: "health.textproto",
+    filename: "health.textproto",
+    relative_install_path: "Manager",
+    installable: false,
 }
 
 // Permissions policy for Manager service bundle.
 prebuilt_etc {
     name: "sdv.system_graph.myapex.Manager.permissions.config",
-    relative_install_path: "permissions",
-    src: "sdv.system_graph.myapex.Manager.textproto",
-    filename: "sdv.system_graph.myapex.Manager.textproto",
+    relative_install_path: "Manager",
+    src: "permissions.textproto",
+    filename: "permissions.textproto",
     installable: false,
 }
+
+
+
+
+
+

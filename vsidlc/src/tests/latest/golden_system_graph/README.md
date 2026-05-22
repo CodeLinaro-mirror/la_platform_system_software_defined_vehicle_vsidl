@@ -24,8 +24,9 @@ This output directory contains the following APEX packages:
 ## Folder structure
 
 *   `generated_rs/` - Generated Rust middleware code.
-*   `apex/` - APEX package configurations.
-*   `configs/` - Orchestration and authorization configurations.
+*   `apex/` - APEX package configurations and service bundle-specific
+    configurations.
+*   `vm/` - Global VM-level orchestration configurations.
 
 ## Generating middleware
 

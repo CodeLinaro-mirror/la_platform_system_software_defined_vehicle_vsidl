@@ -19,8 +19,8 @@ sdv_service_bundle_metadata {
   name: "Manager"
   version_number: 0
   version_name: "0.1 Alpha"
-  authorization_policy_path: "etc/permissions/sdv.system_graph.myapex.Manager.textproto"
-  orchestration_config_path: "etc/orch/manager.textproto"
+  authorization_policy_path: "etc/Manager/permissions.textproto"
+  orchestration_config_path: "etc/Manager/orchestrator.textproto"
   native_library_path: "lib64/libsdv_lm_sdv_system_graph_myapex_manager.so"
-  health_config_path: "etc/health/manager.textproto"
+  health_config_path: "etc/Manager/health.textproto"
 }

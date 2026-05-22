@@ -38,7 +38,7 @@ apex {
         "sdv.system_graph.myapex.Manager.permissions.config",
         // Orchestration configuration.
         "vm_my_vm_orchestration_configurations",
-        "MyVM.Manager.orch.config",
+        "sdv.system_graph.myapex.Manager.orch.config",
         // Health configuration.
         "sdv.system_graph.myapex.Manager.health_config",
 
@@ -77,9 +77,4 @@ linker_config {
     // The linker configuration will be used only inside of service bundles registry apexes.
     installable: false,
 }
-
-
-
-
-
 

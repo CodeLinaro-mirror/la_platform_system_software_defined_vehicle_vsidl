@@ -15,12 +15,12 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Orchestration configuration for Manager service bundle on VM MyVM.
+// Global (SDV VM instance) orchestration configurations for VM MyVM.
 prebuilt_etc {
-    name: "MyVM.Manager.orch.config",
-    src: "manager.textproto",
+    name: "vm_my_vm_orchestration_configurations",
+    srcs: [
+        // Configuration to start service bundles on boot.
+        "vm_my_vm_orch_config.textproto",
+    ],
     relative_install_path: "orch",
-    filename: "manager.textproto",
-    installable: false,
 }
-

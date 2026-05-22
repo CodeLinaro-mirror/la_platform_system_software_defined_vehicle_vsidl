@@ -2814,7 +2814,7 @@ mod test {
     fn test_vsidl_entry_is_correctly_converted() {
         // GIVEN a VSIDL file with all AST node types
         let vsidl_content =
-            std::fs::read_to_string("src/tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+            std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
 
         // WHEN parsing the file
         let parsed_file = VsidlParser::parse(Rule::vsidl_file, &vsidl_content)
@@ -2928,7 +2928,7 @@ mod test {
     fn test_diagnostics_is_correctly_converted() {
         // GIVEN a VSIDL file with diagnostics
         let vsidl_content =
-            std::fs::read_to_string("src/tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+            std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
 
         // WHEN parsing the file
         let parsed_file = VsidlParser::parse(Rule::vsidl_file, &vsidl_content)
@@ -2986,7 +2986,7 @@ mod test {
     fn test_some_ip_mapping_is_correctly_converted() {
         // GIVEN a VSIDL file with some_ip_mapping
         let vsidl_content =
-            std::fs::read_to_string("src/tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+            std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
 
         // WHEN parsing the file
         let parsed_file = VsidlParser::parse(Rule::vsidl_file, &vsidl_content)
@@ -3303,7 +3303,7 @@ mod test {
     fn test_vhal_mapping_is_correctly_converted() {
         // GIVEN a VSIDL file with vhal_mapping
         let vsidl_content =
-            std::fs::read_to_string("src/tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+            std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
 
         // WHEN parsing the file
         let parsed_file = VsidlParser::parse(Rule::vsidl_file, &vsidl_content)
@@ -3342,7 +3342,7 @@ mod test {
     fn test_pest_vs_protobuf_parsing() {
         // GIVEN a VSIDL file with all AST node types
         let vsidl_content =
-            std::fs::read_to_string("src/tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+            std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
 
         // WHEN parsing using Protobuf (old way)
         let vsidl_entry_proto =

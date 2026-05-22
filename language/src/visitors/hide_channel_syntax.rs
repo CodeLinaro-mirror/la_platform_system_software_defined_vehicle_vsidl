@@ -16,7 +16,7 @@
 //! Removes channel syntax from the AST
 
 use crate::impl_traverse_catalog_mut;
-use crate::visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
+use crate::visitor_mut::{AstNodeMut, VsidlVisitorMut};
 use vsidl_v1::syntax::service_bundle::Publisher;
 
 #[derive(Default)]
@@ -32,16 +32,15 @@ impl VsidlVisitorMut for HideChannelSyntax {
 
 #[cfg(test)]
 mod test {
-    use super::*;
-    use crate::Catalog;
-    use crate::test_data;
-    use crate::visitors::detect_input_version::DetectInputVersion;
+    use crate::detect_input_version::DetectInputVersion;
+    use crate::*;
+    use vsidl_v1_types::Catalog;
 
     #[test]
     fn test_should_hide_channel_syntax() {
         // GIVEN A catalog using channel syntax (capacity)
         let mut catalog = Catalog::new();
-        catalog.catalog_vsidl_files.push(test_data::VSIDL_TIRE_PRESSURE_PUBLISHER.clone());
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TIRE_PRESSURE_PUBLISHER.clone());
 
         // PRE-CONDITION: It uses channel syntax
         let version = DetectInputVersion::traverse(&catalog);

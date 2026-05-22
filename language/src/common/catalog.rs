@@ -18,7 +18,6 @@
 use crate::file_provider::FileProvider;
 use anyhow::anyhow;
 use anyhow::bail;
-use lazy_static::lazy_static;
 use protobuf::descriptor::FileDescriptorProto;
 use protobuf::text_format;
 use protobuf_parse::Parser as ProtobufParser;
@@ -30,104 +29,15 @@ use vsidl_v1::syntax::VsidlEntry;
 use walkdir::WalkDir;
 
 use crate::android_bp::{
-    AndroidBpFile, extract_android_bp_filegroup, extract_android_bp_info, proto_file_to_metadata,
+    extract_android_bp_filegroup, extract_android_bp_info, proto_file_to_metadata,
 };
 use pest::Parser;
 use vsidl_v1_pest_parser::{
     DetailedError, converter,
     pest_parser::{Rule, VsidlParser},
 };
-
-lazy_static! {
-    /// Lazily initialized static vector holding metadata and file descriptors for implicitly included protobuf files.
-    /// These include well-known protobuf types and VSIDL annotations.
-    pub(crate) static ref IMPLICIT_DEPENDENCIES_PROTO_FILE_DESCRIPTORS: Vec<(ProtoBuildTargetMetadata, FileDescriptorProto)> = {
-        let mut fds: Vec<_> = sdv_vsidl_common::WELLKNOWN_PROTOS_TO_DESCRIPTOR
-            .values()
-            .map(|fd| {
-                (
-                    ProtoBuildTargetMetadata {
-                        folder: PathBuf::from(""),
-                        target_name: Some("libprotobuf".to_string()),
-                        crate_name: Some("protobuf::well_known_types".to_string()),
-                    },
-                    fd.proto().clone(),
-                )
-            })
-            .collect();
-        fds.push((
-            ProtoBuildTargetMetadata {
-                folder: PathBuf::from(""),
-                target_name: Some("libvsidl_v1_stdlib_proto_rs".to_string()),
-                crate_name: Some("vsidl_v1_stdlib".to_string()),
-            },
-            vsidl_v1::annotations::file_descriptor().proto().clone(),
-        ));
-        fds
-    };
-}
-
-#[derive(Clone, Debug, PartialEq)]
-/// Metadata for protobuf build target (required to generate Rust MW).
-///
-/// This struct holds information about the build context of a protobuf file,
-/// such as its location and associated build target names.
-pub struct ProtoBuildTargetMetadata {
-    /// The root folder of the catalog or dependency where the proto file resides.
-    pub folder: PathBuf,
-    /// The name of the build target (`rust_protobuf` name in `Android.bp`).
-    pub target_name: Option<String>,
-    /// The Rust crate name associated with the `rust_protobuf` target.
-    pub crate_name: Option<String>,
-}
-
-#[derive(Clone, Debug)]
-/// Compiled in-memory representation of a VSIDL catalog and its dependencies.
-///
-/// This struct aggregates all the parsed information from `.vsidl`, `.proto`,
-/// and `Android.bp` files found within the main catalog directory and any specified
-/// dependency directories.
-pub struct Catalog {
-    /// A collection of protobuf [FileDescriptorProto] objects, each paired with its
-    /// corresponding [ProtoBuildTargetMetadata]. This includes descriptors from the
-    /// main catalog, dependencies, and implicitly included well-known types.
-    pub proto_descriptors: Vec<(ProtoBuildTargetMetadata, FileDescriptorProto)>,
-    /// A list of parsed [VsidlEntry] objects representing the VSIDL definitions
-    /// found in dependency catalogs.
-    pub dependencies_vsidl_files: Vec<VsidlEntry>,
-    /// A list of pairs, where each pair contains the relative path (within the catalog directory)
-    /// and the parsed [VsidlEntry] for a VSIDL file found in the main catalog directory.
-    pub catalog_vsidl_files: Vec<(PathBuf, VsidlEntry)>,
-    /// A list of parsed [AndroidBpFile] objects representing the `Android.bp` files
-    /// found within the catalog and dependency directories.
-    pub android_bp_files: Vec<AndroidBpFile>,
-    /// The absolute path to the root of the main catalog.
-    pub catalog_path: Option<PathBuf>,
-    /// The list of dependencies path
-    pub dependencies_path: Vec<PathBuf>,
-}
-
-impl Catalog {
-    /// Creates a new, empty [Catalog] instance, pre-populated with implicit protobuf dependencies.
-    ///
-    /// The implicit dependencies include standard Google well-known types and VSIDL annotations.
-    ///
-    /// # Returns
-    ///
-    /// An initialized [Catalog] with empty lists for catalog/dependency files and
-    /// pre-filled implicit protobuf descriptors.
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self {
-            proto_descriptors: IMPLICIT_DEPENDENCIES_PROTO_FILE_DESCRIPTORS.clone(),
-            dependencies_vsidl_files: Vec::new(),
-            catalog_vsidl_files: Vec::new(),
-            android_bp_files: Vec::new(),
-            catalog_path: None,
-            dependencies_path: Vec::new(),
-        }
-    }
-}
+use vsidl_v1_types::AndroidBpFile;
+pub use vsidl_v1_types::{Catalog, ProtoBuildTargetMetadata};
 
 /// Recursively finds all files within a directory that have a specific extension.
 ///
@@ -753,8 +663,7 @@ mod test {
 
     #[test]
     fn test_read_valid_catalog_succeeds() {
-        let catalog =
-            read_catalog(Path::new("src/tests_vsidl_v1/full_catalog/"), &[], Path::new("./"));
+        let catalog = read_catalog(Path::new("tests_vsidl_v1/full_catalog/"), &[], Path::new("./"));
         assert!(catalog.is_ok());
         let catalog = catalog.unwrap();
         let expected_proto_files = ["proto/messages.proto", "proto/rpc.proto"];
@@ -778,8 +687,8 @@ mod test {
     #[test]
     fn test_read_valid_catalog_with_dependency_succeeds() {
         let catalog = read_catalog(
-            Path::new("src/tests_vsidl_v1/full_catalog/"),
-            &[Path::new("src/tests_vsidl_v1/dependent_catalog/")],
+            Path::new("tests_vsidl_v1/full_catalog/"),
+            &[Path::new("tests_vsidl_v1/dependent_catalog/")],
             Path::new("./"),
         );
         assert!(catalog.is_ok());
@@ -794,10 +703,10 @@ mod test {
     #[test]
     fn test_read_valid_catalog_with_dependency_duplicated_succeeds() {
         let catalog = read_catalog(
-            Path::new("src/tests_vsidl_v1/full_catalog/"),
+            Path::new("tests_vsidl_v1/full_catalog/"),
             &[
-                Path::new("src/tests_vsidl_v1/dependent_catalog/"),
-                Path::new("src/tests_vsidl_v1/dependent_catalog/"),
+                Path::new("tests_vsidl_v1/dependent_catalog/"),
+                Path::new("tests_vsidl_v1/dependent_catalog/"),
             ],
             Path::new("./"),
         );
@@ -809,7 +718,7 @@ mod test {
     #[test]
     fn test_parse_catalog_without_android_bp_succeeds() {
         // Given
-        let catalog_path = Path::new("src/tests_vsidl_v1/no_android_bp/");
+        let catalog_path = Path::new("tests_vsidl_v1/no_android_bp/");
         let vsidl_syntax_path = Path::new("./");
 
         // When (read in files == syntax is correct)
@@ -826,13 +735,13 @@ mod test {
     #[test]
     fn test_parse_catalog_only_using_types_from_dependencies_succeeds() {
         // Given
-        let catalog_path = Path::new("src/tests_vsidl_v1/type_usage_from_dependency/");
+        let catalog_path = Path::new("tests_vsidl_v1/type_usage_from_dependency/");
         let vsidl_syntax_path = Path::new("./");
 
         // When
         let res = read_catalog(
             catalog_path,
-            &[Path::new("src/tests_vsidl_v1/dependent_catalog/")], // dependencies
+            &[Path::new("tests_vsidl_v1/dependent_catalog/")], // dependencies
             vsidl_syntax_path,
         );
 
@@ -843,7 +752,7 @@ mod test {
     #[test]
     fn test_parse_catalog_with_mpl_add_parent_android_bp() {
         // Given
-        let catalog_path = Path::new("src/tests_vsidl_v1/no_android_bp/");
+        let catalog_path = Path::new("tests_vsidl_v1/no_android_bp/");
         let vsidl_syntax_path = Path::new("./");
 
         // When
@@ -939,8 +848,8 @@ mod test {
     #[test]
     fn test_read_catalog_with_transitive_dependency_succeeds() {
         let catalog = read_catalog(
-            Path::new("src/tests_vsidl_v1/transitive_dependency/catalog_a/"),
-            &[Path::new("src/tests_vsidl_v1/transitive_dependency/catalog_b/")],
+            Path::new("tests_vsidl_v1/transitive_dependency/catalog_a/"),
+            &[Path::new("tests_vsidl_v1/transitive_dependency/catalog_b/")],
             Path::new("./"),
         );
         assert!(catalog.is_ok());
@@ -980,7 +889,7 @@ mod test {
     #[test]
     fn test_read_catalog_with_dependencies_from_main_catalog_succeeds() {
         let catalog = read_catalog(
-            Path::new("src/tests_vsidl_v1/transitive_dependency/catalog_a/"),
+            Path::new("tests_vsidl_v1/transitive_dependency/catalog_a/"),
             &[], // No explicit dependencies
             Path::new("./"),
         );

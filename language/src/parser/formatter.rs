@@ -639,7 +639,7 @@ service_bundle {
     #[test]
     fn test_format_all_ast_node_types() {
         // GIVEN a perfectly formatted file containing every possible AST node
-        let input = include_str!("../tests_vsidl_v1/vsidl/all_ast_node_types.vsidl");
+        let input = include_str!("../../test/tests_vsidl_v1/vsidl/all_ast_node_types.vsidl");
         let pairs = VsidlParser::parse(Rule::vsidl_file, input).unwrap();
 
         // WHEN formatting the file

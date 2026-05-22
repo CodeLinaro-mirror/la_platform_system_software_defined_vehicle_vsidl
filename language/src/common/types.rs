@@ -15,8 +15,8 @@
  */
 //! Extracts all unit type form a catalog and dependencies
 
-use crate::Catalog;
-use crate::ProtoBuildTargetMetadata;
+use vsidl_v1_types::Catalog;
+use vsidl_v1_types::ProtoBuildTargetMetadata;
 
 use anyhow::anyhow;
 use indexmap::IndexMap;

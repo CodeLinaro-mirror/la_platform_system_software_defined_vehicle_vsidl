@@ -494,7 +494,7 @@ mod test {
     fn test_proto_file_is_correctly_converted() {
         // GIVEN a Proto file with all AST node types
         let content =
-            std::fs::read_to_string("src/tests_vsidl_v1/protos/all_ast_node_types.proto").unwrap();
+            std::fs::read_to_string("tests_vsidl_v1/protos/all_ast_node_types.proto").unwrap();
 
         // WHEN parsing the file
         let parsed_file = ProtoParser::parse(Rule::proto, &content)

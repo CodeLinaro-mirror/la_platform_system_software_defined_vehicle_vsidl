@@ -17,13 +17,11 @@
 //! allowing traversal and **modification** (or "transformation")
 //! of the Abstract Syntax Tree (AST).
 
-use crate::ProtoBuildTargetMetadata;
-use crate::android_bp::AndroidBpFile;
-use crate::catalog::Catalog;
 #[cfg(test)]
 use mockall::automock;
 use protobuf::MessageField;
 use std::path::PathBuf;
+use vsidl_v1_types::{AndroidBpFile, Catalog, ProtoBuildTargetMetadata};
 
 use vsidl_v1::annotations::SdvPublication;
 // Core VSIDL
@@ -1425,7 +1423,7 @@ macro_rules! impl_traverse_catalog_mut {
             ///
             /// # Returns
             /// An instance of `$type_name` after it has visited the entire `catalog`.
-            pub fn traverse(catalog: &mut $crate::Catalog) -> Self
+            pub fn traverse(catalog: &mut vsidl_v1_types::Catalog) -> Self
             where
                 Self: $crate::VsidlVisitorMut + Default,
             {
@@ -3831,11 +3829,10 @@ impl AstNodeMut for VhalPropertyArea {
 
 #[cfg(test)]
 mod test {
-    use crate::Catalog;
     use crate::VsidlVisitorMut;
-    use crate::test_data;
-    use crate::visitors::visitor_mut::AstNodeMut;
-    use crate::visitors::visitor_mut::MockVsidlVisitorMut;
+    use crate::visitor_mut::AstNodeMut;
+    use crate::visitor_mut::MockVsidlVisitorMut;
+    use vsidl_v1_types::Catalog;
 
     /// Empty visitor. Only exists because Automock is not detected by coverage reports.
     pub struct ManualMock;
@@ -3845,7 +3842,7 @@ mod test {
     /// Verifies that the mutable visitor infrastructure correctly traverses all defined AST node types.
     ///
     /// This test uses a mock visitor ([MockVsidlVisitorMut]) and a specially crafted catalog
-    /// ([test_data::VSIDL_ALL_AST_NODE_TYPES], [test_data::ALL_AST_NODE_TYPES_PROTO])
+    /// ([vsidl_v1_test_data::VSIDL_ALL_AST_NODE_TYPES], [vsidl_v1_test_data::ALL_AST_NODE_TYPES_PROTO])
     /// that includes instances of every possible node type defined in the visitor trait.
     /// It sets expectations on the mock that each `start_visit_*` and `end_visit_*` method
     /// is called at least once. If the traversal logic in the `AstNodeMut` implementations
@@ -4048,10 +4045,12 @@ mod test {
 
         // GIVEN a catalog that parses into an AST that contains all possible types of AST nodes
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::ALL_AST_NODE_TYPES_PROTO.clone()]);
-        catalog.catalog_vsidl_files.push(test_data::VSIDL_ALL_AST_NODE_TYPES.clone());
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_ALL_AST_NODE_TYPES.1.clone());
-        catalog.android_bp_files.push(test_data::EMPTY_ANDROID_BP.clone());
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::ALL_AST_NODE_TYPES_PROTO.clone()]);
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_ALL_AST_NODE_TYPES.clone());
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_ALL_AST_NODE_TYPES.1.clone());
+        catalog.android_bp_files.push(vsidl_v1_test_data::EMPTY_ANDROID_BP.clone());
 
         // GIVEN another mock of the visitor
         let mut manual_mock = ManualMock;

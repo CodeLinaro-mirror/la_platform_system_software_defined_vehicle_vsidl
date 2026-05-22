@@ -16,7 +16,7 @@
 //! Removes options from Protobuf AST that are not defined by Google
 
 use crate::impl_traverse_catalog_mut;
-use crate::visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
+use crate::visitor_mut::{AstNodeMut, VsidlVisitorMut};
 use protobuf::MessageField;
 use protobuf::UnknownFields;
 use protobuf::descriptor::{
@@ -163,12 +163,11 @@ fn is_google_defined_option(field_number: u32) -> bool {
 
 #[cfg(test)]
 mod test {
-    use crate::Catalog;
     use crate::remove_non_google_options::RemoveNonGoogleOptions;
     use crate::remove_non_google_options::is_google_defined_option;
-    use crate::test_data;
     use protobuf::MessageField;
     use protobuf::SpecialFields;
+    use vsidl_v1_types::Catalog;
 
     /// Checks if a specific option with a given field number exists in a message's options.
     ///
@@ -427,7 +426,7 @@ mod test {
     fn test_should_remove_non_google_options() {
         // GIVEN A catalog with messages that contain options not defined by Google
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_UNKNOWN_OPTIONS.clone()]);
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_UNKNOWN_OPTIONS.clone()]);
 
         // THEN has non-Google fields before stripping them
         assert!(has_non_google_message_option(&catalog));
@@ -457,7 +456,7 @@ mod test {
     fn test_should_remove_all_types_of_options() {
         // GIVEN A catalog with messages that contain options not defined by Google
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::ALL_AST_NODE_TYPES_PROTO.clone()]);
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::ALL_AST_NODE_TYPES_PROTO.clone()]);
 
         // WHEN Stripping the non-Google options
         RemoveNonGoogleOptions::traverse(&mut catalog);

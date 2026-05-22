@@ -15,9 +15,8 @@
  */
 //! Implicitly creates topics from channel names if they are missing
 
-use crate::Catalog;
 use crate::impl_traverse_catalog_mut;
-use crate::visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
+use crate::visitor_mut::{AstNodeMut, VsidlVisitorMut};
 use heck::ToKebabCase;
 use protobuf::descriptor::{
     DescriptorProto as ProtoDescriptor, FileDescriptorProto as ProtoFileDescriptor,
@@ -27,6 +26,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use vsidl_v1::syntax::VsidlEntry;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
+use vsidl_v1_types::Catalog;
 
 #[derive(Default)]
 pub struct ConvertPdk29ToSOA {
@@ -187,17 +187,18 @@ impl VsidlVisitorMut for ConvertPdk29ToSOA {
 
 #[cfg(test)]
 mod test {
-    use super::*;
-    use crate::Catalog;
-    use crate::test_data;
+    use crate::convert_pdk29_to_soa::*;
     use std::path::PathBuf;
+    use vsidl_v1_types::Catalog;
 
     #[test]
     fn test_should_set_capacity_from_message_count_if_unset() {
         // GIVEN A catalog with a publisher having 0 capacity and NO capacity_span
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
 
         // WHEN executing the visitor
         ConvertPdk29ToSOA::traverse(&mut catalog);
@@ -211,8 +212,10 @@ mod test {
     fn test_should_convert_to_unique_topic_if_message_is_multipub() {
         // GIVEN A catalog with a publisher using channel and a MULTI_PUB message
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
 
         // PRE-CONDITION: message "Speed" is MULTI_PUB in messages.proto
         let publisher = &mut catalog.dependencies_vsidl_files[0].service_bundle[0].publisher[0];
@@ -232,8 +235,10 @@ mod test {
     fn test_should_convert_to_unique_topic_if_message_is_multipub_for_subscriber() {
         // GIVEN A catalog with a subscriber using channel and a MULTI_PUB message
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_EXPLICIT_CHANNEL_LISTING.1.clone());
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_EXPLICIT_CHANNEL_LISTING.1.clone());
 
         // PRE-CONDITION: message "Speed" is MULTI_PUB in messages.proto
         let subscriber = &mut catalog.dependencies_vsidl_files[0].service_bundle[1].subscriber[0];
@@ -253,8 +258,10 @@ mod test {
     fn test_should_convert_channel_to_topic_for_publisher() {
         // GIVEN A catalog with a publisher using channel but NO topic
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
 
         // PRE-CONDITION: channel has "ONE" and "TWO", topic is empty
         let publisher = &catalog.dependencies_vsidl_files[0].service_bundle[0].publisher[0];
@@ -274,8 +281,10 @@ mod test {
     fn test_should_convert_channel_to_topic_for_subscriber() {
         // GIVEN A catalog with a subscriber using channel but NO topic
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_EXPLICIT_CHANNEL_LISTING.1.clone());
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_EXPLICIT_CHANNEL_LISTING.1.clone());
 
         // PRE-CONDITION: subscriber has channel "FRONT_LEFT" and "FRONT_RIGHT", topic is empty
         let subscriber = &catalog.dependencies_vsidl_files[0].service_bundle[1].subscriber[0];
@@ -295,7 +304,9 @@ mod test {
     fn test_should_not_convert_if_topic_already_exists() {
         // GIVEN A catalog with a publisher that ALREADY has a topic
         let mut catalog = Catalog::new();
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_TIRE_PRESSURE_PUBLISHER.1.clone());
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_TIRE_PRESSURE_PUBLISHER.1.clone());
 
         // PRE-CONDITION: topic is "test"
         let publisher = &catalog.dependencies_vsidl_files[0].service_bundle[0].publisher[0];
@@ -313,7 +324,9 @@ mod test {
     fn test_should_use_fqn_if_present_in_map() {
         // GIVEN A catalog with a publisher and a proto message in the map
         let mut catalog = Catalog::new();
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
 
         let mut file_desc = ProtoFileDescriptor::new();
         file_desc.set_package("sdv.test".to_string());
@@ -321,7 +334,7 @@ mod test {
         msg_desc.set_name("Pressure".to_string());
         file_desc.message_type.push(msg_desc);
 
-        let metadata = crate::catalog::ProtoBuildTargetMetadata {
+        let metadata = vsidl_v1_types::ProtoBuildTargetMetadata {
             folder: PathBuf::from("."),
             target_name: Some("test_target".to_string()),
             crate_name: Some("test_crate".to_string()),
@@ -341,8 +354,10 @@ mod test {
     fn test_should_convert_to_unique_topic_if_fqn_message_is_multipub() {
         // GIVEN A catalog with a publisher using FQN and a MULTI_PUB message
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
-        catalog.dependencies_vsidl_files.push(test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog
+            .dependencies_vsidl_files
+            .push(vsidl_v1_test_data::VSIDL_PUBLISHER_WITHOUT_CHANNEL.1.clone());
 
         // PRE-CONDITION: message "sdv.test.Speed" is MULTI_PUB in messages.proto
         let publisher = &mut catalog.dependencies_vsidl_files[0].service_bundle[0].publisher[0];
@@ -378,7 +393,7 @@ mod test {
         service_desc.set_name("TireStatus".to_string());
         file_desc.service.push(service_desc);
 
-        let metadata = crate::catalog::ProtoBuildTargetMetadata {
+        let metadata = vsidl_v1_types::ProtoBuildTargetMetadata {
             folder: PathBuf::from("."),
             target_name: Some("test_target".to_string()),
             crate_name: Some("test_crate".to_string()),
@@ -435,7 +450,7 @@ mod test {
         service_desc.set_name("TireStatus".to_string());
         file_desc.service.push(service_desc);
 
-        let metadata = crate::catalog::ProtoBuildTargetMetadata {
+        let metadata = vsidl_v1_types::ProtoBuildTargetMetadata {
             folder: PathBuf::from("."),
             target_name: Some("test_target".to_string()),
             crate_name: Some("test_crate".to_string()),

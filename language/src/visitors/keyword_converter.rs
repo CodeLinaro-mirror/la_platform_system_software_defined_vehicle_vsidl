@@ -16,7 +16,7 @@
 //! Converts the AST created using old syntax into new syntax
 
 use crate::impl_traverse_catalog_mut;
-use crate::visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
+use crate::visitor_mut::{AstNodeMut, VsidlVisitorMut};
 use vsidl_v1::syntax::VsidlEntry;
 use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 
@@ -66,16 +66,15 @@ impl VsidlVisitorMut for KeywordConverter {
 
 #[cfg(test)]
 mod test {
-    use super::*;
-    use crate::Catalog;
-    use crate::test_data;
+    use crate::*;
+    use vsidl_v1_types::Catalog;
 
     #[test]
     fn test_should_convert_deprecated_keywords() {
         // GIVEN A catalog using the old keywords
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
-        catalog.catalog_vsidl_files.push(test_data::VSIDL_DEPRECATED_KEYWORDS.clone());
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_DEPRECATED_KEYWORDS.clone());
 
         // WHEN executing the visitor
         KeywordConverter::traverse(&mut catalog);

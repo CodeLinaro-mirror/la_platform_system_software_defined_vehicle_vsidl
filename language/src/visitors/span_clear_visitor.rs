@@ -14,9 +14,7 @@
  * limitations under the License.
  */
 
-use crate::android_bp::AndroidBpFile;
-use crate::catalog::Catalog;
-use crate::visitors::visitor_mut::{CatalogVsidlFile, ProtoFile, VsidlVisitorMut};
+use crate::visitor_mut::{CatalogVsidlFile, ProtoFile, VsidlVisitorMut};
 use vsidl_v1::annotations::SdvPublication;
 use vsidl_v1::syntax::apex::ServiceBundleManifest;
 use vsidl_v1::syntax::host::Vm;
@@ -33,6 +31,8 @@ use vsidl_v1::syntax::service_bundle::{Client, Publisher, Server, Subscriber};
 use vsidl_v1::syntax::{
     Apex, BuildConfiguration, Host, Metadata, Resource, ServiceBundle, VsidlEntry,
 };
+use vsidl_v1_types::AndroidBpFile;
+use vsidl_v1_types::Catalog;
 
 use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method as DiagnosticsMethod;

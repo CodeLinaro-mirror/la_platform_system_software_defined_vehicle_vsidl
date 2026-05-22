@@ -1030,7 +1030,7 @@ mod test_coverage {
     #[test]
     fn test_all_rules_covered() {
         let vsidl_content =
-            std::fs::read_to_string("src/tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+            std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
         let pairs = VsidlParser::parse(Rule::vsidl_file, &vsidl_content)
             .unwrap_or_else(|e| panic!("{}", e));
 

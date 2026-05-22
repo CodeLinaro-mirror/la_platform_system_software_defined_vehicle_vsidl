@@ -16,7 +16,6 @@
 
 use super::types;
 use super::types::ProtoMessage;
-use crate::Catalog;
 use heck::ToKebabCase;
 use indexmap::IndexMap;
 use protobuf::MessageField;
@@ -29,6 +28,7 @@ use vsidl_v1::diagnostics_syntax::diagnostics_declaration::InputOutputControlDat
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::Routine;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method;
 use vsidl_v1::syntax::ServiceBundle;
+use vsidl_v1_types::Catalog;
 
 const EMPTY_MESSAGE_NAME: &str = "google.protobuf.Empty";
 

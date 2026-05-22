@@ -26,16 +26,10 @@ use vsidl_v1_pest_parser::{
     pest_parser::{Rule, VsidlParser},
 };
 
-#[cfg(test)]
-use crate::android_bp::{AndroidBpFile, extract_android_bp_filegroup, extract_android_bp_info};
-#[cfg(test)]
-use crate::catalog::ProtoBuildTargetMetadata;
-#[cfg(not(test))]
-use vsidl_v1_common::android_bp::{
-    AndroidBpFile, extract_android_bp_filegroup, extract_android_bp_info,
-};
-#[cfg(not(test))]
-use vsidl_v1_common::catalog::ProtoBuildTargetMetadata;
+use vsidl_v1_common::android_bp::{extract_android_bp_filegroup, extract_android_bp_info};
+
+use vsidl_v1_types::AndroidBpFile;
+use vsidl_v1_types::ProtoBuildTargetMetadata;
 
 /// Adds a VSIDL file as a static ref
 ///
@@ -70,7 +64,7 @@ macro_rules! proto_file {
         lazy_static! {
             pub static ref $static_ref_name: (ProtoBuildTargetMetadata, FileDescriptorProto) = (
                 ProtoBuildTargetMetadata {
-                    folder: std::env::current_dir().unwrap().join("src/tests_vsidl_v1/protos"),
+                    folder: std::env::current_dir().unwrap().join("tests_vsidl_v1/protos"),
                     target_name: Some(format!("lib{}", stringify!($crate_name))),
                     crate_name: Some(stringify!($crate_name).to_string()),
                 },
@@ -631,51 +625,48 @@ proto_file!(DESCRIPTOR_RPC_STREAMING_CALL, sdv_vsidl_v1_test_protos_rs, rpc_stre
     // NOTE: to avoid conflict with Soong, those file are commented used /* */
 */
 
-android_bp_file!(EMPTY_ANDROID_BP, "src/tests_vsidl_v1/android_bp/empty.bp");
-android_bp_file!(MISSING_NAME, "src/tests_vsidl_v1/android_bp/missing_name.bp");
-android_bp_file!(MISSING_CRATE_NAME, "src/tests_vsidl_v1/android_bp/missing_crate.bp");
-android_bp_file!(MISSING_NAME_AND_CRATE, "src/tests_vsidl_v1/android_bp/missing_name_and_crate.bp");
-android_bp_file!(DEFAULTS_DEFINED, "src/tests_vsidl_v1/android_bp/defaults_defined.bp");
+android_bp_file!(EMPTY_ANDROID_BP, "tests_vsidl_v1/android_bp/empty.bp");
+android_bp_file!(MISSING_NAME, "tests_vsidl_v1/android_bp/missing_name.bp");
+android_bp_file!(MISSING_CRATE_NAME, "tests_vsidl_v1/android_bp/missing_crate.bp");
+android_bp_file!(MISSING_NAME_AND_CRATE, "tests_vsidl_v1/android_bp/missing_name_and_crate.bp");
+android_bp_file!(DEFAULTS_DEFINED, "tests_vsidl_v1/android_bp/defaults_defined.bp");
 android_bp_file!(
     DEFAULTS_DEFINED_WITH_ATTRIBUTES,
-    "src/tests_vsidl_v1/android_bp/defaults_defined_with_attributes.bp"
+    "tests_vsidl_v1/android_bp/defaults_defined_with_attributes.bp"
 );
-android_bp_file!(MISSING_PROTOS, "src/tests_vsidl_v1/android_bp/missing_protos.bp");
-android_bp_file!(ANDROID_BP_MESSAGES_PROTOS, "src/tests_vsidl_v1/messages_protos.bp");
-android_bp_file!(ANDROID_BP_FILEGROUP_PROTOS, "src/tests_vsidl_v1/android_bp/filegroup.bp");
-android_bp_file!(
-    ANDROID_BP_DUPLICATED_PROTOS,
-    "src/tests_vsidl_v1/duplicated_protos_definition.bp"
-);
+android_bp_file!(MISSING_PROTOS, "tests_vsidl_v1/android_bp/missing_protos.bp");
+android_bp_file!(ANDROID_BP_MESSAGES_PROTOS, "tests_vsidl_v1/messages_protos.bp");
+android_bp_file!(ANDROID_BP_FILEGROUP_PROTOS, "tests_vsidl_v1/android_bp/filegroup.bp");
+android_bp_file!(ANDROID_BP_DUPLICATED_PROTOS, "tests_vsidl_v1/duplicated_protos_definition.bp");
 android_bp_file!(
     ANDROID_BP_UNDEFINED_FILEGROUP_PROTOS,
-    "src/tests_vsidl_v1/android_bp/undefined_filegroup.bp"
+    "tests_vsidl_v1/android_bp/undefined_filegroup.bp"
 );
 android_bp_file!(
     ANDROID_BP_MISSING_FILEGROUP_NAME,
-    "src/tests_vsidl_v1/android_bp/missing_filegroup_name.bp"
+    "tests_vsidl_v1/android_bp/missing_filegroup_name.bp"
 );
 android_bp_file!(
     ANDROID_BP_MISSING_FILEGROUP_SRCS,
-    "src/tests_vsidl_v1/android_bp/missing_filegroup_srcs.bp"
+    "tests_vsidl_v1/android_bp/missing_filegroup_srcs.bp"
 );
 android_bp_file!(
     ANDROID_BP_DUPLICATED_FILEGROUP_SAME_FILE,
-    "src/tests_vsidl_v1/android_bp/duplicated_filegroup_a.bp"
+    "tests_vsidl_v1/android_bp/duplicated_filegroup_a.bp"
 );
 android_bp_file!(
     ANDROID_BP_DUPLICATED_FILEGROUP_DIFFERENT_FILE,
-    "src/tests_vsidl_v1/android_bp/duplicated_filegroup_b.bp"
+    "tests_vsidl_v1/android_bp/duplicated_filegroup_b.bp"
 );
 android_bp_file!(
     ANDROID_BP_FILEGROUP_REFERENCE_TO_ANOTHER,
-    "src/tests_vsidl_v1/android_bp/filegroup_referencing_another.bp"
+    "tests_vsidl_v1/android_bp/filegroup_referencing_another.bp"
 );
 android_bp_file!(
     ANDROID_BP_USED_FILEGROUP_REFERENCE_TO_ANOTHER,
-    "src/tests_vsidl_v1/android_bp/used_filegroup_referencing_another.bp"
+    "tests_vsidl_v1/android_bp/used_filegroup_referencing_another.bp"
 );
 android_bp_file!(
     ANDROID_BP_FILEGROUP_NOT_MATCHING_GLOB,
-    "src/tests_vsidl_v1/android_bp/empty_filegroup.bp"
+    "tests_vsidl_v1/android_bp/empty_filegroup.bp"
 );

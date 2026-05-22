@@ -17,7 +17,7 @@
 //! Detects PDK29 syntax and new channel syntax
 
 use crate::impl_traverse_catalog;
-use crate::visitors::visitor::{AstNode, VsidlVisitor};
+use crate::visitor::{AstNode, VsidlVisitor};
 use protobuf::descriptor::DescriptorProto;
 use vsidl_v1::annotations::SdvPublication;
 use vsidl_v1::syntax::service_bundle::Publisher;
@@ -57,15 +57,14 @@ impl VsidlVisitor for DetectInputVersion {
 
 #[cfg(test)]
 mod test {
-    use super::*;
-    use crate::Catalog;
-    use crate::test_data;
+    use crate::*;
+    use vsidl_v1_types::Catalog;
 
     #[test]
     fn test_should_detect_pdk29_syntax() {
         // GIVEN A catalog using PDK29 syntax
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
 
         // WHEN executing the visitor
         let version = DetectInputVersion::traverse(&catalog);
@@ -79,7 +78,7 @@ mod test {
     fn test_should_detect_channel_syntax() {
         // GIVEN A catalog using channel syntax (capacity)
         let mut catalog = Catalog::new();
-        catalog.catalog_vsidl_files.push(test_data::VSIDL_TIRE_PRESSURE_PUBLISHER.clone());
+        catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TIRE_PRESSURE_PUBLISHER.clone());
 
         // WHEN executing the visitor
         let version = DetectInputVersion::traverse(&catalog);

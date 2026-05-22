@@ -155,7 +155,7 @@ mod tests {
 
         // THEN a warning is returned
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "Android.bp file at 'src/tests_vsidl_v1/android_bp/undefined_filegroup.bp' contains rust_protobuf 'libtest_rust_proto' with a reference to a not defined filegroup ':undefined_filegroup'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "Android.bp file at 'tests_vsidl_v1/android_bp/undefined_filegroup.bp' contains rust_protobuf 'libtest_rust_proto' with a reference to a not defined filegroup ':undefined_filegroup'"));
     }
 
     #[test]
@@ -170,7 +170,7 @@ mod tests {
 
         // THEN a warning is returned
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Warn, "Android.bp file at 'src/tests_vsidl_v1/android_bp/missing_crate.bp' contains rust_protobuf with protos '**/*.proto' that doesn't match any Proto file"));
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "Android.bp file at 'tests_vsidl_v1/android_bp/missing_crate.bp' contains rust_protobuf with protos '**/*.proto' that doesn't match any Proto file"));
     }
 
     #[test]
@@ -185,7 +185,7 @@ mod tests {
 
         // THEN a warning is returned
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Warn, "Android.bp file at 'src/tests_vsidl_v1/duplicated_protos_definition.bp' contains rust_protobuf 'libtest_protos' which include proto file 'src/tests_vsidl_v1/protos/messages.proto' multiple times."));
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "Android.bp file at 'tests_vsidl_v1/duplicated_protos_definition.bp' contains rust_protobuf 'libtest_protos' which include proto file 'tests_vsidl_v1/protos/messages.proto' multiple times."));
     }
 
     #[test]
@@ -201,6 +201,6 @@ mod tests {
 
         // THEN a warning is returned
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Warn, "Multiple rust_protobuf points to 'src/tests_vsidl_v1/protos/messages.proto'; ensure unique definitions to avoid random selection."));
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "Multiple rust_protobuf points to 'tests_vsidl_v1/protos/messages.proto'; ensure unique definitions to avoid random selection."));
     }
 }

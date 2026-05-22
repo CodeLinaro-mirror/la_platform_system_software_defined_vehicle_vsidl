@@ -19,8 +19,10 @@ use regex::Regex;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::ProtoBuildTargetMetadata;
 use crate::fs_utils::find_matching_files_glob;
+pub use vsidl_v1_types::{
+    AndroidBpFile, FilegroupInfo, ProtoBuildTargetMetadata, RustProtobufInfo,
+};
 
 lazy_static! {
     /// Regex to capture the value of the `name` field in an Android.bp target.
@@ -37,28 +39,6 @@ lazy_static! {
     pub static ref FILEGROUP_RE: Regex = Regex::new(r"filegroup\s*\{([^}]*?)\}").unwrap();
     /// Regex to capture the list of source files within the `srcs` field of a `filegroup` target.
     pub static ref SRCS_RE: Regex = Regex::new(r#"srcs:\s*\[([^\]]*)\]"#).unwrap();
-}
-
-/// Represents the extracted information from a `rust_protobuf` target within an Android.bp file.
-#[derive(Debug, Clone, Hash, Eq, PartialEq)]
-pub struct RustProtobufInfo {
-    /// The value of the `name` field in the `rust_protobuf` target.
-    pub name: String,
-    /// The value of the `crate_name` field in the `rust_protobuf` target.
-    pub crate_name: String,
-    /// A list of strings representing the entries in the `protos` field.
-    /// These can be direct file paths, globs, or references to `filegroup` targets (prefixed with ':').
-    pub protos: Vec<String>,
-}
-
-/// Represents the extracted information from a `filegroup` target within an Android.bp file.
-#[derive(Debug, Clone, Hash, Eq, PartialEq)]
-pub struct FilegroupInfo {
-    /// The value of the `name` field in the `filegroup` target.
-    pub name: String,
-    /// A list of strings representing the entries in the `srcs` field.
-    /// These are typically file paths or globs.
-    pub srcs: Vec<String>,
 }
 
 /// Extracts the first capture group match for a given regex within a string slice.
@@ -133,19 +113,6 @@ pub fn extract_android_bp_info(content: &str) -> Result<Vec<RustProtobufInfo>, S
     }
 
     Ok(all_rust_protobuf_info)
-}
-
-/// Represents an Android.bp file and its extracted information relevant to VSIDL processing.
-#[derive(Debug, Clone)]
-pub struct AndroidBpFile {
-    /// The absolute path to the Android.bp file.
-    pub file_path: PathBuf,
-    /// The raw string content of the Android.bp file.
-    pub content: String,
-    /// A list of `rust_protobuf` targets found within the file.
-    pub rust_protobuf_targets: Vec<RustProtobufInfo>,
-    /// A list of `filegroup` targets found within the file.
-    pub filegroup_targets: Vec<FilegroupInfo>,
 }
 
 /// Collects potential issues encountered while resolving proto files for a `rust_protobuf` target.

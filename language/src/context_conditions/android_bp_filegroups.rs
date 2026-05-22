@@ -123,7 +123,7 @@ mod tests {
         assert!(check.has_findings());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
-            "filegroup 'filegroup_a' is defined in multiple Android.bp files: [src/tests_vsidl_v1/android_bp/duplicated_filegroup_a.bp,src/tests_vsidl_v1/android_bp/duplicated_filegroup_a.bp]"
+            "filegroup 'filegroup_a' is defined in multiple Android.bp files: [tests_vsidl_v1/android_bp/duplicated_filegroup_a.bp,tests_vsidl_v1/android_bp/duplicated_filegroup_a.bp]"
         ));
     }
 
@@ -146,7 +146,7 @@ mod tests {
         assert!(check.has_findings());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
-            "filegroup 'filegroup_b' is defined in multiple Android.bp files: [src/tests_vsidl_v1/android_bp/duplicated_filegroup_a.bp,src/tests_vsidl_v1/android_bp/duplicated_filegroup_b.bp]"
+            "filegroup 'filegroup_b' is defined in multiple Android.bp files: [tests_vsidl_v1/android_bp/duplicated_filegroup_a.bp,tests_vsidl_v1/android_bp/duplicated_filegroup_b.bp]"
         ));
     }
 
@@ -166,7 +166,7 @@ mod tests {
         assert!(check.has_findings());
         assert!(check.any_finding_contains(
             FindingSeverity::Warn,
-            "Android.bp file at 'src/tests_vsidl_v1/android_bp/empty_filegroup.bp' contains filegroup 'empty_filegroup_sample' with srcs that doesn't match any file"
+            "Android.bp file at 'tests_vsidl_v1/android_bp/empty_filegroup.bp' contains filegroup 'empty_filegroup_sample' with srcs that doesn't match any file"
         ));
     }
 }

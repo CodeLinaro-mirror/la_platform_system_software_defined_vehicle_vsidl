@@ -144,7 +144,7 @@ mod test {
 
         // THEN Should have found error
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'name' attribute in rust_protobuf target in 'src/tests_vsidl_v1/android_bp/missing_name.bp' with crate_name 'missing_name_crate'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'name' attribute in rust_protobuf target in 'tests_vsidl_v1/android_bp/missing_name.bp' with crate_name 'missing_name_crate'"));
     }
 
     #[test]
@@ -159,7 +159,7 @@ mod test {
 
         // THEN Should have found error
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'crate_name' attribute in rust_protobuf target in 'src/tests_vsidl_v1/android_bp/missing_crate.bp' with name 'missing_crate'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'crate_name' attribute in rust_protobuf target in 'tests_vsidl_v1/android_bp/missing_crate.bp' with name 'missing_crate'"));
     }
 
     #[test]
@@ -174,8 +174,8 @@ mod test {
 
         // THEN Should have found error
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'name' attribute in rust_protobuf target in 'src/tests_vsidl_v1/android_bp/missing_name_and_crate.bp'"));
-        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'crate_name' attribute in rust_protobuf target in 'src/tests_vsidl_v1/android_bp/missing_name_and_crate.bp'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'name' attribute in rust_protobuf target in 'tests_vsidl_v1/android_bp/missing_name_and_crate.bp'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'crate_name' attribute in rust_protobuf target in 'tests_vsidl_v1/android_bp/missing_name_and_crate.bp'"));
     }
 
     #[test]
@@ -190,7 +190,7 @@ mod test {
 
         // THEN Should have found error
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "Found NOT SUPPORTED 'defaults' attribute in rust_protobuf in 'src/tests_vsidl_v1/android_bp/defaults_defined.bp'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "Found NOT SUPPORTED 'defaults' attribute in rust_protobuf in 'tests_vsidl_v1/android_bp/defaults_defined.bp'"));
     }
 
     #[test]
@@ -205,7 +205,7 @@ mod test {
 
         // THEN Should have found error
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "Found NOT SUPPORTED 'defaults' attribute in rust_protobuf in 'src/tests_vsidl_v1/android_bp/defaults_defined_with_attributes.bp' with name 'defaults_name' with crate_name 'defaults_crate'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "Found NOT SUPPORTED 'defaults' attribute in rust_protobuf in 'tests_vsidl_v1/android_bp/defaults_defined_with_attributes.bp' with name 'defaults_name' with crate_name 'defaults_crate'"));
     }
 
     #[test]
@@ -222,7 +222,7 @@ mod test {
 
         // THEN Should have found error
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'name' attribute in filegroup target in 'src/tests_vsidl_v1/android_bp/missing_filegroup_name.bp'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'name' attribute in filegroup target in 'tests_vsidl_v1/android_bp/missing_filegroup_name.bp'"));
     }
 
     #[test]
@@ -239,6 +239,6 @@ mod test {
 
         // THEN Should have found error
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'srcs' attribute in filegroup target in 'src/tests_vsidl_v1/android_bp/missing_filegroup_srcs.bp' with name 'no_srcs_filegroup'"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "missing 'srcs' attribute in filegroup target in 'tests_vsidl_v1/android_bp/missing_filegroup_srcs.bp' with name 'no_srcs_filegroup'"));
     }
 }

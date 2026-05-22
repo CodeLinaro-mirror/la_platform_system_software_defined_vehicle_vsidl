@@ -1,0 +1,53 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+package {
+    default_team: "trendy_team_automotive",
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+rust_defaults {
+    name: "vsidl_v1_parser_defaults@rust_defaults",
+    rustlibs: [
+        "libprotobuf",
+        "libprotobuf_parse",
+        "libanyhow",
+        "libwalkdir",
+        "libregex",
+        "libheck",
+        "libanes",
+        "libis_terminal",
+        "libsdv_vsidl_common",
+        "libindexmap",
+        "libvsidl_v1_proto_rs",
+        "liblazy_static",
+        "libmockall",
+        "libglob",
+        "libtempfile",
+        "libunicode_xid",
+        "libsdv_comms_id_validator",
+        "libsdv_vpm_api",
+        "libtermcolor",
+        "libpest",
+        "libsdv_proto_utils",
+        "libregenerator_proto",
+    ],
+    proc_macros: [
+        "libpest_derive",
+        "libserde_derive",
+    ],
+    defaults: [
+        "sdv@rust_defaults",
+    ],
+    compile_multilib: "first",
+}

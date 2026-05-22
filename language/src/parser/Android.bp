@@ -1,0 +1,61 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+package {
+    default_team: "trendy_team_automotive",
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+rust_library_host {
+    name: "libvsidl_v1_pest_parser",
+    crate_name: "vsidl_v1_pest_parser",
+    srcs: [
+        "lib.rs",
+    ],
+    defaults: [
+        "vsidl_v1_parser_defaults@rust_defaults",
+    ],
+    flags: [
+        "-A missing_docs",
+    ],
+}
+
+rust_test_host {
+    name: "sdv_core_vsidl_unit_libvsidl_v1_pest_parser_test",
+    crate_root: "lib.rs",
+    srcs: [
+        ":vsidl_v1_test_vsidl_files",
+    ],
+    test_options: {
+        unit_test: true,
+    },
+    test_suites: [
+        "automotive-sdv-tests",
+        "sdv-host-unit-tests",
+    ],
+    rustlibs: [
+        "libsdv_vsidl_v1_test_protos_rs",
+        "libgoogletest_rust",
+        "libvsidl_v1_pest_parser",
+        "libpest_meta",
+        "libvsidl_v1_common",
+    ],
+    data: [
+        ":vsidl_v1_test_all_files",
+        ":sdv_vsidl_v1_protos",
+    ],
+    defaults: [
+        "sdv@rust_defaults",
+        "vsidl_v1_parser_defaults@rust_defaults",
+    ],
+}

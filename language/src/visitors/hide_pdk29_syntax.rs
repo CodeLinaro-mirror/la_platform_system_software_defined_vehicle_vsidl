@@ -16,7 +16,7 @@
 //! Removes PDK29 syntax from the AST
 
 use crate::impl_traverse_catalog_mut;
-use crate::visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
+use crate::visitor_mut::{AstNodeMut, VsidlVisitorMut};
 use protobuf::descriptor::MessageOptions;
 
 #[derive(Default)]
@@ -32,16 +32,15 @@ impl VsidlVisitorMut for HidePdk29Syntax {
 
 #[cfg(test)]
 mod test {
-    use super::*;
-    use crate::Catalog;
-    use crate::test_data;
-    use crate::visitors::detect_input_version::DetectInputVersion;
+    use crate::detect_input_version::DetectInputVersion;
+    use crate::*;
+    use vsidl_v1_types::Catalog;
 
     #[test]
     fn test_should_hide_pdk29_syntax() {
         // GIVEN A catalog using PDK29 syntax
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
 
         // PRE-CONDITION: It uses PDK29 syntax
         let version = DetectInputVersion::traverse(&catalog);

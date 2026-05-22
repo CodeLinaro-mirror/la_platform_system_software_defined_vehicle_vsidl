@@ -31,12 +31,6 @@ pub mod fs_utils;
 pub mod name_utils;
 /// Extracts all unit type form a catalog and dependencies
 pub mod types;
-/// Visitors for traversing the abstract syntax tree
-pub mod visitors;
-
-/// Input for test cases
-#[cfg(test)]
-pub mod test_data;
 
 pub use android_bp::*;
 pub use catalog::*;
@@ -46,13 +40,14 @@ pub use diagnostics_types::*;
 pub use fs_utils::*;
 pub use name_utils::*;
 pub use types::*;
-pub use visitors::convert_pdk29_to_soa::ConvertPdk29ToSOA;
-pub use visitors::detect_input_version::DetectInputVersion;
-pub use visitors::hide_channel_syntax::HideChannelSyntax;
-pub use visitors::hide_pdk29_syntax::HidePdk29Syntax;
-pub use visitors::remove_non_google_options;
-pub use visitors::visitor::{AstNode, VsidlVisitor};
-pub use visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
+pub use vsidl_v1_visitors as visitors;
+pub use vsidl_v1_visitors::convert_pdk29_to_soa::ConvertPdk29ToSOA;
+pub use vsidl_v1_visitors::detect_input_version::DetectInputVersion;
+pub use vsidl_v1_visitors::hide_channel_syntax::HideChannelSyntax;
+pub use vsidl_v1_visitors::hide_pdk29_syntax::HidePdk29Syntax;
+pub use vsidl_v1_visitors::remove_non_google_options;
+pub use vsidl_v1_visitors::visitor::{AstNode, VsidlVisitor};
+pub use vsidl_v1_visitors::visitor_mut::{AstNodeMut, VsidlVisitorMut};
 
 pub mod file_provider;
 pub use file_provider::*;

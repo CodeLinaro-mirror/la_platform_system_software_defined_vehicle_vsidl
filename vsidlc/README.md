@@ -49,6 +49,11 @@ Options:
       Path to parent directory of `generated_rs` folder in which
       generated files are placed
 
+  -r, --recursive [<RECURSIVE>]
+      Recursively scan for CATALOG_UPDATE files and execute for each catalog.
+      If a path is provided, it is used as the root for scanning.
+      If no path is provided, the current working directory is used.
+
   -p, --purge
       Remove the `output_path/generated_rs` directory before
       generating new files
@@ -137,6 +142,23 @@ croot system/software_defined_vehicle/samples/vsidl/perf5/
 
 vsidlc -c catalog/ -o . -d $ANDROID_BUILD_TOP/system/software_defined_vehicle/common/protos/com/android/sdv/test_messages -p
 ```
+
+### Recursive Execution (Regenerator)
+
+For workspaces with many catalogs, `vsidlc` can recursively scan a directory for
+`CATALOG_UPDATE` files and process each identified catalog.
+
+```bash
+vsidlc -r samples/vsidl
+```
+
+Or to start from the current working directory:
+
+```bash
+vsidlc -r .
+```
+
+This mode replaces the standalone `regenerator` tool.
 
 ## Known Limitations
 

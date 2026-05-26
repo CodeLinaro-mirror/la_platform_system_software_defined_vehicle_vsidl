@@ -53,12 +53,18 @@ pub enum TextprotoFormat {
 #[derive(Parser, Clone, Debug)]
 pub struct Cli {
     /// Path to catalog directory, i.e., the directory that contains .vsidl files
-    #[arg(short, long, required_unless_present_any = ["explain", "lsp"])]
+    #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"])]
     pub catalog_path: Option<PathBuf>,
 
     /// Path to parent directory of `generated_rs` folder in which generated files are placed.
-    #[arg(short, long, required_unless_present_any = ["explain", "lsp"])]
+    #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"])]
     pub output_path: Option<PathBuf>,
+
+    /// Optional. Recursively scan for CATALOG_UPDATE files and execute for each catalog.
+    /// If a path is provided, it is used as the root for scanning.
+    /// If no path is provided, the current working directory is used.
+    #[arg(short, long, num_args(0..=1), default_missing_value = ".")]
+    pub recursive: Option<PathBuf>,
 
     /// Remove the `output_path/generated_rs` directory before generating new files.
     #[arg(short, long)]

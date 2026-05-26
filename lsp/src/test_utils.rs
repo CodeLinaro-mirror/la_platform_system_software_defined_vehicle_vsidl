@@ -134,6 +134,7 @@ pub(crate) fn setup_mock_cli(temp_dir: &TempDir) -> Cli {
     Cli {
         catalog_path: Some(PathBuf::from(temp_dir.path())),
         output_path: None,
+        recursive: None,
         purge: false,
         ignore: Vec::new(),
         no_pest: false,

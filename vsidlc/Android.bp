@@ -29,6 +29,8 @@ rust_defaults {
         "libanyhow",
         "libclap",
         "libprotobuf",
+        "libregenerator_proto",
+        "libwalkdir",
     ],
     proc_macros: ["libserde_derive"],
     data: [":avbtool"],

@@ -139,17 +139,36 @@ impl GeneratorStepExecution for GenerateReadme {
                         "adb shell setprop persist.sdv.orchestrator_config_path \"etc/orch/vm_{}_orch_config.textproto\"",
                         vm.name.to_snake_case()
                     ));
-                    for instance in &vm.instances {
-                        for name in &instance.instance_names {
-                            manual_execution_commands.insert(format!(
-                                "adb shell sdv_service_bundle start local-vm:{}.{}/{}",
-                                apex.package_name, instance.service_bundle, name
-                            ));
-                            logcat_tags.insert(format!(
-                                "{}_{}_instance:*",
-                                apex.package_name.replace('.', "_"),
-                                instance.service_bundle
-                            ));
+                    for instance_symbol in
+                        state.symbol_table.get_all_service_bundle_instance_symbols()
+                    {
+                        if instance_symbol.owning_vm(&state.symbol_table).name() == vm.name {
+                            if let Some(manifest) = instance_symbol.manifest(&state.symbol_table) {
+                                let owning_apex = manifest.owning_apex(&state.symbol_table);
+                                let owning_apex_name = owning_apex.full_name(&state.symbol_table);
+                                if let Some(bundle) =
+                                    instance_symbol.service_bundle(&state.symbol_table)
+                                {
+                                    let bundle_name = bundle.name();
+                                    let instance_name = instance_symbol.name();
+
+                                    manual_execution_commands.insert(format!(
+                                        "adb shell sdv_service_bundle start local-vm:{}.{}/{}",
+                                        owning_apex_name, bundle_name, instance_name
+                                    ));
+
+                                    let logcat_tag = if let Some(tag) = &manifest.log_tag {
+                                        format!("{}:*", tag)
+                                    } else {
+                                        format!(
+                                            "{}_{}_instance:*",
+                                            owning_apex_name.replace('.', "_"),
+                                            bundle_name
+                                        )
+                                    };
+                                    logcat_tags.insert(logcat_tag);
+                                }
+                            }
                         }
                     }
                 }

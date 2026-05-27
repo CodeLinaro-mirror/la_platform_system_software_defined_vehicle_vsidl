@@ -104,3 +104,73 @@ impl GenerateDiagnosticsConfig {
             .clone()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use protobuf::MessageField;
+    use vsidl_generator_test_utils::{build_catalog, form_bundles};
+    use vsidl_v1::diagnostics_syntax::diagnostics_declaration::{
+        DataItem, Event, InputOutputControlData, Routine, routine::Method,
+    };
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_generates_expected_diagnostics_declarations() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, _) = form_bundles(&catalog);
+
+        for bundle in bundles.iter() {
+            if bundle.name != "DiagnosticsService" {
+                continue;
+            }
+
+            // WHEN
+            let diagnostics_declaration =
+                GenerateDiagnosticsConfig.generate_diagnostics_declaration_config(bundle);
+
+            // THEN
+            assert_eq!(
+                diagnostics_declaration,
+                DiagnosticsDeclaration {
+                    data_item: vec![DataItem {
+                        id: "data_item".to_string(),
+                        message_name: "diagnostics.DataItem".to_string(),
+                        is_writable: false,
+                        ..Default::default()
+                    }],
+                    routine: vec![Routine {
+                        id: "routine".to_string(),
+                        start: MessageField::some(Method {
+                            request: "diagnostics.RoutineRequest".to_string(),
+                            response: "google.protobuf.Empty".to_string(),
+                            ..Default::default()
+                        }),
+                        stop: MessageField::some(Method {
+                            request: "google.protobuf.Empty".to_string(),
+                            response: "google.protobuf.Empty".to_string(),
+                            ..Default::default()
+                        }),
+                        result: MessageField::some(Method {
+                            request: "google.protobuf.Empty".to_string(),
+                            response: "google.protobuf.Empty".to_string(),
+                            ..Default::default()
+                        }),
+                        ..Default::default()
+                    }],
+                    io_control: vec![InputOutputControlData {
+                        id: "io_control".to_string(),
+                        message_name: "diagnostics.IoData".to_string(),
+                        ..Default::default()
+                    }],
+                    event: vec![Event {
+                        id: "event".to_string(),
+                        extended_data_message_name: "diagnostics.EventData".to_string(),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }
+            );
+        }
+    }
+}

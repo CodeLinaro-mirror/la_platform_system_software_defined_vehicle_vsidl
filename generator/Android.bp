@@ -39,6 +39,7 @@ rust_library_host {
         "libanyhow",
         "libchrono",
         "libheck",
+        "libclap",
         "libformatter",
         "libprettyplease",
         "libhandlebars",
@@ -54,5 +55,68 @@ rust_library_host {
     defaults: ["sdv@rust_defaults"],
     flags: ["-A missing_docs"],
     compile_multilib: "first",
+    host_cross_supported: false,
+}
+
+rust_library_host {
+    name: "libvsidl_generator_test_utils",
+    crate_name: "vsidl_generator_test_utils",
+    srcs: ["tests/test_utils.rs"],
+    rustlibs: [
+        "libvsidlc_cli",
+        "libvsidl_v1_parser",
+    ],
+    defaults: ["sdv@rust_defaults"],
+    flags: ["-A missing_docs"],
+    compile_multilib: "first",
+    host_cross_supported: false,
+}
+
+rust_test_host {
+    name: "sdv_core_vsidl_unit_vsidl_generator_test",
+    crate_name: "vsidl_generator_test",
+    srcs: [
+        "src/lib.rs",
+        ":vsidl_generator_templates",
+    ],
+    rustlibs: [
+        "libvsidlc_cli",
+        "libvsidl_v1_parser",
+        "libvsidl_v1_proto_rs",
+        "libsdv_vsidl_common",
+        "libsdv_proto_utils",
+        "libsdv_vpm_api",
+        "libanyhow",
+        "libchrono",
+        "libheck",
+        "libclap",
+        "libformatter",
+        "libprettyplease",
+        "libhandlebars",
+        "libserde_json",
+        "libserde",
+        "libtempfile",
+        "liblog",
+        "librayon",
+        "libindexmap",
+        "libprotobuf",
+        "libgoogletest_rust",
+        "libvsidl_generator_test_utils",
+    ],
+    proc_macros: ["libserde_derive"],
+    defaults: ["sdv@rust_defaults"],
+    test_suites: [
+        "automotive-sdv-tests",
+        "sdv-host-unit-tests",
+    ],
+    test_options: {
+        unit_test: true,
+    },
+    data: [
+        "tests/data/catalog/**/*",
+        "tests/data/soa/**/*",
+        ":sdv_vsidl_v1_protos",
+        ":diagnostics_v1_catalog_files_isolated",
+    ],
     host_cross_supported: false,
 }

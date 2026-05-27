@@ -769,3 +769,890 @@ impl GenerateVsidlConfig {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::steps::apex_data::{ApexData, ResourceData, ServiceBundleApexData};
+    use anyhow::Context;
+    use clap::Parser;
+    use googletest::prelude::*;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use tempfile::tempdir;
+    use vsidl_generator_test_utils::{
+        build_catalog, build_catalog_soa, form_bundles, form_bundles_soa,
+    };
+    use vsidl_v1::runtime_config::VsidlRuntimeConfig;
+    use vsidl_v1::runtime_config::vsidl_runtime_config::unit_type_descriptor_mapping::Archetype_metadata;
+    use vsidl_v1::runtime_config::vsidl_runtime_config::{
+        MessageDescriptorMapping, RpcMetadata, RpcMethodMapping, TopicMetadata,
+        UnitTypeDescriptorMapping,
+    };
+    use vsidlc_cli::{AndroidBpFileGroups, Cli};
+
+    const LEGACY_API: &str = "pdk29";
+
+    static TIRE_PACKAGE: &str = "sdv.transmission";
+    static TIRE_TYPE: &str = "TirePressure";
+    static TIRE_RANGE_TYPE: &str = "TirePressureRange";
+    static TIRE_PROTO_NAME: &str = "tire.proto";
+
+    static TIRE2_PACKAGE: &str = "sdv.transmission2";
+    static TIRE2_TYPE: &str = "OtherTirePressure";
+    static TIRE2_RANGE_TYPE: &str = "OtherTirePressureRange";
+    static TIRE2_PROTO_NAME: &str = "other_tire.proto";
+
+    static NESTED_PROTO_NAME: &str = "nested.proto";
+
+    static HELLO_SERVICE_PACKAGE: &str = "someip.rpc";
+    static HELLO_INTERFACE_TYPE: &str = "HelloInterface";
+    static HELLO_SERVICE_PROTO: &str = "hello_rpc.proto";
+    static HELLO_MESSAGES_PROTO: &str = "hello_messages.proto";
+
+    static DIAGNOSTIC_MESSAGES_PROTO: &str = "diagnostics_messages.proto";
+
+    fn read_proto_from_file<T: Message>(path: &Path) -> anyhow::Result<T> {
+        let content = fs::read(path).with_context(|| format!("Failed to read file: {path:#?}"))?;
+        T::parse_from_bytes(&content)
+            .with_context(|| format!("Failed to parse proto from file: {path:#?}"))
+    }
+
+    fn generate_vsidl_config(
+        catalog: &Catalog,
+        symbol_table: &SymbolTable,
+        bundles: &[ServiceBundleSymbol],
+    ) -> anyhow::Result<VsidlRuntimeConfig> {
+        GenerateVsidlConfig.generate_vsidl_runtime_config(
+            catalog,
+            symbol_table,
+            bundles,
+            LEGACY_API,
+        )
+    }
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_succeeds() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        // WHEN/THEN
+        assert!(generate_vsidl_config(&catalog, &symbol_table, &bundles).is_ok());
+    }
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_generates_expected_unit_type_mappings() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        // WHEN
+        let vsidl_config = generate_vsidl_config(&catalog, &symbol_table, &bundles)
+            .expect("Failed to generate VSIDL runtime config");
+
+        // THEN
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 9);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            contains_each![
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: TIRE_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE_PACKAGE}.{TIRE_TYPE}"),
+                        message_size: 14, // 5 bytes for each uint32 (2) + 1 for each data tag less than 16 (3) + 1 byte for length segment for nested message of size less than 2^7
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: TIRE_RANGE_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE_PACKAGE}.{TIRE_RANGE_TYPE}"),
+                        message_size: 6, // 5 bytes for an enum + 1 for data tag less than 16
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE2_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: TIRE2_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE2_PACKAGE}.{TIRE2_TYPE}"),
+                        message_size: 6, // 5 bytes for a uint32 + 1 for data tag less than 16
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE2_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: TIRE2_RANGE_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE2_PACKAGE}.{TIRE2_RANGE_TYPE}"),
+                        message_size: 6, // 5 bytes for an enum + 1 for data tag less than 16
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: HELLO_SERVICE_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: HELLO_INTERFACE_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::RpcMetadata(RpcMetadata {
+                        method_mapping: vec![
+                            RpcMethodMapping {
+                                method_name: "SayHello".to_string(),
+                                argument_message_name: "someip.rpc.HelloMessageRequest".to_string(),
+                                return_message_name: "someip.rpc.HelloMessageResponse".to_string(),
+                                ..Default::default()
+                            },
+                            RpcMethodMapping {
+                                method_name: "Foo".to_string(),
+                                argument_message_name: "google.protobuf.Empty".to_string(),
+                                return_message_name: "google.protobuf.BoolValue".to_string(),
+                                ..Default::default()
+                            },
+                        ],
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_generates_expected_message_descriptor_mappings() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        // WHEN
+        let vsidl_config = generate_vsidl_config(&catalog, &symbol_table, &bundles)
+            .expect("Failed to generate VSIDL runtime config");
+
+        // THEN
+        assert_eq!(vsidl_config.descriptor_mapping.len(), 26);
+        assert_that!(
+            vsidl_config.descriptor_mapping,
+            contains_each![
+                eq(&MessageDescriptorMapping {
+                    message_name: format!("{TIRE_PACKAGE}.{TIRE_TYPE}"),
+                    file_name: TIRE_PROTO_NAME.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: format!("{TIRE_PACKAGE}.{TIRE_RANGE_TYPE}"),
+                    file_name: TIRE_PROTO_NAME.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: format!("{TIRE2_PACKAGE}.{TIRE2_TYPE}"),
+                    file_name: TIRE2_PROTO_NAME.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: format!("{TIRE2_PACKAGE}.{TIRE2_RANGE_TYPE}"),
+                    file_name: TIRE2_PROTO_NAME.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "someip.rpc.HelloInterface".to_string(),
+                    file_name: HELLO_SERVICE_PROTO.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "someip.rpc.HelloMessageRequest".to_string(),
+                    file_name: HELLO_MESSAGES_PROTO.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "someip.rpc.HelloMessageResponse".to_string(),
+                    file_name: HELLO_MESSAGES_PROTO.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "diagnostics.DataItem".to_string(),
+                    file_name: DIAGNOSTIC_MESSAGES_PROTO.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "diagnostics.RoutineRequest".to_string(),
+                    file_name: DIAGNOSTIC_MESSAGES_PROTO.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "diagnostics.IoData".to_string(),
+                    file_name: DIAGNOSTIC_MESSAGES_PROTO.to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "diagnostics.EventData".to_string(),
+                    file_name: DIAGNOSTIC_MESSAGES_PROTO.to_string(),
+                    ..Default::default()
+                }),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_generates_expected_file_descriptor_protos() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        // WHEN
+        let vsidl_config = generate_vsidl_config(&catalog, &symbol_table, &bundles)
+            .expect("Failed to generate VSIDL runtime config");
+
+        // THEN
+        assert_eq!(vsidl_config.file_descriptor_proto.len(), 11);
+        let descriptor_names = vsidl_config
+            .file_descriptor_proto
+            .iter()
+            .map(|fd_proto| fd_proto.name.clone().unwrap())
+            .collect::<Vec<String>>();
+        assert_that!(
+            descriptor_names,
+            contains_each![
+                eq(&TIRE_PROTO_NAME.to_string()),
+                eq(&TIRE2_PROTO_NAME.to_string()),
+                eq(&NESTED_PROTO_NAME.to_string()),
+                eq(&HELLO_SERVICE_PROTO.to_string()),
+                eq(&HELLO_MESSAGES_PROTO.to_string()),
+                eq(&DIAGNOSTIC_MESSAGES_PROTO.to_string())
+            ]
+        );
+    }
+
+    fn generate_vsidl_config_soa(
+        catalog: &Catalog,
+        symbol_table: &SymbolTable,
+        bundles: &[ServiceBundleSymbol],
+    ) -> anyhow::Result<VsidlRuntimeConfig> {
+        GenerateVsidlConfig.generate_vsidl_runtime_config(catalog, symbol_table, bundles, "latest")
+    }
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_soa_succeeds() {
+        // GIVEN
+        let catalog = build_catalog_soa();
+        let (bundles, symbol_table) = form_bundles_soa(&catalog);
+
+        // WHEN/THEN
+        assert!(generate_vsidl_config_soa(&catalog, &symbol_table, &bundles).is_ok());
+    }
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_soa_generates_expected_unit_type_mappings() {
+        // GIVEN
+        let catalog = build_catalog_soa();
+        let (bundles, symbol_table) = form_bundles_soa(&catalog);
+
+        // WHEN
+        let vsidl_config = generate_vsidl_config_soa(&catalog, &symbol_table, &bundles)
+            .expect("Failed to generate VSIDL runtime config");
+
+        // THEN
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 2);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            contains_each![
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: "sdv.tests.soa.transmission".to_string(),
+                    service_bundle_name: "".to_string(),
+                    type_name: "TirePressure".to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: "sdv.tests.soa.transmission.TirePressure".to_string(),
+                        message_size: 6,
+                        message_count: 124,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: "sdv.tests.soa.transmission".to_string(),
+                    service_bundle_name: "".to_string(),
+                    type_name: "TireTemperature".to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: "sdv.tests.soa.transmission.TireTemperature".to_string(),
+                        message_size: 6,
+                        message_count: 4,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_soa_generates_expected_message_descriptor_mappings() {
+        // GIVEN
+        let catalog = build_catalog_soa();
+        let (bundles, symbol_table) = form_bundles_soa(&catalog);
+
+        // WHEN
+        let vsidl_config = generate_vsidl_config_soa(&catalog, &symbol_table, &bundles)
+            .expect("Failed to generate VSIDL runtime config");
+
+        // THEN
+        assert_eq!(vsidl_config.descriptor_mapping.len(), 2);
+        assert_that!(
+            vsidl_config.descriptor_mapping,
+            contains_each![
+                eq(&MessageDescriptorMapping {
+                    message_name: "sdv.tests.soa.transmission.TirePressure".to_string(),
+                    file_name: "tire.proto".to_string(),
+                    ..Default::default()
+                }),
+                eq(&MessageDescriptorMapping {
+                    message_name: "sdv.tests.soa.transmission.TireTemperature".to_string(),
+                    file_name: "tire.proto".to_string(),
+                    ..Default::default()
+                }),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_generate_vsidl_runtime_config_soa_generates_expected_file_descriptor_protos() {
+        // GIVEN
+        let catalog = build_catalog_soa();
+        let (bundles, symbol_table) = form_bundles_soa(&catalog);
+
+        // WHEN
+        let vsidl_config = generate_vsidl_config_soa(&catalog, &symbol_table, &bundles)
+            .expect("Failed to generate VSIDL runtime config");
+
+        // THEN
+        assert_eq!(vsidl_config.file_descriptor_proto.len(), 1);
+        let descriptor_names = vsidl_config
+            .file_descriptor_proto
+            .iter()
+            .map(|fd_proto| fd_proto.name.clone().unwrap())
+            .collect::<Vec<String>>();
+        assert_that!(descriptor_names, contains_each![eq(&TIRE_PROTO_NAME.to_string()),]);
+    }
+
+    #[test]
+    fn test_generate_runtime_config_specific_bundle_is_isolated_for_diagnostics_service() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let bundle_name = "DiagnosticsService";
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.name == bundle_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        assert_eq!(
+            vsidl_config.unit_type_mapping.len(),
+            4,
+            "Expected 4 unit types for the 4 diagnostic servers. More Unit type mappings were found, meaning other bundles were processed."
+        );
+        let message_names: Vec<String> =
+            vsidl_config.descriptor_mapping.iter().map(|m| m.message_name.clone()).collect();
+        assert_that!(
+            message_names,
+            contains_each![
+                eq("diagnostics.DataItem"),
+                eq("diagnostics.RoutineRequest"),
+                eq("diagnostics.IoData"),
+                eq("diagnostics.EventData")
+            ]
+        );
+    }
+
+    #[test]
+    fn test_generate_runtime_config_specific_bundle_is_isolated_for_manager() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let bundle_name = "Manager";
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.name == bundle_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        // 1. Check unit types: Should only contain "TirePressure" topic
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 1);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            unordered_elements_are![eq(&UnitTypeDescriptorMapping {
+                package_name: TIRE_PACKAGE.to_string(),
+                service_bundle_name: "".to_string(), // deprecated
+                type_name: TIRE_TYPE.to_string(),
+                archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                    message_name: format!("{TIRE_PACKAGE}.{TIRE_TYPE}"),
+                    message_size: 14,
+                    message_count: 8,
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),]
+        );
+    }
+
+    #[test]
+    fn test_generate_runtime_config_specific_bundle_is_isolated_for_monitor() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let bundle_name = "Monitor";
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.name == bundle_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        // 1. Check unit types: Should contain *both* unit types from tire.proto
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 2);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            unordered_elements_are![
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: "TirePressureRange".to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE_PACKAGE}.TirePressureRange"),
+                        message_size: 6,
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: TIRE_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE_PACKAGE}.{TIRE_TYPE}"),
+                        message_size: 14,
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                })
+            ]
+        );
+    }
+
+    #[test]
+    fn test_generate_runtime_config_specific_bundle_is_isolated_for_hello_service() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let bundle_name = "HelloService";
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.name == bundle_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        // 1. Check unit types: Should only contain "HelloInterface" RPC
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 1);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            unordered_elements_are![eq(&UnitTypeDescriptorMapping {
+                package_name: HELLO_SERVICE_PACKAGE.to_string(),
+                service_bundle_name: "".to_string(), // deprecated
+                type_name: HELLO_INTERFACE_TYPE.to_string(),
+                archetype_metadata: Some(Archetype_metadata::RpcMetadata(RpcMetadata {
+                    method_mapping: vec![
+                        RpcMethodMapping {
+                            method_name: "SayHello".to_string(),
+                            argument_message_name: "someip.rpc.HelloMessageRequest".to_string(),
+                            return_message_name: "someip.rpc.HelloMessageResponse".to_string(),
+                            ..Default::default()
+                        },
+                        RpcMethodMapping {
+                            method_name: "Foo".to_string(),
+                            argument_message_name: "google.protobuf.Empty".to_string(),
+                            return_message_name: "google.protobuf.BoolValue".to_string(),
+                            ..Default::default()
+                        },
+                    ],
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),]
+        );
+    }
+
+    #[test]
+    fn test_generate_runtime_config_specific_package_only_sdv_transmission() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let package_name = TIRE_PACKAGE;
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.package(&symbol_table) == package_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        // 1. Check unit types: Should contain *both* bundles from the package
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 2);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            unordered_elements_are![
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: TIRE_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE_PACKAGE}.{TIRE_TYPE}"),
+                        message_size: 14,
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(), // deprecated
+                    type_name: "TirePressureRange".to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE_PACKAGE}.TirePressureRange"),
+                        message_size: 6,
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                })
+            ]
+        );
+    }
+
+    #[test]
+    fn test_write_bytes_to_file_writes_new_file() {
+        // GIVEN
+        let dir = tempdir().expect("Failed to create temp dir");
+        let file_path = dir.path().join("test.bin");
+        let content = b"hello world";
+
+        // WHEN
+        let step = GenerateVsidlConfig;
+        let result = step.write_if_changed(content, &file_path);
+
+        // THEN
+        assert!(result.is_ok());
+        let read_content = fs::read(&file_path).expect("Failed to read file");
+        assert_eq!(read_content, content);
+    }
+
+    #[test]
+    fn test_write_bytes_to_file_overwrites_different_content() {
+        // GIVEN
+        let dir = tempdir().expect("Failed to create temp dir");
+        let file_path = dir.path().join("test.bin");
+        fs::write(&file_path, b"initial content").expect("Failed to write initial file");
+        let new_content = b"new content";
+
+        // WHEN
+        let step = GenerateVsidlConfig;
+        let result = step.write_if_changed(new_content, &file_path);
+
+        // THEN
+        assert!(result.is_ok());
+        let read_content = fs::read(&file_path).expect("Failed to read file");
+        assert_eq!(read_content, new_content);
+    }
+
+    #[test]
+    fn test_write_bytes_to_file_skips_identical_content() {
+        // GIVEN
+        let dir = tempdir().expect("Failed to create temp dir");
+        let file_path = dir.path().join("test.bin");
+        let content = b"same content";
+
+        let step = GenerateVsidlConfig;
+        step.write_if_changed(content, &file_path).expect("First write failed");
+        let metadata_before = fs::metadata(&file_path).unwrap();
+
+        std::thread::sleep(std::time::Duration::from_millis(10));
+
+        // WHEN
+        let result = step.write_if_changed(content, &file_path);
+
+        // THEN
+        assert!(result.is_ok());
+        let metadata_after = fs::metadata(&file_path).unwrap();
+        assert_eq!(metadata_before.modified().unwrap(), metadata_after.modified().unwrap());
+    }
+
+    #[test]
+    fn test_read_proto_from_file_fails_for_bad_data() {
+        // GIVEN
+        let dir = tempdir().expect("Failed to create temp dir");
+        let file_path = dir.path().join("bad.bin");
+        fs::write(&file_path, b"this is not a proto").unwrap();
+
+        // WHEN
+        let result = read_proto_from_file::<VsidlRuntimeConfig>(&file_path);
+
+        // THEN
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Failed to parse proto"));
+    }
+
+    #[test]
+    fn test_read_proto_from_file_fails_for_missing_file() {
+        // GIVEN
+        let dir = tempdir().expect("Failed to create temp dir");
+        let file_path = dir.path().join("missing.bin");
+
+        // WHEN
+        let result = read_proto_from_file::<VsidlRuntimeConfig>(&file_path);
+
+        // THEN
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Failed to read file"));
+    }
+
+    #[test]
+    fn test_generate_runtime_config_specific_bundle_is_isolated_for_other_manager() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let bundle_name = "OtherManager";
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.name == bundle_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 1);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            unordered_elements_are![eq(&UnitTypeDescriptorMapping {
+                package_name: TIRE2_PACKAGE.to_string(),
+                service_bundle_name: "".to_string(),
+                type_name: TIRE2_TYPE.to_string(),
+                archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                    message_name: format!("{TIRE2_PACKAGE}.{TIRE2_TYPE}"),
+                    message_size: 6,
+                    message_count: 8,
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),]
+        );
+    }
+
+    #[test]
+    fn test_generate_runtime_config_specific_bundle_is_isolated_for_other_monitor() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let bundle_name = "OtherMonitor";
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.name == bundle_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 2);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            unordered_elements_are![
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE2_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(),
+                    type_name: TIRE2_RANGE_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE2_PACKAGE}.{TIRE2_RANGE_TYPE}"),
+                        message_size: 6,
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+                eq(&UnitTypeDescriptorMapping {
+                    package_name: TIRE2_PACKAGE.to_string(),
+                    service_bundle_name: "".to_string(),
+                    type_name: TIRE2_TYPE.to_string(),
+                    archetype_metadata: Some(Archetype_metadata::TopicMetadata(TopicMetadata {
+                        message_name: format!("{TIRE2_PACKAGE}.{TIRE2_TYPE}"),
+                        message_size: 6,
+                        message_count: 8,
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                })
+            ]
+        );
+    }
+
+    #[test]
+    fn test_generate_runtime_config_specific_package_only_hello_service() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let package_name = HELLO_SERVICE_PACKAGE;
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.package(&symbol_table) == package_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        assert_eq!(vsidl_config.unit_type_mapping.len(), 1);
+        assert_that!(
+            vsidl_config.unit_type_mapping,
+            unordered_elements_are![eq(&UnitTypeDescriptorMapping {
+                package_name: HELLO_SERVICE_PACKAGE.to_string(),
+                service_bundle_name: "".to_string(),
+                type_name: HELLO_INTERFACE_TYPE.to_string(),
+                archetype_metadata: Some(Archetype_metadata::RpcMetadata(RpcMetadata {
+                    method_mapping: vec![
+                        RpcMethodMapping {
+                            method_name: "SayHello".to_string(),
+                            argument_message_name: "someip.rpc.HelloMessageRequest".to_string(),
+                            return_message_name: "someip.rpc.HelloMessageResponse".to_string(),
+                            ..Default::default()
+                        },
+                        RpcMethodMapping {
+                            method_name: "Foo".to_string(),
+                            argument_message_name: "google.protobuf.Empty".to_string(),
+                            return_message_name: "google.protobuf.BoolValue".to_string(),
+                            ..Default::default()
+                        },
+                    ],
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),]
+        );
+    }
+
+    #[test]
+    fn test_write_bytes_to_file_fails_for_directory() {
+        // GIVEN
+        let dir = tempdir().expect("Failed to create temp dir");
+        let content = b"hello";
+
+        // WHEN
+        let step = GenerateVsidlConfig;
+        let result = step.write_if_changed(content, dir.path());
+
+        // THEN
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_generate_runtime_config_nonexistent_package() {
+        // GIVEN
+        let catalog = build_catalog();
+        let (bundles, symbol_table) = form_bundles(&catalog);
+        let package_name = "ThisPackageDoesNotExist";
+
+        let filtered_bundles: Vec<_> =
+            bundles.iter().filter(|b| b.package(&symbol_table) == package_name).cloned().collect();
+
+        // WHEN
+        let vsidl_config = GenerateVsidlConfig
+            .generate_vsidl_runtime_config(&catalog, &symbol_table, &filtered_bundles, LEGACY_API)
+            .unwrap();
+
+        // THEN
+        assert!(vsidl_config.unit_type_mapping.is_empty());
+        assert!(vsidl_config.descriptor_mapping.is_empty());
+    }
+
+    #[test]
+    fn test_action_generates_apex_and_vm_configs() {
+        let catalog = build_catalog();
+        let (_bundles, symbol_table) = form_bundles(&catalog);
+        let dir = tempdir().expect("Failed to create temp dir");
+        let output_path = dir.path().to_path_buf();
+
+        let cli = Cli {
+            catalog_path: Some(PathBuf::from("catalog")),
+            output_path: Some(output_path.clone()),
+            target_api: LEGACY_API.to_string(),
+            ..Cli::parse_from(["vsidlc", "-c", "unused", "-o", "unused"])
+        };
+
+        let mut state = GeneratorToolState::new(
+            symbol_table,
+            catalog,
+            cli,
+            AndroidBpFileGroups { catalog: vec![], dependencies: vec![], upper_folder: vec![] },
+        );
+
+        let sb_name = "Manager";
+        let mut sb_apex_data = ServiceBundleApexData {
+            name: sb_name.to_string(),
+            full_name: format!("{TIRE_PACKAGE}.{sb_name}"),
+            ..Default::default()
+        };
+        sb_apex_data.resources.insert(
+            "vsidl_schema".to_string(),
+            ResourceData { filename: "vsidl-config.binpb".to_string(), ..Default::default() },
+        );
+
+        state.apex_data.push(ApexData {
+            short_name: "test_apex".to_string(),
+            service_bundles: vec![sb_apex_data],
+            default_vm_name: "test_vm".to_string(),
+            ..Default::default()
+        });
+
+        GenerateVsidlConfig.action(&mut state).expect("Action failed");
+
+        // Verify SB-level config
+        let sb_path =
+            output_path.join(APEX_DIR).join("test_apex").join(sb_name).join("vsidl-config.binpb");
+        assert_that!(sb_path.exists(), eq(true));
+
+        // Verify APEX-level config
+        let apex_path = output_path.join(APEX_DIR).join("test_apex").join("vsidl-config.binpb");
+        assert_that!(apex_path.exists(), eq(true));
+
+        // Verify VM-level config
+        let vm_path = output_path.join(VM_DIR).join("test_vm").join("vsidl-config.binpb");
+        assert_that!(vm_path.exists(), eq(true));
+    }
+}

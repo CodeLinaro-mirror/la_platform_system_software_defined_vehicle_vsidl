@@ -19,5 +19,6 @@
 use clap::Parser;
 
 fn main() -> anyhow::Result<()> {
+    eprintln!("WARNING: vsidl_rc_generator is deprecated. Use 'vsidlc' instead.");
     vsidl_rc_generator::execute(vsidl_rc_generator::Cli::parse())
 }

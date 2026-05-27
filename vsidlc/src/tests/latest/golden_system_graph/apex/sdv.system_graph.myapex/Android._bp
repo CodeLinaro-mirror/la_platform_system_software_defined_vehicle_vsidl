@@ -41,7 +41,9 @@ apex {
         "sdv.system_graph.myapex.Manager.orch.config",
         // Health configuration.
         "sdv.system_graph.myapex.Manager.health_config",
-
+        // APEX-level VSIDL configuration.
+        "sdv.system_graph.myapex.vsidl_config",
+"sdv.system_graph.myapex.Manager.vsidl_schema",
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
     key: "sdv.system_graph.myapex.apex_key",
@@ -78,3 +80,11 @@ linker_config {
     installable: false,
 }
 
+
+// APEX-level VSIDL configuration.
+prebuilt_etc {
+    name: "sdv.system_graph.myapex.vsidl_config",
+    src: "vsidl-config.binpb",
+    filename: "vsidl-config.binpb",
+    installable: false,
+}

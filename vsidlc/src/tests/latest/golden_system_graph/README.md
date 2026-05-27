@@ -56,7 +56,8 @@ Add the module to PRODUCT_PACKAGES by adding:
 ```make
 PRODUCT_PACKAGES += \
     sdv.system_graph.myapex \
-    vm_my_vm_orchestration_configurations
+    vm_my_vm_orchestration_configurations \
+    vm_my_vm_vsidl_config
 ```
 
 1.  Build the project:

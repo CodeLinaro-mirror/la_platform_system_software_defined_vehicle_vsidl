@@ -109,6 +109,7 @@ rust_test_host {
         "src/tests/catalogs/Android.bp",
         "src/tests/latest/**/*",
         ":sdv_vsidl_v1_protos",
+        ":diagnostics_v1_catalog_files_isolated",
     ],
     srcs: [
         "src/tests/latest/golden_tests.rs",
@@ -153,4 +154,29 @@ rust_test_host {
     // have different architecture vsidlc will only be on build-host
     // Note: This is required by libprettyplease.
     host_cross_supported: false,
+}
+
+// This genrule makes sure the files from diagnostics_v1_catalog_files are in a subfolder,
+// not mixed with syntax protos
+genrule {
+    name: "diagnostics_v1_catalog_files_isolated",
+    srcs: [":diagnostics_v1_catalog_files"],
+    // This script captures the inputs and copies them into the requested sub-path layout
+    cmd: "mkdir -p $(genDir)/diagnostics/vsidl/v1 && cp $(in) $(genDir)/diagnostics/vsidl/v1/",
+    // We explicitly tell Soong what the output files look like so it tracks them
+    out: [
+        "diagnostics/vsidl/v1/Android.bp",
+        "diagnostics/vsidl/v1/authentication_service.proto",
+        "diagnostics/vsidl/v1/connection.proto",
+        "diagnostics/vsidl/v1/data_item_service.proto",
+        "diagnostics/vsidl/v1/diagnostics_manager_service.proto",
+        "diagnostics/vsidl/v1/ecu_reset_service.proto",
+        "diagnostics/vsidl/v1/event.proto",
+        "diagnostics/vsidl/v1/fault_listener_service.proto",
+        "diagnostics/vsidl/v1/file_transfer_service.proto",
+        "diagnostics/vsidl/v1/io_control_service.proto",
+        "diagnostics/vsidl/v1/response_code.proto",
+        "diagnostics/vsidl/v1/routine_control_service.proto",
+        "diagnostics/vsidl/v1/security_access_service.proto",
+    ],
 }

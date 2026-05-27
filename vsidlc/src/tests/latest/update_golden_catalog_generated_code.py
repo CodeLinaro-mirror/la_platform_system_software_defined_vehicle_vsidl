@@ -33,6 +33,10 @@ ANDROID_BUILD_TOP = os.path.abspath(ANDROID_BUILD_TOP_ENV_VAR)
 VSIDLC_BASE_DIR = os.path.join(
     ANDROID_BUILD_TOP, 'system', 'software_defined_vehicle', 'vsidl',
     'vsidlc', 'src', 'tests')
+DIAGNOSTICS_CATALOG = os.path.join(
+    ANDROID_BUILD_TOP, 'system', 'software_defined_vehicle',
+    'automotive_services', 'diagnostics', 'vsidl', 'v1'
+)
 VSIDLC_GOLDEN_DIR = os.path.join(VSIDLC_BASE_DIR, 'latest')
 VSIDLC_CATALOGS_DIR = os.path.join(VSIDLC_BASE_DIR, 'catalogs')
 
@@ -154,6 +158,20 @@ if __name__ == "__main__":
 
             rename_files(VSIDLC_OUTPUT_DIR)
             output_dir = os.path.join(VSIDLC_GOLDEN_DIR, "golden_system_graph")
+            if os.path.exists(output_dir):
+                shutil.rmtree(output_dir)
+            os.makedirs(os.path.dirname(output_dir), exist_ok=True)
+            shutil.move(VSIDLC_OUTPUT_DIR, output_dir)
+
+        elif item == "runtime_configs":
+            cmd = process_directory(path)
+            cmd.append("--apex")
+            cmd.extend(["--dependency-catalog-path", DIAGNOSTICS_CATALOG])
+            if run_vsidlc(cmd) != 0:
+                exit(1)
+
+            rename_files(VSIDLC_OUTPUT_DIR)
+            output_dir = os.path.join(VSIDLC_GOLDEN_DIR, "golden_runtime_configs")
             if os.path.exists(output_dir):
                 shutil.rmtree(output_dir)
             os.makedirs(os.path.dirname(output_dir), exist_ok=True)

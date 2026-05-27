@@ -33,6 +33,8 @@ rust_library_host {
         "libvsidlc_cli",
         "libvsidl_v1_parser",
         "libvsidl_v1_proto_rs",
+        "libsdv_vsidl_common",
+        "libsdv_proto_utils",
         "libsdv_vpm_api",
         "libanyhow",
         "libchrono",

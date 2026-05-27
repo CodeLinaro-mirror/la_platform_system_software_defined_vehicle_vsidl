@@ -28,6 +28,7 @@ pub struct ApexData {
     pub permissions: BTreeMap<String, PermissionBundleData>,
     pub use_permissions: bool,
     pub generate_vm_configs: bool,
+    pub has_vsidl_config: bool,
     pub default_vm_name: String,
 }
 

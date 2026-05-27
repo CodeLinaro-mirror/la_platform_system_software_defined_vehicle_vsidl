@@ -53,13 +53,14 @@ use walkdir::{DirEntry, WalkDir};
 ///     middleware generation.
 fn generate(
     symbol_table: SymbolTable,
+    catalog: vsidl_v1_parser::Catalog,
     vsidlc_common_cli: &VsidlcCommonCli,
     cli: Cli,
     filegroups: AndroidBpFileGroups,
 ) -> anyhow::Result<()> {
     purge_output_directories(vsidlc_common_cli, &cli)?;
 
-    rust::generate_middleware(symbol_table, &cli, filegroups)
+    rust::generate_middleware(symbol_table, catalog, &cli, filegroups)
 }
 
 fn purge_output_directories(vsidlc_common_cli: &VsidlcCommonCli, cli: &Cli) -> anyhow::Result<()> {
@@ -227,13 +228,9 @@ fn run_compiler(cli: Cli) -> anyhow::Result<()> {
     };
 
     let symbol_table = vsidlc_common_cli.create_symbol_table_from_catalog(&catalog)?;
+    let filegroups = get_catalog_android_bp(&catalog_path, &catalog.android_bp_files);
 
-    generate(
-        symbol_table,
-        &vsidlc_common_cli,
-        cli,
-        get_catalog_android_bp(&catalog_path, &catalog.android_bp_files),
-    )
+    generate(symbol_table, catalog, &vsidlc_common_cli, cli, filegroups)
 }
 
 fn recursive_execute(cli: Cli) -> anyhow::Result<()> {

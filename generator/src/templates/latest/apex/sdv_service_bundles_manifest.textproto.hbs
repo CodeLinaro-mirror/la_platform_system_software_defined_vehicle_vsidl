@@ -58,13 +58,13 @@ sdv_service_bundle_metadata {
   {{#if this.health}}
   health_config_path: "etc/{{#if this.resources.health.sub_dir}}{{this.resources.health.sub_dir}}/{{/if}}{{this.resources.health.filename}}"
   {{/if}}
-  {{#if this.resources.diagnostics.src}}
+  {{#if this.resources.diagnostics.filename}}
   diagnostics_config_path: "etc/{{#if this.resources.diagnostics.sub_dir}}{{this.resources.diagnostics.sub_dir}}/{{/if}}{{this.resources.diagnostics.filename}}"
   {{/if}}
-  {{#if this.resources.someip.src}}
+  {{#if this.resources.someip.filename}}
   someip_config_path: "etc/{{#if this.resources.someip.sub_dir}}{{this.resources.someip.sub_dir}}/{{/if}}{{this.resources.someip.filename}}"
   {{/if}}
-  {{#if this.resources.vsidl_schema.src}}
+  {{#if this.resources.vsidl_schema.filename}}
   vsidl_schema_path: "etc/{{#if this.resources.vsidl_schema.sub_dir}}{{this.resources.vsidl_schema.sub_dir}}/{{/if}}{{this.resources.vsidl_schema.filename}}"
   {{/if}}
   {{#if this.resources.scheduling.src}}

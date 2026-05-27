@@ -93,7 +93,7 @@ prebuilt_etc {
 }
 {{/if}}
 
-{{#if sb.resources.diagnostics.src}}
+{{#if sb.resources.diagnostics.filename}}
 prebuilt_etc {
     name: "{{sb.resources.diagnostics.target_name}}",
     src: "{{sb.resources.diagnostics.filename}}",
@@ -105,7 +105,7 @@ prebuilt_etc {
 }
 {{/if}}
 
-{{#if sb.resources.someip.src}}
+{{#if sb.resources.someip.filename}}
 prebuilt_etc {
     name: "{{sb.resources.someip.target_name}}",
     src: "{{sb.resources.someip.filename}}",
@@ -117,7 +117,7 @@ prebuilt_etc {
 }
 {{/if}}
 
-{{#if sb.resources.vsidl_schema.src}}
+{{#if sb.resources.vsidl_schema.filename}}
 prebuilt_etc {
     name: "{{sb.resources.vsidl_schema.target_name}}",
     src: "{{sb.resources.vsidl_schema.filename}}",

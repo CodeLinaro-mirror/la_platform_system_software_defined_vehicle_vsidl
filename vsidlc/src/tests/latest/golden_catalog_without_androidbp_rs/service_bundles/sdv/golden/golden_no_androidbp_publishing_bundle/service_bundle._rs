@@ -46,8 +46,7 @@ impl GoldenNoAndroidbpPublishingBundle {
     pub async fn new(
         comms: std::sync::Arc<dyn sdv::mw::Communicate>,
     ) -> sdv::status::SdvResult<Self> {
-        let service = Self { _comms: comms.clone() };
-        Ok(service)
+        Self::builder().set_comms(comms).build().await
     }
     /// returns a Builder for GoldenNoAndroidbpPublishingBundle
     pub fn builder() -> GoldenNoAndroidbpPublishingBundleBuilder {

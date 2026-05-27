@@ -60,11 +60,7 @@ impl GoldenMessageMetadata {
     pub async fn new(
         comms: std::sync::Arc<dyn sdv::mw::Communicate>,
     ) -> sdv::status::SdvResult<Self> {
-        let service = Self {
-            _comms: comms.clone(),
-            diagnostics: Diagnostics::new(comms).await?,
-        };
-        Ok(service)
+        Self::builder().set_comms(comms).build().await
     }
     /// returns a Builder for GoldenMessageMetadata
     pub fn builder() -> GoldenMessageMetadataBuilder {

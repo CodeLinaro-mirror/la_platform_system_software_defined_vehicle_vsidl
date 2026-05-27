@@ -64,27 +64,11 @@ impl GoldenSingleFileGroupUpperFolderServerPublisher {
         comms: std::sync::Arc<dyn sdv::mw::Communicate>,
         servers: (std::sync::Arc<dyn sdv_golden_rpc_tire_status_rpc::Interface>,),
     ) -> sdv::status::SdvResult<Self> {
-        let mut service = Self {
-            _comms: comms.clone(),
-            servers: std::vec::Vec::new(),
-        };
-        service
-            .servers
-            .push(
-                sdv::mw::clientlib::create_server::<
-                    dyn sdv_golden_rpc_tire_status_rpc::Interface,
-                >(
-                        comms.as_ref(),
-                        sdv_golden_rpc_tire_status_rpc::internal::DEFAULT_UNIT_NAME
-                            .to_string(),
-                        sdv_golden_rpc_tire_status_rpc::internal::get_rpc_method_map(
-                            servers.0.clone(),
-                        ),
-                        servers.0.init_server_options(),
-                    )
-                    .await?,
-            );
-        Ok(service)
+        Self::builder()
+            .set_comms(comms)
+            .set_server_sdv_golden_rpc_tire_status(servers.0)
+            .build()
+            .await
     }
     /// returns a Builder for GoldenSingleFileGroupUpperFolderServerPublisher
     pub fn builder() -> GoldenSingleFileGroupUpperFolderServerPublisherBuilder {

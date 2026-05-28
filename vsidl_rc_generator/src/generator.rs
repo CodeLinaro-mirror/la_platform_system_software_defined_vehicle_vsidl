@@ -874,6 +874,11 @@ fn generate_some_ip_mapping(catalog: &Catalog) -> anyhow::Result<SomeipRuntimeCo
             someip_config.some_ip_mapping.push(someip_mapping.clone())
         }
     }
+    for vsidl_entry in &catalog.dependencies_vsidl_files {
+        for someip_mapping in &vsidl_entry.some_ip_mapping {
+            someip_config.some_ip_mapping.push(someip_mapping.clone())
+        }
+    }
     Ok(someip_config)
 }
 

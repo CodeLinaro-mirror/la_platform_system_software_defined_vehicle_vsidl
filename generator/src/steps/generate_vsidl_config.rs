@@ -94,13 +94,8 @@ impl GeneratorStepExecution for GenerateVsidlConfig {
         let symbol_table = &state.symbol_table;
         let catalog = &state.catalog;
 
-        let bundles: Vec<ServiceBundleSymbol> = symbol_table
-            .get_all_service_bundle_symbols()
-            .iter()
-            .filter(|bundle| bundle.source == ServiceBundleSource::CATALOG)
-            .cloned()
-            .cloned()
-            .collect();
+        let bundles: Vec<ServiceBundleSymbol> =
+            symbol_table.get_all_service_bundle_symbols().into_iter().cloned().collect();
 
         // VM level config (full catalog)
         if !bundles.is_empty() {
@@ -147,6 +142,10 @@ impl GeneratorStepExecution for GenerateVsidlConfig {
                 .filter_map(|sb_data| {
                     bundles.iter().find(|b| b.full_name(symbol_table) == sb_data.full_name).cloned()
                 })
+                // Full Catalog VSIDL Configs also include dependency catalogs,
+                // APEX-level and service bundle level configs only consider the
+                // main catalog
+                .filter(|bundle| bundle.source == ServiceBundleSource::CATALOG)
                 .collect();
 
             if filtered_bundles.is_empty() {

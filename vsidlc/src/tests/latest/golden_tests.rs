@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use walkdir::WalkDir;
 
-use vsidlc_mod::{execute, Cli};
+use vsidlc_mod::{Cli, execute};
 
 const GOLDEN_TEST_RUST_OUTPUT_DIR: &str = "golden_test_rust_output";
 const GOLDEN_TEST_GENRULE_OUTPUT_DIR: &str = "golden_test_genrule_output";
@@ -292,6 +292,11 @@ mod test {
             "./src/tests/catalogs/catalog_with_subfolder",
             "",
             "./src/tests/latest/golden_catalog_with_subfolder_rs",
+        ),
+        (
+            "./src/tests/catalogs/catalog_multiple_servers",
+            "",
+            "./src/tests/latest/golden_catalog_multiple_servers_rs",
         ),
     ];
 

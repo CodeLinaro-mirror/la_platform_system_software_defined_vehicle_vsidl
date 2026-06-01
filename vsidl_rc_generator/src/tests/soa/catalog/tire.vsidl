@@ -59,4 +59,9 @@ service_bundle {
         message: "TirePressure"
         topic: "pressure-front-right"
     }
+
+    subscriber {
+        message: "SubscriberOnlyMessage"
+        topic: "subscriber-topic"
+    }
 }

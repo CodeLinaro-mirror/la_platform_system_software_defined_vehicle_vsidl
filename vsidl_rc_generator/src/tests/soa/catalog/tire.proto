@@ -21,3 +21,5 @@ package sdv.tests.soa.transmission;
 message TirePressure { uint32 pressure = 1; }
 
 message TireTemperature { uint32 temperature = 1; }
+
+message SubscriberOnlyMessage { uint32 value = 1; }

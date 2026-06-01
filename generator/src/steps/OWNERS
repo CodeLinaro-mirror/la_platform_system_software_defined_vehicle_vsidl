@@ -1,0 +1,3 @@
+per-file *diagnostics* = file:platform/system/software_defined_vehicle/automotive_services:main:/diagnostics/OWNERS
+per-file *someip* = file:platform/system/software_defined_vehicle/some_ip:main:/OWNERS
+per-file generate_vsidl_config.rs = file:platform/system/software_defined_vehicle/vsidl:main:/provider/OWNERS

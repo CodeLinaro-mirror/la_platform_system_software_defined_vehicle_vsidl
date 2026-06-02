@@ -28,23 +28,36 @@ macro_rules! define_common_templates {
             /* General Templates */
             ("copyright", include_str!(concat!($prefix, "/copyright.hbs"))),
             ("do_not_edit_warning", include_str!(concat!($prefix, "/do_not_edit_warning.hbs"))),
-
             /* VSIDL Templates */
             ("main_android_bp", include_str!(concat!($prefix, "/main_android_bp.hbs"))),
-            ("service_bundle", include_str!(concat!($prefix, "/generated_rs/service_bundles/service_bundle.hbs"))),
-            ("android_bp", include_str!(concat!($prefix, "/generated_rs/service_bundles/android_bp.hbs"))),
+            (
+                "service_bundle",
+                include_str!(concat!($prefix, "/generated_rs/service_bundles/service_bundle.hbs")),
+            ),
+            (
+                "android_bp",
+                include_str!(concat!($prefix, "/generated_rs/service_bundles/android_bp.hbs")),
+            ),
             ("rpc_service", include_str!(concat!($prefix, "/generated_rs/rpc/rpc_service.hbs"))),
             ("rpc/android_bp", include_str!(concat!($prefix, "/generated_rs/rpc/android_bp.hbs"))),
-
             /* RPC Service Partials */
-            ("rpc/internal/mod", include_str!(concat!($prefix, "/generated_rs/rpc/internal/mod.hbs"))),
+            (
+                "rpc/internal/mod",
+                include_str!(concat!($prefix, "/generated_rs/rpc/internal/mod.hbs")),
+            ),
             (
                 "rpc/internal/functions/get_method_map",
-                include_str!(concat!($prefix, "/generated_rs/rpc/internal/functions/get_method_map.hbs")),
+                include_str!(concat!(
+                    $prefix,
+                    "/generated_rs/rpc/internal/functions/get_method_map.hbs"
+                )),
             ),
             (
                 "rpc/internal/functions/get_rpc_method_map",
-                include_str!(concat!($prefix, "/generated_rs/rpc/internal/functions/get_rpc_method_map.hbs")),
+                include_str!(concat!(
+                    $prefix,
+                    "/generated_rs/rpc/internal/functions/get_rpc_method_map.hbs"
+                )),
             ),
             (
                 "rpc/interface/functions/method",
@@ -52,7 +65,10 @@ macro_rules! define_common_templates {
             ),
             (
                 "rpc/interface/functions/init_server_options",
-                include_str!(concat!($prefix, "/generated_rs/rpc/interface/functions/init_server_options.hbs")),
+                include_str!(concat!(
+                    $prefix,
+                    "/generated_rs/rpc/interface/functions/init_server_options.hbs"
+                )),
             ),
             (
                 "rpc/client/functions/method",
@@ -60,7 +76,10 @@ macro_rules! define_common_templates {
             ),
             (
                 "rpc/impl_rpc_client/functions/new",
-                include_str!(concat!($prefix, "/generated_rs/rpc/impl_rpc_client/functions/new.hbs")),
+                include_str!(concat!(
+                    $prefix,
+                    "/generated_rs/rpc/impl_rpc_client/functions/new.hbs"
+                )),
             ),
             (
                 "rpc/impl_unit_type/unit_type",
@@ -70,60 +89,30 @@ macro_rules! define_common_templates {
                 "rpc/impl_debug/fmt",
                 include_str!(concat!($prefix, "/generated_rs/rpc/impl_debug/fmt.hbs")),
             ),
-
             /* Service Bundle Functions */
             (
                 "service_bundles/functions/new",
                 include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/new.hbs")),
             ),
-            (
-                "service_bundles/functions/create_rpc_client",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/create_rpc_client.hbs")),
-            ),
-            (
-                "service_bundles/functions/create_server_registration_event_stream",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/create_server_registration_event_stream.hbs")),
-            ),
-            (
-                "service_bundles/functions/create_subscriber",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/create_subscriber.hbs")),
-            ),
-            (
-                "service_bundles/functions/create_observer",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/create_observer.hbs")),
-            ),
-            (
-                "service_bundles/functions/create_history",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/create_history.hbs")),
-            ),
-            (
-                "service_bundles/functions/create_instant_reader",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/create_instant_reader.hbs")),
-            ),
-            (
-                "service_bundles/functions/find_publication",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/find_publication.hbs")),
-            ),
-            (
-                "service_bundles/functions/create_registration_event_stream",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/create_registration_event_stream.hbs")),
-            ),
-            (
-                "service_bundles/functions/fill_publication_channels",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/fill_publication_channels.hbs")),
-            ),
-
             /* Service Bundle Modules */
             (
                 "service_bundles/publisher/publisher",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/publisher/publisher.hbs")),
+                include_str!(concat!(
+                    $prefix,
+                    "/generated_rs/service_bundles/publisher/publisher.hbs"
+                )),
             ),
             (
                 "service_bundles/subscriber/subscriber",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/subscriber/subscriber.hbs")),
+                include_str!(concat!(
+                    $prefix,
+                    "/generated_rs/service_bundles/subscriber/subscriber.hbs"
+                )),
             ),
-            ("service_bundles/struct", include_str!(concat!($prefix, "/generated_rs/service_bundles/struct.hbs"))),
-
+            (
+                "service_bundles/struct",
+                include_str!(concat!($prefix, "/generated_rs/service_bundles/struct.hbs")),
+            ),
             /* Diagnostics */
             ("diagnostics", include_str!("../diagnostics/templates/diagnostics.hbs")),
             ("data_item_server", include_str!("../diagnostics/templates/server/data_item.hbs")),
@@ -140,22 +129,10 @@ macro_rules! define_common_templates {
                 "routine_handler_types_list",
                 include_str!("../diagnostics/templates/routine_control/types_list.hbs"),
             ),
-            (
-                "apex_android_bp",
-                include_str!(concat!($prefix, "/apex/Android.bp.hbs")),
-            ),
-            (
-                "apex_manifest_json",
-                include_str!(concat!($prefix, "/apex/apex_manifest.json.hbs")),
-            ),
-            (
-                "file_contexts",
-                include_str!(concat!($prefix, "/apex/file_contexts.hbs")),
-            ),
-            (
-                "linker_config_json",
-                include_str!(concat!($prefix, "/apex/linker.config.json.hbs")),
-            ),
+            ("apex_android_bp", include_str!(concat!($prefix, "/apex/Android.bp.hbs"))),
+            ("apex_manifest_json", include_str!(concat!($prefix, "/apex/apex_manifest.json.hbs"))),
+            ("file_contexts", include_str!(concat!($prefix, "/apex/file_contexts.hbs"))),
+            ("linker_config_json", include_str!(concat!($prefix, "/apex/linker.config.json.hbs"))),
             (
                 "sdv_service_bundles_manifest",
                 include_str!(concat!($prefix, "/apex/sdv_service_bundles_manifest.textproto.hbs")),
@@ -164,20 +141,10 @@ macro_rules! define_common_templates {
                 "service_bundle_configs_android_bp",
                 include_str!(concat!($prefix, "/apex/service_bundle_configs_android_bp.hbs")),
             ),
-            (
-                "vm_configs_android_bp",
-                include_str!(concat!($prefix, "/vm/Android.bp.hbs")),
-            ),
-
+            ("vm_configs_android_bp", include_str!(concat!($prefix, "/vm/Android.bp.hbs"))),
             /* Services Templates */
-            (
-                "services_android_bp",
-                include_str!(concat!($prefix, "/services/Android.bp.hbs")),
-            ),
-            (
-                "services_main_rs",
-                include_str!(concat!($prefix, "/services/main.rs.hbs")),
-            ),
+            ("services_android_bp", include_str!(concat!($prefix, "/services/Android.bp.hbs"))),
+            ("services_main_rs", include_str!(concat!($prefix, "/services/main.rs.hbs"))),
         ];
     };
 }
@@ -309,6 +276,60 @@ const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
     (
         "service_bundles/functions/add_server",
         include_str!("../templates/pdk29/generated_rs/service_bundles/functions/add_server.hbs"),
+    ),
+    (
+        "service_bundles/functions/create_rpc_client",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/create_rpc_client.hbs"
+        ),
+    ),
+    (
+        "service_bundles/functions/create_server_registration_event_stream",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/create_server_registration_event_stream.hbs"
+        ),
+    ),
+    (
+        "service_bundles/functions/create_subscriber",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/create_subscriber.hbs"
+        ),
+    ),
+    (
+        "service_bundles/functions/create_observer",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/create_observer.hbs"
+        ),
+    ),
+    (
+        "service_bundles/functions/create_history",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/create_history.hbs"
+        ),
+    ),
+    (
+        "service_bundles/functions/create_instant_reader",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/create_instant_reader.hbs"
+        ),
+    ),
+    (
+        "service_bundles/functions/find_publication",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/find_publication.hbs"
+        ),
+    ),
+    (
+        "service_bundles/functions/create_registration_event_stream",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/create_registration_event_stream.hbs"
+        ),
+    ),
+    (
+        "service_bundles/functions/fill_publication_channels",
+        include_str!(
+            "../templates/pdk29/generated_rs/service_bundles/functions/fill_publication_channels.hbs"
+        ),
     ),
     (
         "service_bundles/subscriber/impl_metadata/impl",

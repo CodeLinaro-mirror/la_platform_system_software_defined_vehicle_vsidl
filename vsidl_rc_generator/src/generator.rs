@@ -27,6 +27,7 @@ use vsidl_v1_parser::proto_message_symbol::ProtoMessageSymbol;
 use vsidl_v1_parser::proto_publication_symbol::ProtoPublicationSymbol;
 use vsidl_v1_parser::proto_rpc_service_symbol::ProtoRpcServiceSymbol;
 use vsidl_v1_parser::publisher_symbol::PublisherSymbol;
+use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
 use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSymbol;
 
 use crate::android_bp;
@@ -118,6 +119,7 @@ pub fn generate_runtime_config(
         }
 
         (None, None) => {
+            // In this case, we are generating a VM-wide runtime config file, so we do not filter out any bundles.
             generate_for_all_bundles(catalog, symbol_table, bundles, output_path, target_api)
         }
 
@@ -168,6 +170,7 @@ fn generate_for_package_and_bundle(
 ) -> anyhow::Result<()> {
     let filtered_bundles = bundles
         .iter()
+        .filter(|service_bundle| service_bundle.source == ServiceBundleSource::CATALOG)
         .filter(|service_bundle| service_bundle.package(symbol_table) == package_name)
         .filter(|service_bundle| service_bundle.name == service_bundle_name)
         .cloned()
@@ -212,6 +215,7 @@ fn generate_for_package(
 ) -> anyhow::Result<()> {
     let filtered_bundles = bundles
         .iter()
+        .filter(|service_bundle| service_bundle.source == ServiceBundleSource::CATALOG)
         .filter(|service_bundle| service_bundle.package(symbol_table) == package_name)
         .cloned()
         .collect::<Vec<_>>();
@@ -870,6 +874,11 @@ fn generate_some_ip_mapping_to_file(catalog: &Catalog, path: &Path) -> anyhow::R
 fn generate_some_ip_mapping(catalog: &Catalog) -> anyhow::Result<SomeipRuntimeConfig> {
     let mut someip_config = SomeipRuntimeConfig::new();
     for (_, vsidl_entry) in &catalog.catalog_vsidl_files {
+        for someip_mapping in &vsidl_entry.some_ip_mapping {
+            someip_config.some_ip_mapping.push(someip_mapping.clone())
+        }
+    }
+    for vsidl_entry in &catalog.dependencies_vsidl_files {
         for someip_mapping in &vsidl_entry.some_ip_mapping {
             someip_config.some_ip_mapping.push(someip_mapping.clone())
         }

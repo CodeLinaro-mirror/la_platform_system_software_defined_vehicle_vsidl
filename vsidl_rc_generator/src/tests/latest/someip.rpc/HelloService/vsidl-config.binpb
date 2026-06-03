@@ -5,10 +5,10 @@ someip.rpcHelloInterface*Ü
 K
 SayHellosomeip.rpc.HelloMessageRequestsomeip.rpc.HelloMessageResponse
 7
-Foogoogle.protobuf.Emptygoogle.protobuf.BoolValue6
-someip.rpc.HelloMessageRequesthello_messages.proto7
-someip.rpc.HelloMessageResponsehello_messages.proto,
-someip.rpc.HelloInterfacehello_rpc.protoè
+Foogoogle.protobuf.Emptygoogle.protobuf.BoolValue,
+someip.rpc.HelloInterfacehello_rpc.proto7
+someip.rpc.HelloMessageResponsehello_messages.proto6
+someip.rpc.HelloMessageRequesthello_messages.protoè
 hello_messages.proto
 someip.rpc"/
 HelloMessageRequest

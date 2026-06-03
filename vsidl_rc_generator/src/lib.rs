@@ -152,13 +152,8 @@ pub fn execute(cli: Cli) -> anyhow::Result<()> {
     let catalog = catalog; // make catalog immutable
     let symbol_table = vcli.create_symbol_table_from_catalog(&catalog)?;
 
-    let mut bundles: Vec<ServiceBundleSymbol> = symbol_table
-        .get_all_service_bundle_symbols()
-        .iter()
-        .filter(|bundle| bundle.source == ServiceBundleSource::CATALOG)
-        .cloned()
-        .cloned()
-        .collect();
+    let mut bundles: Vec<ServiceBundleSymbol> =
+        symbol_table.get_all_service_bundle_symbols().iter().cloned().cloned().collect();
     bundles.sort_by_key(|sb| sb.file_path.clone());
 
     let output_path = cli.output_path.as_path();
@@ -186,20 +181,23 @@ pub fn execute(cli: Cli) -> anyhow::Result<()> {
             package_name,
             &cli.target_api,
         )?,
-        Variant::RuntimeConfigPrebuilts => crate::generator::generate_runtime_config_prebuilts(
-            cli.catalog_path.as_path(),
-            &catalog,
-            &symbol_table,
-            &bundles,
-            output_path,
-            &filegroup.unwrap(),
-            &dependencies,
-            &vec![
-                "This file was generated using the following command:".to_owned(),
-                get_cli_command_string(&cli),
-            ],
-            &cli.target_api,
-        )?,
+        Variant::RuntimeConfigPrebuilts => {
+            bundles.retain(|bundle| bundle.source == ServiceBundleSource::CATALOG);
+            crate::generator::generate_runtime_config_prebuilts(
+                cli.catalog_path.as_path(),
+                &catalog,
+                &symbol_table,
+                &bundles,
+                output_path,
+                &filegroup.unwrap(),
+                &dependencies,
+                &vec![
+                    "This file was generated using the following command:".to_owned(),
+                    get_cli_command_string(&cli),
+                ],
+                &cli.target_api,
+            )?
+        }
     };
 
     Ok(())

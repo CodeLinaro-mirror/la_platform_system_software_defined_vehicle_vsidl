@@ -12,8 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use serde_derive::Serialize;
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
+use vsidl_v1::syntax::host::vm::service_bundle_instance::{Health, QualityOfService};
 
 #[derive(Serialize, Clone, Default)]
 pub struct ApexData {
@@ -53,7 +54,18 @@ pub struct ServiceBundleApexData {
     pub native_library_path: String,
     pub metadata: Vec<MetadataData>,
     pub all_instances: Vec<String>,
-    pub health: Option<HealthConfigData>,
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto_opt",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto_opt",
+        default
+    )]
+    pub health: Option<Health>,
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto_vec",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto_vec",
+        default
+    )]
+    pub qos: Vec<QualityOfService>,
     pub resources: BTreeMap<String, ResourceData>,
 }
 
@@ -83,23 +95,18 @@ pub struct ServiceBundleInstanceApexData {
     pub states: Vec<OrchestrationStateApexData>,
     pub orchestration: ResourceData,
     pub health_resource: ResourceData,
-    pub health: Option<HealthConfigData>,
-}
-
-#[derive(Serialize, Clone, Default)]
-pub struct HealthConfigData {
-    pub initial_delay_ms: u64,
-    pub period_ms: u64,
-    pub num_periods: u64,
-    pub task_duration_ms: u64,
-    pub qos_topics: Vec<QosTopicConfigData>,
-}
-
-#[derive(Serialize, Clone, Default)]
-pub struct QosTopicConfigData {
-    pub topic: String,
-    pub qos_period_threshold_ms: Option<u64>,
-    pub qos_latency_threshold_ms: Option<u64>,
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto_opt",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto_opt",
+        default
+    )]
+    pub health: Option<Health>,
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto_vec",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto_vec",
+        default
+    )]
+    pub qos: Vec<QualityOfService>,
 }
 
 #[derive(Serialize, Clone, Default)]

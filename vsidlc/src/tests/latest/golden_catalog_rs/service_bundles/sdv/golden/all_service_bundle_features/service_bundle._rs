@@ -155,7 +155,7 @@ impl AllServiceBundleFeaturesBuilder {
         let mut service = AllServiceBundleFeatures {
             _comms: comms.clone(),
             servers: std::vec::Vec::new(),
-            diagnostics: Diagnostics::new(comms).await?,
+            diagnostics: Diagnostics::new(comms.clone()).await?,
         };
         if let Some(server) = self.server_dummy_rpc {
             service

@@ -64,7 +64,7 @@ impl GoldenDiagnosticsBuilder {
             })?;
         let service = GoldenDiagnostics {
             _comms: comms.clone(),
-            diagnostics: Diagnostics::new(comms).await?,
+            diagnostics: Diagnostics::new(comms.clone()).await?,
         };
         Ok(service)
     }

@@ -31,7 +31,7 @@ pub async fn build(self) -> sdv::status::SdvResult<{{../service_bundle_name}}> {
         servers: std::vec::Vec::new(),
         {{/if}}
         {{#if has_diagnostics}}
-        diagnostics: Diagnostics::new(comms).await?,
+        diagnostics: Diagnostics::new(comms.clone()).await?,
         {{/if}}
     };
 

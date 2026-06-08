@@ -19,6 +19,7 @@ use std::pin::Pin;
 pub mod internal {
     //! Those are internal symbols utilized by the middleware. Please refrain from using them.
     /// Default unit name for of a service unit implementing TireStatus service
+    #[deprecated(since = "2.0.0", note = "No longer used.")]
     pub const DEFAULT_UNIT_NAME: &str = "sdv-golden-rpc-tire-status";
     /// Creates a method map for an object which implements the RPC service trait
     /// This method map includes only unary RPC methods.

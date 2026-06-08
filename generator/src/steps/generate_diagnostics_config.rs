@@ -33,13 +33,11 @@ impl GeneratorStepExecution for GenerateDiagnosticsConfig {
         let symbol_table = &state.symbol_table;
         let bundles = symbol_table.get_all_service_bundle_symbols();
 
-        for apex_data in &state.apex_data {
-            for sb_data in &apex_data.service_bundles {
-                if let Some(res) = sb_data.resources.get("diagnostics") {
-                    let service_bundle_symbol = bundles
-                        .iter()
-                        .find(|b| b.full_name(symbol_table) == sb_data.full_name)
-                        .cloned();
+        for apex in &state.apex_data {
+            for sb in &apex.service_bundles {
+                if let Some(res) = sb.resources.get("diagnostics") {
+                    let service_bundle_symbol =
+                        bundles.iter().find(|b| b.full_name(symbol_table) == sb.full_name).cloned();
 
                     if let Some(symbol) = service_bundle_symbol {
                         if symbol.diagnostics_info.is_none() {
@@ -56,8 +54,8 @@ impl GeneratorStepExecution for GenerateDiagnosticsConfig {
                             .clone()
                             .unwrap_or_default()
                             .join(APEX_DIR)
-                            .join(&apex_data.short_name)
-                            .join(&sb_data.name);
+                            .join(&apex.name)
+                            .join(&sb.name);
 
                         let path = sb_dir.join(&res.filename);
                         std::fs::create_dir_all(path.parent().unwrap())?;

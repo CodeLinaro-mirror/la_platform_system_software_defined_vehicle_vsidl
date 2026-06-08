@@ -15,10 +15,12 @@
 use crate::generator::APEX_DIR;
 use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
+use crate::steps::apex_data::ApexData;
 use crate::util::write_bytes_to_file;
 use anyhow::Result;
 use serde_json::json;
 use std::fs;
+use std::path::Path;
 
 pub struct GenerateAuthzConfigs;
 
@@ -30,16 +32,16 @@ impl GeneratorStepExecution for GenerateAuthzConfigs {
     fn action(&self, state: &mut GeneratorToolState) -> Result<()> {
         let output_path = state.cli.output_path.clone().unwrap_or_default();
 
-        for data in &state.apex_data {
-            if data.service_bundles.is_empty() {
+        for apex in &state.apex_data {
+            if apex.service_bundles.is_empty() {
                 continue;
             }
 
-            if data.use_permissions {
-                self.generate_permissions_files(&output_path, state, data)?;
+            if apex.use_permissions {
+                self.generate_permissions_files(&output_path, state, apex)?;
             } else {
-                let apex_dir = output_path.join(APEX_DIR).join(&data.short_name);
-                self.generate_acl_files(&apex_dir, state, data)?;
+                let apex_dir = output_path.join(APEX_DIR).join(&apex.name);
+                self.generate_acl_files(&apex_dir, state, apex)?;
             }
         }
 
@@ -50,15 +52,15 @@ impl GeneratorStepExecution for GenerateAuthzConfigs {
 impl GenerateAuthzConfigs {
     fn generate_acl_files(
         &self,
-        apex_dir: &std::path::Path,
+        apex_dir: &Path,
         state: &GeneratorToolState,
-        data: &crate::steps::apex_data::ApexData,
+        apex: &ApexData,
     ) -> Result<()> {
         fs::create_dir_all(apex_dir)?;
         let handlebars = state.handlebars.as_ref().unwrap();
 
-        let acl_file_name = format!("{}_acls.textproto", data.package_name);
-        let acl_content = handlebars.render("service_bundles_acls", data)?;
+        let acl_file_name = format!("{}_acls.textproto", apex.name);
+        let acl_content = handlebars.render("service_bundles_acls", apex)?;
         write_bytes_to_file(
             &acl_content,
             &apex_dir.join(acl_file_name),
@@ -71,28 +73,28 @@ impl GenerateAuthzConfigs {
 
     fn generate_permissions_files(
         &self,
-        output_path: &std::path::Path,
+        output_path: &Path,
         state: &GeneratorToolState,
-        data: &crate::steps::apex_data::ApexData,
+        apex: &ApexData,
     ) -> Result<()> {
         let handlebars = state.handlebars.as_ref().unwrap();
 
-        for sb in &data.service_bundles {
+        for sb in &apex.service_bundles {
             let authz_res = sb.resources.get("authz").unwrap();
             if authz_res.src.is_some() {
                 continue;
             }
 
-            let sb_dir = output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name);
+            let sb_dir = output_path.join(APEX_DIR).join(&apex.name).join(&sb.name);
             fs::create_dir_all(&sb_dir)?;
 
-            let content = if let Some(bundle_perms) = data.permissions.get(&sb.full_name) {
+            let content = if let Some(bundle_perms) = apex.permissions.get(&sb.full_name) {
                 let mut template_data = json!(bundle_perms);
-                template_data.as_object_mut().unwrap().insert("year".to_string(), json!(data.year));
+                template_data.as_object_mut().unwrap().insert("year".to_string(), json!(apex.year));
                 handlebars.render("service_bundle_permissions", &template_data)?
             } else {
                 let empty_perms = json!({
-                    "year": data.year,
+                    "year": apex.year,
                     "publishers": [],
                     "subscribers": [],
                     "servers": [],

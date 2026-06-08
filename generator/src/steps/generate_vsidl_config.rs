@@ -135,8 +135,8 @@ impl GeneratorStepExecution for GenerateVsidlConfig {
         }
 
         // APEX level config
-        for apex_data in &state.apex_data {
-            let filtered_bundles: Vec<ServiceBundleSymbol> = apex_data
+        for apex in &state.apex_data {
+            let filtered_bundles: Vec<ServiceBundleSymbol> = apex
                 .service_bundles
                 .iter()
                 .filter_map(|sb_data| {
@@ -168,18 +168,13 @@ impl GeneratorStepExecution for GenerateVsidlConfig {
 
             let bytes = runtime_config.write_to_bytes()?;
 
-            let apex_dir = state
-                .cli
-                .output_path
-                .clone()
-                .unwrap_or_default()
-                .join(APEX_DIR)
-                .join(&apex_data.short_name);
+            let apex_dir =
+                state.cli.output_path.clone().unwrap_or_default().join(APEX_DIR).join(&apex.name);
             let apex_path = apex_dir.join("vsidl-config.binpb");
             std::fs::create_dir_all(&apex_dir)?;
             self.write_if_changed(&bytes, &apex_path)?;
 
-            for sb in &apex_data.service_bundles {
+            for sb in &apex.service_bundles {
                 if let Some(res) = sb.resources.get("vsidl_schema") {
                     let sb_dir = state
                         .cli
@@ -187,7 +182,7 @@ impl GeneratorStepExecution for GenerateVsidlConfig {
                         .clone()
                         .unwrap_or_default()
                         .join(APEX_DIR)
-                        .join(&apex_data.short_name)
+                        .join(&apex.name)
                         .join(&sb.name);
 
                     let path = sb_dir.join(&res.filename);
@@ -1619,7 +1614,7 @@ mod tests {
         );
 
         state.apex_data.push(ApexData {
-            short_name: "test_apex".to_string(),
+            name: "test_apex".to_string(),
             service_bundles: vec![sb_apex_data],
             default_vm_name: "test_vm".to_string(),
             ..Default::default()

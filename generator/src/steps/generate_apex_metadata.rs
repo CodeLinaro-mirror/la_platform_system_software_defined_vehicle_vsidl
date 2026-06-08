@@ -34,15 +34,15 @@ impl GeneratorStepExecution for GenerateApexMetadata {
         let apex_dir_base = output_path.join(APEX_DIR);
         let handlebars = state.handlebars.as_ref().unwrap();
 
-        for data in &state.apex_data {
-            let apex_dir = apex_dir_base.join(&data.short_name);
+        for apex in &state.apex_data {
+            let apex_dir = apex_dir_base.join(&apex.name);
 
             fs::create_dir_all(&apex_dir)?;
 
-            let created_private = self.create_private_key(&data.package_name, &apex_dir)?;
-            let pubkey_path = apex_dir.join(format!("{}.avbpubkey", data.package_name));
+            let created_private = self.create_private_key(&apex.name, &apex_dir)?;
+            let pubkey_path = apex_dir.join(format!("{}.avbpubkey", apex.name));
             if created_private || !pubkey_path.exists() {
-                self.extract_public_key(&data.package_name, &apex_dir)?;
+                self.extract_public_key(&apex.name, &apex_dir)?;
             }
 
             let templates = [
@@ -54,7 +54,7 @@ impl GeneratorStepExecution for GenerateApexMetadata {
             ];
 
             for (template, filename) in templates {
-                let content = handlebars.render(template, data)?;
+                let content = handlebars.render(template, apex)?;
                 write_bytes_to_file(
                     &content,
                     &apex_dir.join(filename),
@@ -64,14 +64,14 @@ impl GeneratorStepExecution for GenerateApexMetadata {
             }
 
             // Generate subfolder Android.bp for each service bundle
-            for sb in &data.service_bundles {
+            for sb in &apex.service_bundles {
                 let sb_dir = apex_dir.join(&sb.name);
                 fs::create_dir_all(&sb_dir)?;
 
                 let template_data = json!({
-                    "year": data.year,
+                    "year": apex.year,
                     "sb": sb,
-                    "use_permissions": data.use_permissions,
+                    "use_permissions": apex.use_permissions,
                 });
 
                 let content =

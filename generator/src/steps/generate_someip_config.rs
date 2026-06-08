@@ -37,8 +37,8 @@ impl GeneratorStepExecution for GenerateSomeipConfig {
 
         let bytes = someip_config.write_to_bytes()?;
 
-        for apex_data in &state.apex_data {
-            for sb in &apex_data.service_bundles {
+        for apex in &state.apex_data {
+            for sb in &apex.service_bundles {
                 if let Some(res) = sb.resources.get("someip") {
                     let sb_dir = state
                         .cli
@@ -46,7 +46,7 @@ impl GeneratorStepExecution for GenerateSomeipConfig {
                         .clone()
                         .unwrap_or_default()
                         .join(APEX_DIR)
-                        .join(&apex_data.short_name)
+                        .join(&apex.name)
                         .join(&sb.name);
 
                     let path = sb_dir.join(&res.filename);

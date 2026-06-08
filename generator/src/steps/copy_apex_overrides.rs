@@ -35,11 +35,7 @@ impl GeneratorStepExecution for CopyApexOverrides {
                 continue;
             }
 
-            let apex_dir = if data.short_name.is_empty() {
-                output_path.join(APEX_DIR)
-            } else {
-                output_path.join(APEX_DIR).join(&data.short_name)
-            };
+            let apex_dir = output_path.join(APEX_DIR).join(&data.short_name);
 
             for sb in &data.service_bundles {
                 for resource in sb.resources.values() {

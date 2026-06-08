@@ -41,11 +41,8 @@ impl GeneratorStepExecution for GenerateHealthConfigs {
             for sb in &data.service_bundles {
                 if let (Some(_), Some(health_res)) = (&sb.health, sb.resources.get("health")) {
                     if health_res.src.is_none() {
-                        let sb_dir = if data.short_name.is_empty() {
-                            output_path.join(APEX_DIR).join(&sb.name)
-                        } else {
-                            output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name)
-                        };
+                        let sb_dir =
+                            output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name);
                         fs::create_dir_all(&sb_dir)?;
 
                         let template_data = json!({

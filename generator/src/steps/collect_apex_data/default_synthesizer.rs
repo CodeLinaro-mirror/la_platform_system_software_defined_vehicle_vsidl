@@ -62,9 +62,9 @@ impl DefaultSynthesizer {
 
         Ok(ApexData {
             year: get_current_year(),
-            package_name,
+            package_name: package_name.clone(),
             base_package_name,
-            short_name: "".to_string(), // Default config doesn't use short_name for dir
+            short_name: package_name,
             service_bundle_names,
             service_bundles,
             vms,

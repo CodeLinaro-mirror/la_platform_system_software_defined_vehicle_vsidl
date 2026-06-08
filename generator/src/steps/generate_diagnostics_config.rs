@@ -50,24 +50,14 @@ impl GeneratorStepExecution for GenerateDiagnosticsConfig {
                             self.generate_diagnostics_declaration_config(symbol);
                         let bytes = diagnostics_declaration.write_to_bytes()?;
 
-                        let sb_dir = if apex_data.short_name.is_empty() {
-                            state
-                                .cli
-                                .output_path
-                                .clone()
-                                .unwrap_or_default()
-                                .join(APEX_DIR)
-                                .join(&sb_data.name)
-                        } else {
-                            state
-                                .cli
-                                .output_path
-                                .clone()
-                                .unwrap_or_default()
-                                .join(APEX_DIR)
-                                .join(&apex_data.short_name)
-                                .join(&sb_data.name)
-                        };
+                        let sb_dir = state
+                            .cli
+                            .output_path
+                            .clone()
+                            .unwrap_or_default()
+                            .join(APEX_DIR)
+                            .join(&apex_data.short_name)
+                            .join(&sb_data.name);
 
                         let path = sb_dir.join(&res.filename);
                         std::fs::create_dir_all(path.parent().unwrap())?;

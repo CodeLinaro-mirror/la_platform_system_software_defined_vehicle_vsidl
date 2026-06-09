@@ -135,7 +135,9 @@ impl ShadowWorkspace {
         }
 
         let abs_src = std::fs::canonicalize(&abs_path).unwrap_or(abs_path);
-        symlink(&abs_src, &dst)?;
+        if abs_src.exists() {
+            symlink(&abs_src, &dst)?;
+        }
         Ok(())
     }
 

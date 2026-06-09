@@ -87,6 +87,27 @@ pub fn lsp_server_start(cli: Cli) -> anyhow::Result<()> {
     let _initialization_params = connection.initialize(server_capabilities)?;
     let rt = Runtime::new()?;
 
+    // Dynamically register workspace/didChangeWatchedFiles
+    let watchers = vec![
+        FileSystemWatcher {
+            glob_pattern: GlobPattern::String("**/*.vsidl".to_string()),
+            kind: None, // catch all
+        },
+        FileSystemWatcher {
+            glob_pattern: GlobPattern::String("**/*.proto".to_string()),
+            kind: None, // catch all
+        },
+    ];
+    let registration_options = DidChangeWatchedFilesRegistrationOptions { watchers };
+    let registration = Registration {
+        id: "workspace/didChangeWatchedFiles".to_string(),
+        method: "workspace/didChangeWatchedFiles".to_string(),
+        register_options: Some(serde_json::to_value(registration_options).unwrap()),
+    };
+    let params = RegistrationParams { registrations: vec![registration] };
+    let req = lsp_server::Request::new(1.into(), "client/registerCapability".to_string(), params);
+    let _ = connection.sender.send(Message::Request(req));
+
     let state = Arc::new(ServerState::new(cli, Arc::new(connection)));
     lsp_server_loop(state, &rt)?;
 
@@ -312,6 +333,60 @@ async fn handle_notification(state: Arc<ServerState>, not: lsp_server::Notificat
                 }
             }
         }
+        "workspace/didChangeWatchedFiles" => {
+            if let Ok(params) = serde_json::from_value::<DidChangeWatchedFilesParams>(not.params) {
+                for change in params.changes {
+                    match change.typ {
+                        FileChangeType::DELETED => {
+                            let mut store = state
+                                .file_provider
+                                .document_store
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner());
+                            store.remove(&change.uri);
+                            drop(store);
+
+                            if let Ok(path) = change.uri.to_file_path() {
+                                let mut hashes = state
+                                    .file_provider
+                                    .file_hashes
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner());
+                                hashes.remove(&path);
+                                drop(hashes);
+
+                                revert_shadow_file(&state, &path);
+                            }
+
+                            let empty_diagnostics = PublishDiagnosticsParams {
+                                uri: change.uri.clone(),
+                                diagnostics: vec![],
+                                version: None,
+                            };
+                            if let Ok(params) = serde_json::to_value(empty_diagnostics) {
+                                let _ = state.connection.sender.send(Message::Notification(
+                                    lsp_server::Notification {
+                                        method: "textDocument/publishDiagnostics".to_string(),
+                                        params,
+                                    },
+                                ));
+                            }
+
+                            // Triggers a fresh catalog validation to update symbols and diagnostics in remaining files.
+                            process_doc_update(&state, &change.uri);
+                        }
+                        FileChangeType::CREATED => {
+                            // Reads the new content from disk and updates the catalog.
+                            process_doc_update(&state, &change.uri);
+                        }
+                        FileChangeType::CHANGED => {
+                            // No need to trigger anything here. This is already covered by `textDocument/didChange`.
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
         _ => {}
     }));
 }
@@ -421,4 +496,207 @@ fn process_document_internal(
         validate_and_publish_diagnostics(context, &state.connection, &state.file_provider, None)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_utils::{setup_mock_cli, setup_test_catalog};
+    use std::fs;
+
+    #[tokio::test]
+    async fn test_file_deletion_updates_diagnostics() {
+        let temp_dir = setup_test_catalog();
+
+        // 1. Create a catalog with two VSIDL files: File A has a CoCo violation, File B is valid.
+        let file_a_path = temp_dir.path().join("a.vsidl");
+        let file_b_path = temp_dir.path().join("b.vsidl");
+
+        // File A has a CoCo violation (Manager already exists in test.vsidl created by setup_test_catalog)
+        fs::write(&file_a_path, "package: \"com.test\"\nservice_bundle { name: \"Manager\" }")
+            .unwrap();
+
+        // File B is valid
+        fs::write(
+            &file_b_path,
+            "package: \"com.test\"\nservice_bundle {\n  name: \"ValidBundle\"\n  \n}",
+        )
+        .unwrap();
+
+        // 2. Reload Window / Restart LSP server
+        let cli = setup_mock_cli(&temp_dir);
+        let (connection, _) = Connection::memory();
+        let state = Arc::new(ServerState::new(cli, Arc::new(connection)));
+
+        let uri_a = Url::from_file_path(&file_a_path).unwrap();
+        let uri_b = Url::from_file_path(&file_b_path).unwrap();
+
+        // Open File A
+        handle_notification(
+            state.clone(),
+            lsp_server::Notification {
+                method: "textDocument/didOpen".to_string(),
+                params: serde_json::to_value(DidOpenTextDocumentParams {
+                    text_document: TextDocumentItem {
+                        uri: uri_a.clone(),
+                        language_id: "vsidl".to_string(),
+                        version: 1,
+                        text: fs::read_to_string(&file_a_path).unwrap(),
+                    },
+                })
+                .unwrap(),
+            },
+        )
+        .await;
+
+        // Open File B
+        handle_notification(
+            state.clone(),
+            lsp_server::Notification {
+                method: "textDocument/didOpen".to_string(),
+                params: serde_json::to_value(DidOpenTextDocumentParams {
+                    text_document: TextDocumentItem {
+                        uri: uri_b.clone(),
+                        language_id: "vsidl".to_string(),
+                        version: 1,
+                        text: fs::read_to_string(&file_b_path).unwrap(),
+                    },
+                })
+                .unwrap(),
+            },
+        )
+        .await;
+
+        // 3. Delete File A
+        fs::remove_file(&file_a_path).unwrap();
+
+        // Send DidChangeWatchedFiles
+        handle_notification(
+            state.clone(),
+            lsp_server::Notification {
+                method: "workspace/didChangeWatchedFiles".to_string(),
+                params: serde_json::to_value(DidChangeWatchedFilesParams {
+                    changes: vec![FileEvent { uri: uri_a.clone(), typ: FileChangeType::DELETED }],
+                })
+                .unwrap(),
+            },
+        )
+        .await;
+
+        // 4. Features that require a symbol table (e.g. code completion) stay unavailable in File B.
+        let req = lsp_server::Request {
+            id: 1.into(),
+            method: "textDocument/completion".to_string(),
+            params: serde_json::to_value(CompletionParams {
+                text_document_position: TextDocumentPositionParams {
+                    text_document: TextDocumentIdentifier { uri: uri_b.clone() },
+                    position: Position { line: 3, character: 2 },
+                },
+                work_done_progress_params: Default::default(),
+                partial_result_params: Default::default(),
+                context: None,
+            })
+            .unwrap(),
+        };
+
+        let result = handle_completion(&state, req).unwrap();
+
+        let is_available = match &result {
+            Some(serde_json::Value::Array(arr)) => !arr.is_empty(),
+            Some(serde_json::Value::Object(_)) => true, // CompletionList
+            _ => false,
+        };
+
+        assert!(is_available, "Completion should be available in File B after File A is deleted");
+    }
+
+    #[tokio::test]
+    async fn test_file_creation_updates_diagnostics() {
+        let temp_dir = setup_test_catalog();
+
+        // 1. Create a catalog with a file that has an unresolved reference (missing publisher).
+        let file_a_path = temp_dir.path().join("a.vsidl");
+        fs::write(
+            &file_a_path,
+            "package: \"com.test\"\nservice_bundle {\n  name: \"MyBundle\"\n  publisher {\n    message: \"MissingSpeed\"\n  }\n}",
+        )
+        .unwrap();
+
+        let cli = setup_mock_cli(&temp_dir);
+        let (connection, _) = Connection::memory();
+        let state = Arc::new(ServerState::new(cli, Arc::new(connection)));
+
+        let uri_a = Url::from_file_path(&file_a_path).unwrap();
+
+        // Open File A
+        handle_notification(
+            state.clone(),
+            lsp_server::Notification {
+                method: "textDocument/didOpen".to_string(),
+                params: serde_json::to_value(DidOpenTextDocumentParams {
+                    text_document: TextDocumentItem {
+                        uri: uri_a.clone(),
+                        language_id: "vsidl".to_string(),
+                        version: 1,
+                        text: fs::read_to_string(&file_a_path).unwrap(),
+                    },
+                })
+                .unwrap(),
+            },
+        )
+        .await;
+
+        // 2. Create the missing file B which defines the message.
+        let proto_dir = temp_dir.path().join("protos");
+        std::fs::create_dir_all(&proto_dir).unwrap();
+        let file_b_path = proto_dir.join("missing_speed.proto");
+        fs::write(
+            &file_b_path,
+            "syntax = \"proto3\";\npackage com.test;\n\nmessage MissingSpeed {\n  uint32 speed = 1;\n}\n",
+        )
+        .unwrap();
+        let uri_b = Url::from_file_path(&file_b_path).unwrap();
+
+        // Send DidChangeWatchedFiles with CREATED
+        handle_notification(
+            state.clone(),
+            lsp_server::Notification {
+                method: "workspace/didChangeWatchedFiles".to_string(),
+                params: serde_json::to_value(DidChangeWatchedFilesParams {
+                    changes: vec![FileEvent { uri: uri_b.clone(), typ: FileChangeType::CREATED }],
+                })
+                .unwrap(),
+            },
+        )
+        .await;
+
+        // 3. Features that require a symbol table (e.g. code completion) should now be available in File A.
+        let req = lsp_server::Request {
+            id: 1.into(),
+            method: "textDocument/completion".to_string(),
+            params: serde_json::to_value(CompletionParams {
+                text_document_position: TextDocumentPositionParams {
+                    text_document: TextDocumentIdentifier { uri: uri_a.clone() },
+                    position: Position { line: 3, character: 4 }, // Inside publisher { ... }
+                },
+                work_done_progress_params: Default::default(),
+                partial_result_params: Default::default(),
+                context: None,
+            })
+            .unwrap(),
+        };
+
+        let result = handle_completion(&state, req).unwrap();
+
+        let is_available = match &result {
+            Some(serde_json::Value::Array(arr)) => !arr.is_empty(),
+            Some(serde_json::Value::Object(_)) => true, // CompletionList
+            _ => false,
+        };
+
+        assert!(
+            is_available,
+            "Completion should be available in File A after the missing file is created"
+        );
+    }
 }

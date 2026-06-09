@@ -159,7 +159,13 @@ message ServiceBundle {
   repeated Client client = 5;
   // List of unit types owned by the service bundle.
   repeated UnitType unit_type = 6;
-  // Enables custom extensions beyond the standard VSIDL model.
+  // Deprecated. Enables custom extensions beyond the standard VSIDL model.
+  //
+  // Quote from google.protobuf.Any:
+  // Note: this functionality is not currently available in the official
+  // protobuf release, and it is not used for type URLs beginning with
+  // type.googleapis.com. As of May 2023, there are no widely used type server
+  // implementations and no plans to implement one.
   repeated google.protobuf.Any extension = 7;
 
   // Diagnostics declarations
@@ -186,7 +192,13 @@ message VsidlEntry {
   string package = 1;
   // Deprecated, use "service_bundle" instead.
   repeated ServiceBundle sdv_service_bundle = 2 [ deprecated = true ];
-  // Enables custom extensions beyond the standard VSIDL model.
+  // Deprecated. Enables custom extensions beyond the standard VSIDL model.
+  //
+  // Quote from google.protobuf.Any:
+  // Note: this functionality is not currently available in the official
+  // protobuf release, and it is not used for type URLs beginning with
+  // type.googleapis.com. As of May 2023, there are no widely used type server
+  // implementations and no plans to implement one.
   repeated google.protobuf.Any extension = 3;
 
   // SOMEIP mapping rules

@@ -354,6 +354,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(DeprecatedExtension::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(TopicNameKebabCase::default()),
         )
         .add_context_condition(SymbolTableState::NotCreated, Box::new(TopicNameTooLong::default()))

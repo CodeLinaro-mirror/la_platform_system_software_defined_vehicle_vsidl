@@ -79,6 +79,10 @@ pub use publisher_capacity_mandatory::PublisherCapacityMandatory;
 mod topic_mandatory;
 pub use topic_mandatory::TopicMandatory;
 
+// Extensions are deprecated
+mod deprecated_extension;
+pub use deprecated_extension::DeprecatedExtension;
+
 /// Issues an error if the unit type specified for an RPC client is unknown
 mod rpc_client_type;
 pub use rpc_client_type::RpcClientType;

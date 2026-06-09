@@ -21,11 +21,11 @@ use log::warn;
 use protobuf::descriptor::FileDescriptorProto;
 use protobuf::reflect::{FileDescriptor, MessageDescriptor};
 use protobuf::{Message, MessageFull};
-use sdv_comms::id::ServiceFqin;
-use sdv_comms::rpc::Client;
-use sdv_comms::rpc::UnaryRpcMethod;
-use sdv_comms::sd::UnitType;
-use sdv_status_rs::{SdvResult, SdvStatus, SdvStatusCode};
+use sdv::comms::id::ServiceFqin;
+use sdv::comms::rpc::Client;
+use sdv::comms::rpc::UnaryRpcMethod;
+use sdv::comms::sd::UnitType;
+use sdv::status::{SdvResult, SdvStatus, SdvStatusCode};
 use sdv_vsidl_common::{WELLKNOWN_PROTOS_TO_DESCRIPTOR, WELLKNOWN_TYPES_TO_DESCRIPTOR};
 use std::collections::HashMap;
 use std::future::Future;
@@ -83,7 +83,7 @@ pub trait TypedRpcMethod {
             .map_err(|e| SdvStatus::with_message(SdvStatusCode::Internal, e.to_string()))
     }
 
-    /// Create sdv_comms::rpc::UnaryRpcMethod from strictly typed callback.
+    /// Create sdv::comms::rpc::UnaryRpcMethod from strictly typed callback.
     fn create_method_handler(
         typed_handler: Arc<
             dyn Fn(

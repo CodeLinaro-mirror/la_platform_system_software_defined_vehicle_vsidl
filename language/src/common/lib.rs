@@ -29,6 +29,7 @@ pub mod diagnostics_types;
 pub mod fs_utils;
 /// Utilities for constructing names
 pub mod name_utils;
+pub mod serde_utils;
 /// Extracts all unit type form a catalog and dependencies
 pub mod types;
 

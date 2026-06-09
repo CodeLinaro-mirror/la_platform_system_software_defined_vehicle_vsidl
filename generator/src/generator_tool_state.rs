@@ -21,6 +21,8 @@ use vsidlc_cli::{AndroidBpFileGroups, Cli};
 pub struct GeneratorToolState {
     /// The parsed VSIDL symbols and their relationships.
     pub symbol_table: SymbolTable,
+    /// The raw VSIDL catalog data.
+    pub catalog: vsidl_v1_parser::Catalog,
     /// The command line arguments passed to vsidlc.
     pub cli: Cli,
     /// Filegroups for Android.bp generation, categorized by catalog and dependencies.
@@ -38,9 +40,15 @@ pub struct GeneratorToolState {
 }
 
 impl GeneratorToolState {
-    pub fn new(symbol_table: SymbolTable, cli: Cli, filegroups: AndroidBpFileGroups) -> Self {
+    pub fn new(
+        symbol_table: SymbolTable,
+        catalog: vsidl_v1_parser::Catalog,
+        cli: Cli,
+        filegroups: AndroidBpFileGroups,
+    ) -> Self {
         Self {
             symbol_table,
+            catalog,
             cli,
             filegroups,
             handlebars: None,

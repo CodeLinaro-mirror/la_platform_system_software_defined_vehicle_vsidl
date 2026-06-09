@@ -20,6 +20,7 @@ use heck::ToKebabCase;
 use indexmap::IndexMap;
 use protobuf::MessageField;
 use sdv_proto_utils::{self, MessageSize, MessageSizeMetadataSet};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::DataItem;
@@ -33,8 +34,12 @@ use vsidl_v1_types::Catalog;
 const EMPTY_MESSAGE_NAME: &str = "google.protobuf.Empty";
 
 /// Diagnostics information of the service bundle.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct DiagnosticsInfo {
+    #[serde(
+        serialize_with = "crate::serde_utils::serialize_proto",
+        deserialize_with = "crate::serde_utils::deserialize_proto"
+    )]
     declaration: DiagnosticsDeclaration,
     /// Information about service bundle's data items.
     pub data_items: Vec<DataItemInfo>,
@@ -151,7 +156,7 @@ impl DiagnosticsInfo {
 }
 
 /// Information about data item diagnostics entity.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DataItemInfo {
     /// Id of the data item.
     pub id: String,
@@ -173,7 +178,7 @@ impl DataItemInfo {
 }
 
 /// Information about event diagnostics entity.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EventInfo {
     /// Id of the event.
     pub id: String,
@@ -213,7 +218,7 @@ impl EventInfo {
 }
 
 /// Information about IO control data diagnostics entity.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InputOutputControlDataInfo {
     /// Id of the IO control data.
     pub id: String,
@@ -235,7 +240,7 @@ impl InputOutputControlDataInfo {
 }
 
 /// Information about routine diagnostics entity.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RoutineInfo {
     /// Id of the routine.
     pub id: String,
@@ -260,7 +265,7 @@ impl RoutineInfo {
 }
 
 /// Information about routine's method.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MethodInfo {
     /// Description of the underlying protobuf message of the request.
     pub request_message: DiagnosticsProtoMessage,
@@ -332,13 +337,14 @@ impl DiagnosticsContext {
 }
 
 /// Protobuf message information with metadata useful for diagnostics.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiagnosticsProtoMessage {
     /// General protobuf message information.
     #[allow(dead_code)]
     pub proto_message: ProtoMessage,
     /// Message size information.
     #[allow(dead_code)]
+    #[serde(with = "crate::serde_utils::message_size_serde")]
     pub message_size: MessageSize,
 }
 

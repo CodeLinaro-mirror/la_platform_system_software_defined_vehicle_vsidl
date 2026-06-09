@@ -47,4 +47,11 @@ prebuilt_etc {
 
 
 
+prebuilt_etc {
+    name: "sdv.system_graph.myapex.Manager.vsidl_schema",
+    src: "vsidl-config.binpb",
+    relative_install_path: "Manager",
+    filename: "vsidl-config.binpb",
+    installable: false,
+}
 

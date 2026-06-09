@@ -21,6 +21,7 @@ use vsidl_v1_types::ProtoBuildTargetMetadata;
 use anyhow::anyhow;
 use indexmap::IndexMap;
 use protobuf::descriptor::FileDescriptorProto;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -28,7 +29,7 @@ use std::path::PathBuf;
 ///
 /// This struct combines the basic identification of a message (name and package)
 /// with build-related information provided by [ProtoMetadata].
-#[derive(Debug, Clone, Eq, Hash, PartialEq)]
+#[derive(Debug, Clone, Eq, Hash, PartialEq, Serialize, Deserialize)]
 pub struct ProtoMessage {
     /// The unqualified name of the Protobuf message (e.g., "MyMessage").
     pub name: String,
@@ -38,7 +39,7 @@ pub struct ProtoMessage {
     pub proto_metadata: ProtoMetadata,
 }
 
-#[derive(Default, Debug, Clone, Eq, Hash, PartialEq)]
+#[derive(Default, Debug, Clone, Eq, Hash, PartialEq, Serialize, Deserialize)]
 /// Holds metadata related to the build target and file location of a Protobuf file.
 ///
 /// This information is crucial for linking Protobuf definitions to their generated

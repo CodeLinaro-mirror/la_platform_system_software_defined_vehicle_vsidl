@@ -49,10 +49,12 @@ pub const SERVICES_DIR: &str = "services";
 /// Generate rust middleware for each service bundle. Generated targets are written into respective folder inside `output_path`
 pub fn generate_middleware(
     symbol_table: SymbolTable,
+    catalog: vsidl_v1_parser::Catalog,
     cli: &Cli,
     filegroups: AndroidBpFileGroups,
 ) -> anyhow::Result<()> {
-    let mut generator_state = GeneratorToolState::new(symbol_table, cli.clone(), filegroups);
+    let mut generator_state =
+        GeneratorToolState::new(symbol_table, catalog, cli.clone(), filegroups);
 
     if let Some(chain) = GeneratorChainBuilder::new()
         .add_step(Box::new(SetupOutputDirectory))
@@ -66,6 +68,9 @@ pub fn generate_middleware(
         .add_step(Box::new(GenerateApexMetadata))
         .add_step(Box::new(GenerateOrchestrationConfigs))
         .add_step(Box::new(GenerateHealthConfigs))
+        .add_step(Box::new(crate::steps::generate_vsidl_config::GenerateVsidlConfig))
+        .add_step(Box::new(crate::steps::generate_someip_config::GenerateSomeipConfig))
+        .add_step(Box::new(crate::steps::generate_diagnostics_config::GenerateDiagnosticsConfig))
         .add_step(Box::new(GenerateAuthzConfigs))
         .add_step(Box::new(CopyApexOverrides))
         .add_step(Box::new(GenerateServices))

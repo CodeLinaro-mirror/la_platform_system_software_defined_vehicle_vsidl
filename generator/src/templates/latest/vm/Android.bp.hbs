@@ -27,3 +27,10 @@ prebuilt_etc {
     ],
     relative_install_path: "orch",
 }
+
+// Global VSIDL configuration for VM {{vm_name}}.
+prebuilt_etc {
+    name: "vm_{{snake_case vm_name}}_vsidl_config",
+    src: "vsidl-config.binpb",
+    filename: "vsidl-config.binpb",
+}

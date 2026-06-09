@@ -65,6 +65,9 @@
       "name": "sdv_core_vsidl_unit_vsidlc_lsp_test"
     },
     {
+      "name": "sdv_core_vsidl_unit_vsidl_generator_test"
+    },
+    {
       "name": "sdv_vsidl_provider_query_test"
     }
   ],

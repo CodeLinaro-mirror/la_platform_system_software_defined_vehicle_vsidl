@@ -22,6 +22,7 @@ use crate::{
 };
 use protobuf::descriptor::DescriptorProto;
 use sdv_proto_utils::MessageSize;
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 use vsidl_v1_common::ProtoMetadata;
 
@@ -31,12 +32,17 @@ use vsidl_v1_common::ProtoMetadata;
 /// including its AST node, common symbol properties, and metadata about the
 /// originating `.proto` file. It allows accessing the underlying [DescriptorProto]
 /// AST node via `Deref`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct ProtoMessageSymbol {
     /// The original Protobuf AST node ([DescriptorProto]) this symbol was created from.
+    #[serde(
+        serialize_with = "vsidl_v1_common::serde_utils::serialize_proto",
+        deserialize_with = "vsidl_v1_common::serde_utils::deserialize_proto"
+    )]
     pub ast_node: DescriptorProto,
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,
+
     // Doc string in front of the definition of the symbol in the Protobuf file
     pub doc_string: String,
     /// Metadata related to the `.proto` file where this message is defined.
@@ -46,6 +52,7 @@ pub struct ProtoMessageSymbol {
     /// The calculated maximum size of the Protobuf message associated with this publication.
     /// Optional, because it can be not be calculated for messages with variable size fields that
     /// do not specify a max size. All messages sent over channels have to have a defined max size.
+    #[serde(with = "vsidl_v1_common::serde_utils::message_size_opt_serde")]
     pub max_size: Option<MessageSize>,
     /// Symbol IDs of the [TopicSymbol]s using this message. Requires the symbol table to be linked.
     pub(crate) topics: Vec<SymbolId>,

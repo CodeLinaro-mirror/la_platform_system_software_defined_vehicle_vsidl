@@ -77,12 +77,16 @@ apex {
         "{{this.resources.health.target_name}}",
         {{/if}}
         {{/each}}
+        {{#if has_vsidl_config}}
+        // APEX-level VSIDL configuration.
+        "{{package_name}}.vsidl_config",
+        {{/if}}
         {{~#each service_bundles}}
         {{~#if this.resources.concal.src}}"{{this.resources.concal.target_name}}",{{/if}}
         {{~#if this.resources.preferences.src}}"{{this.resources.preferences.target_name}}",{{/if}}
-        {{~#if this.resources.diagnostics.src}}"{{this.resources.diagnostics.target_name}}",{{/if}}
-        {{~#if this.resources.someip.src}}"{{this.resources.someip.target_name}}",{{/if}}
-        {{~#if this.resources.vsidl_schema.src}}"{{this.resources.vsidl_schema.target_name}}",{{/if}}
+        {{~#if this.resources.diagnostics.filename}}"{{this.resources.diagnostics.target_name}}",{{/if}}
+        {{~#if this.resources.someip.filename}}"{{this.resources.someip.target_name}}",{{/if}}
+        {{~#if this.resources.vsidl_schema.filename}}"{{this.resources.vsidl_schema.target_name}}",{{/if}}
         {{~#if this.resources.scheduling.src}}"{{this.resources.scheduling.target_name}}",{{/if}}
         {{/each}}
     ],
@@ -133,3 +137,13 @@ prebuilt_etc {
     installable: false,
 }
 {{/unless}}
+
+{{#if has_vsidl_config}}
+// APEX-level VSIDL configuration.
+prebuilt_etc {
+    name: "{{package_name}}.vsidl_config",
+    src: "vsidl-config.binpb",
+    filename: "vsidl-config.binpb",
+    installable: false,
+}
+{{/if}}

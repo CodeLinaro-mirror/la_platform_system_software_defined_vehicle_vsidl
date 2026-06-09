@@ -114,6 +114,8 @@ impl GeneratorStepExecution for GenerateReadme {
                     "vm_{}_orchestration_configurations",
                     apex.default_vm_name.to_snake_case()
                 ));
+                product_packages
+                    .insert(format!("vm_{}_vsidl_config", apex.default_vm_name.to_snake_case()));
                 orchestration_commands.insert(format!(
                     "adb shell setprop persist.sdv.orchestrator_config_path \"etc/orch/vm_{}_orch_config.textproto\"",
                     apex.default_vm_name.to_snake_case()
@@ -135,6 +137,7 @@ impl GeneratorStepExecution for GenerateReadme {
                         "vm_{}_orchestration_configurations",
                         vm.name.to_snake_case()
                     ));
+                    product_packages.insert(format!("vm_{}_vsidl_config", vm.name.to_snake_case()));
                     orchestration_commands.insert(format!(
                         "adb shell setprop persist.sdv.orchestrator_config_path \"etc/orch/vm_{}_orch_config.textproto\"",
                         vm.name.to_snake_case()

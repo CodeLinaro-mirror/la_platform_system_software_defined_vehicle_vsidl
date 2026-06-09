@@ -53,7 +53,7 @@ impl GeneratorStepExecution for CollectApexData {
         let mut service_bundles: Vec<_> = symbol_table
             .get_all_service_bundle_symbols()
             .iter()
-            .map(|s| self.collect_service_bundle_data(symbol_table, s, None, ""))
+            .map(|s| self.collect_service_bundle_data(state, s, None, ""))
             .collect();
 
         state.vms_data = self.collect_vms_data(symbol_table, &mut service_bundles, "");
@@ -86,7 +86,7 @@ impl CollectApexData {
                 )
             });
             service_bundles.push(self.collect_service_bundle_data(
-                symbol_table,
+                state,
                 &s,
                 Some(manifest),
                 &package_name,
@@ -99,6 +99,8 @@ impl CollectApexData {
         let permissions = self.collect_permissions_data(symbol_table);
         let default_vm_name =
             package_name.rsplit_once('.').map(|(_, s)| s).unwrap_or(&package_name).to_string();
+        let has_vsidl_config =
+            service_bundles.iter().any(|s| s.resources.contains_key("vsidl_schema"));
 
         Ok(ApexData {
             year: get_current_year(),
@@ -112,6 +114,7 @@ impl CollectApexData {
             permissions,
             use_permissions,
             generate_vm_configs: true,
+            has_vsidl_config,
             default_vm_name,
         })
     }
@@ -135,12 +138,7 @@ impl CollectApexData {
 
         let mut service_bundles = Vec::new();
         for s in service_bundles_symbols {
-            service_bundles.push(self.collect_service_bundle_data(
-                symbol_table,
-                s,
-                None,
-                &package_name,
-            ));
+            service_bundles.push(self.collect_service_bundle_data(state, s, None, &package_name));
         }
 
         let service_bundle_names = service_bundles.iter().map(|s| s.full_name.clone()).collect();
@@ -149,6 +147,8 @@ impl CollectApexData {
         let permissions = self.collect_permissions_data(symbol_table);
         let default_vm_name =
             package_name.rsplit_once('.').map(|(_, s)| s).unwrap_or(&package_name).to_string();
+        let has_vsidl_config =
+            service_bundles.iter().any(|s| s.resources.contains_key("vsidl_schema"));
 
         Ok(ApexData {
             year: get_current_year(),
@@ -162,17 +162,19 @@ impl CollectApexData {
             permissions,
             use_permissions,
             generate_vm_configs: true,
+            has_vsidl_config,
             default_vm_name,
         })
     }
 
     fn collect_service_bundle_data(
         &self,
-        symbol_table: &SymbolTable,
+        state: &GeneratorToolState,
         s: &ServiceBundleSymbol,
         manifest: Option<&ServiceBundleManifestSymbol>,
         package_name: &str,
     ) -> ServiceBundleApexData {
+        let symbol_table = &state.symbol_table;
         let name = s.name();
         let full_name = s.full_name(symbol_table);
         let short_name = name.strip_prefix("ServiceBundle").unwrap_or(&name).to_snake_case();
@@ -235,15 +237,55 @@ impl CollectApexData {
             ("concal", manifest.and_then(|m| m.concal.as_ref()), None, None),
             ("preferences", manifest.and_then(|m| m.preferences.as_ref()), None, None),
             ("health", manifest.and_then(|m| m.health.as_ref()), Some("health"), Some("textproto")),
-            ("diagnostics", manifest.and_then(|m| m.diagnostics.as_ref()), None, None),
-            ("someip", manifest.and_then(|m| m.someip.as_ref()), None, None),
-            ("vsidl_schema", manifest.and_then(|m| m.vsidl_schema.as_ref()), None, None),
+            (
+                "diagnostics",
+                manifest.and_then(|m| m.diagnostics.as_ref()),
+                Some("diagnostics"),
+                Some("binpb"),
+            ),
+            ("someip", manifest.and_then(|m| m.someip.as_ref()), Some("someip"), Some("binpb")),
+            (
+                "vsidl_schema",
+                manifest.and_then(|m| m.vsidl_schema.as_ref()),
+                Some("vsidl_schema"),
+                Some("binpb"),
+            ),
             ("scheduling", manifest.and_then(|m| m.scheduling.as_ref()), None, None),
         ];
 
         for (key, resource, _default_sub, default_ext) in config_configs {
             let src = resource.and_then(|r| r.src.clone());
             let dst = resource.and_then(|r| r.dst.clone());
+
+            if src.is_none() && dst.is_none() {
+                match key {
+                    "diagnostics" => {
+                        if s.diagnostics_info.is_none() {
+                            continue;
+                        }
+                    }
+                    "someip" => {
+                        if state
+                            .catalog
+                            .catalog_vsidl_files
+                            .iter()
+                            .all(|(_, v)| v.some_ip_mapping.is_empty())
+                        {
+                            continue;
+                        }
+                    }
+                    "vsidl_schema" => {
+                        if s.publishers(symbol_table).is_empty()
+                            && s.subscribers(symbol_table).is_empty()
+                            && s.servers(symbol_table).is_empty()
+                            && s.clients(symbol_table).is_empty()
+                        {
+                            continue;
+                        }
+                    }
+                    _ => {}
+                }
+            }
 
             // Determine sub_dir and filename
             let (sub_dir, filename) = if let Some(d) = &dst {
@@ -264,6 +306,9 @@ impl CollectApexData {
                         "orchestration" => "orchestrator",
                         "authz" => "permissions",
                         "health" => "health",
+                        "diagnostics" => "diagnostics-config",
+                        "someip" => "someip-config",
+                        "vsidl_schema" => "vsidl-config",
                         _ => &short_name,
                     };
                     format!("{}.{}", base, de)

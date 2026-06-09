@@ -15,6 +15,7 @@
  */
 
 use crate::{SymbolCommon, SymbolId, SymbolTable, implement_symbol_deref};
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 
 use super::proto_message_symbol::ProtoMessageSymbol;
@@ -25,7 +26,7 @@ use super::subscriber_symbol::SubscriberSymbol;
 ///
 /// Topics decouple publishers and subscribers by providing a named communication
 /// path associated with a specific Protobuf message type.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct TopicSymbol {
     // Topics do not have an `ast_node` field, because they are implicitly created.
     // In case we decide to add an explicit topic syntax to VSIDL, TopicSymbol will

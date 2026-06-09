@@ -15,6 +15,7 @@
  */
 
 use crate::{SymbolCommon, SymbolId, SymbolTable, implement_symbol_deref};
+use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 
 use super::{rpc_client_symbol::RpcClientSymbol, rpc_server_symbol::RpcServerSymbol};
@@ -23,7 +24,7 @@ use super::{rpc_client_symbol::RpcClientSymbol, rpc_server_symbol::RpcServerSymb
 ///
 /// RPC channels decouple RPC servers and clients by providing a named communication
 /// path for RPC services.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct RpcChannelSymbol {
     /// Common information shared across all symbol types (like ID, name, scope).
     pub symbol: SymbolCommon,

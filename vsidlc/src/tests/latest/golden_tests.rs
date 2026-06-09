@@ -14,7 +14,9 @@
 
 use anyhow::{Context, Result};
 use clap::Parser;
+use protobuf::Message;
 use regex::Regex;
+use std::collections::BTreeMap;
 use std::fs;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -22,11 +24,16 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use walkdir::WalkDir;
 
+use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
+use vsidl_v1::runtime_config::SomeipRuntimeConfig;
+use vsidl_v1::runtime_config::VsidlRuntimeConfig;
+use vsidl_v1::someip::some_ip_mapping::Mapping_type;
 use vsidlc_mod::{Cli, execute};
 
 const GOLDEN_TEST_RUST_OUTPUT_DIR: &str = "golden_test_rust_output";
 const GOLDEN_TEST_GENRULE_OUTPUT_DIR: &str = "golden_test_genrule_output";
 const GOLDEN_TEST_SYSTEM_GRAPH_OUTPUT_DIR: &str = "golden_test_system_graph_output";
+const GOLDEN_TEST_RUNTIME_CONFIGS_OUTPUT_DIR: &str = "golden_test_runtime_configs_output";
 const GOLDEN_TEST_UPDATE_MESSAGE: &str = r#"
     [ACTION REQUIRED]
     To accept these changes, please run:
@@ -112,6 +119,192 @@ fn run_golden_test(
     Ok(())
 }
 
+/// Reads bytes from a file and parses them into a proto message
+fn read_proto_from_file<T: Message>(path: &Path) -> anyhow::Result<T> {
+    let content = fs::read(path).with_context(|| format!("Failed to read file: {path:#?}"))?;
+    T::parse_from_bytes(&content)
+        .with_context(|| format!("Failed to parse proto from file: {path:#?}"))
+}
+
+/// Sorts repeated fields within the config to ensure deterministic comparison.
+fn normalize_vsidl_runtime_config(config: &mut VsidlRuntimeConfig) {
+    // 1. Sort UnitTypeDescriptorMapping
+    // We sort by package, then bundle, then type name to create a unique order.
+    config.unit_type_mapping.sort_by(|a, b| {
+        a.package_name
+            .cmp(&b.package_name)
+            .then_with(|| a.service_bundle_name.cmp(&b.service_bundle_name))
+            .then_with(|| a.type_name.cmp(&b.type_name))
+    });
+
+    // 2. Sort MessageDescriptorMapping
+    // Sort simply by the message name.
+    config.descriptor_mapping.sort_by(|a, b| a.message_name.cmp(&b.message_name));
+
+    // 3. Sort FileDescriptorProto
+    // These are standard google protos, usually sorted by the file name.
+    config.file_descriptor_proto.sort_by(|a, b| a.name().cmp(b.name()));
+}
+
+/// Strips all non-deterministic information from a debug string representation of a proto message.
+fn strip_non_deterministic(s: &str) -> String {
+    let mut s = s.to_string();
+
+    // Normalize file paths to avoid absolute path mismatches
+    let re_file_path = Regex::new(r#"file_path\s*:\s*"[^"]*""#).unwrap();
+    s = re_file_path.replace_all(&s, r#"file_path: "STRIPPED""#).to_string();
+
+    // Strip Spans, SpecialFields, and any maps {} or lists [] from the inside out
+    // This works because we use a loop to handle nested structures.
+    let re_span = Regex::new(r#"Span\s*\{[^{}]*\}"#).unwrap();
+    let re_special = Regex::new(r#"SpecialFields\s*\{[^{}]*\}"#).unwrap();
+    let re_map = Regex::new(r#"\{[^{}]*\}"#).unwrap();
+    let re_list = Regex::new(r#"\[[^\[\]]*\]"#).unwrap();
+
+    loop {
+        let old_s = s.clone();
+        s = re_span.replace_all(&s, "Span {}").to_string();
+        s = re_special.replace_all(&s, "SpecialFields {}").to_string();
+        s = re_map.replace_all(&s, "{}").to_string();
+        s = re_list.replace_all(&s, "[]").to_string();
+        if s == old_s {
+            break;
+        }
+    }
+
+    s
+}
+
+fn compare_vsidl_runtime_config_proto_files(
+    golden_path: &Path,
+    generated_path: &Path,
+) -> Result<()> {
+    let mut golden_proto: VsidlRuntimeConfig =
+        read_proto_from_file(golden_path).unwrap_or_else(|e| {
+            // Panic with a clear error message if the file can't be read.
+            panic!("Failed to build read golden file {:?}: {}", golden_path, e)
+        });
+
+    let mut generated_proto: VsidlRuntimeConfig = read_proto_from_file(generated_path)
+        .unwrap_or_else(|e| panic!("Failed to read generated file {:?}: {}", generated_path, e));
+
+    // Normalize both protos before comparison
+    normalize_vsidl_runtime_config(&mut golden_proto);
+    normalize_vsidl_runtime_config(&mut generated_proto);
+
+    let golden_debug = strip_non_deterministic(&format!("{:?}", golden_proto));
+    let generated_debug = strip_non_deterministic(&format!("{:?}", generated_proto));
+
+    if golden_debug != generated_debug {
+        fs::write("/tmp/golden_vsidl.txt", &golden_debug).unwrap();
+        fs::write("/tmp/generated_vsidl.txt", &generated_debug).unwrap();
+        let output = Command::new("diff")
+            .arg("-u")
+            .arg("/tmp/golden_vsidl.txt")
+            .arg("/tmp/generated_vsidl.txt")
+            .output()
+            .unwrap();
+        panic!("VsidlRuntimeConfig mismatch:\n{}", String::from_utf8_lossy(&output.stdout));
+    }
+    Ok(())
+}
+
+/// Sorts repeated fields and maps within the config to ensure deterministic comparison.
+fn normalize_someip_runtime_config(config: &mut SomeipRuntimeConfig) {
+    // Sort the main some_ip_mapping array.
+    config.some_ip_mapping.sort_by(|a, b| match (&a.mapping_type, &b.mapping_type) {
+        (Some(Mapping_type::SdvTypeMapping(a_map)), Some(Mapping_type::SdvTypeMapping(b_map))) => {
+            a_map
+                .someip_service_id
+                .cmp(&b_map.someip_service_id)
+                .then_with(|| a_map.unit_type.package_name.cmp(&b_map.unit_type.package_name))
+                .then_with(|| a_map.unit_type.type_name.cmp(&b_map.unit_type.type_name))
+        }
+        (
+            Some(Mapping_type::SomeipServiceMapping(a_map)),
+            Some(Mapping_type::SomeipServiceMapping(b_map)),
+        ) => a_map.someip_service_id.cmp(&b_map.someip_service_id),
+        (Some(Mapping_type::SdvTypeMapping(_)), Some(Mapping_type::SomeipServiceMapping(_))) => {
+            std::cmp::Ordering::Less
+        }
+        (Some(Mapping_type::SomeipServiceMapping(_)), Some(Mapping_type::SdvTypeMapping(_))) => {
+            std::cmp::Ordering::Greater
+        }
+        (None, None) => std::cmp::Ordering::Equal,
+        (Some(_), None) => std::cmp::Ordering::Greater,
+        (None, Some(_)) => std::cmp::Ordering::Less,
+        _ => std::cmp::Ordering::Equal,
+    });
+
+    // Normalize within each mapping
+    for mapping in &mut config.some_ip_mapping {
+        if let Some(Mapping_type::SomeipServiceMapping(ref mut service_mapping)) =
+            mapping.mapping_type
+        {
+            for instance in &mut service_mapping.instance {
+                // Sort the sdv_topic_parameterization map by key
+                let sorted_map: BTreeMap<u32, _> =
+                    instance.sdv_topic_parameterization.clone().into_iter().collect();
+                instance.sdv_topic_parameterization = sorted_map.into_iter().collect();
+            }
+        }
+    }
+}
+
+fn compare_someip_runtime_config_proto_files(
+    golden_path: &Path,
+    generated_path: &Path,
+) -> Result<()> {
+    let mut golden_proto: SomeipRuntimeConfig =
+        read_proto_from_file(golden_path).unwrap_or_else(|e| {
+            // Panic with a clear error message if the file can't be read.
+            panic!("Failed to build read golden file {:?}: {}", golden_path, e)
+        });
+
+    let mut generated_proto: SomeipRuntimeConfig = read_proto_from_file(generated_path)
+        .unwrap_or_else(|e| panic!("Failed to read generated file {:?}: {}", generated_path, e));
+
+    // Normalize both protos before comparison
+    normalize_someip_runtime_config(&mut golden_proto);
+    normalize_someip_runtime_config(&mut generated_proto);
+
+    let golden_debug = strip_non_deterministic(&format!("{:?}", golden_proto));
+    let generated_debug = strip_non_deterministic(&format!("{:?}", generated_proto));
+
+    if golden_debug != generated_debug {
+        fs::write("/tmp/golden_someip.txt", &golden_debug).unwrap();
+        fs::write("/tmp/generated_someip.txt", &generated_debug).unwrap();
+        let output = Command::new("diff")
+            .arg("-u")
+            .arg("/tmp/golden_someip.txt")
+            .arg("/tmp/generated_someip.txt")
+            .output()
+            .unwrap();
+        panic!("SomeipRuntimeConfig mismatch:\n{}", String::from_utf8_lossy(&output.stdout));
+    }
+    Ok(())
+}
+
+fn compare_diagnostics_declaration_proto_files(
+    golden_path: &Path,
+    generated_path: &Path,
+) -> Result<()> {
+    let golden_proto: DiagnosticsDeclaration =
+        read_proto_from_file(golden_path).unwrap_or_else(|e| {
+            // Panic with a clear error message if the file can't be read.
+            panic!("Failed to build read golden file {:?}: {}", golden_path, e)
+        });
+
+    let generated_proto: DiagnosticsDeclaration = read_proto_from_file(generated_path)
+        .unwrap_or_else(|e| panic!("Failed to read generated file {:?}: {}", generated_path, e));
+
+    let golden_debug = strip_non_deterministic(&format!("{:?}", golden_proto));
+    let generated_debug = strip_non_deterministic(&format!("{:?}", generated_proto));
+
+    assert_eq!(golden_debug, generated_debug);
+    Ok(())
+}
+
 /// Renames generated files by appending extensions based on their original
 /// type.
 ///
@@ -177,6 +370,18 @@ fn compare_directories(golden_dir: &Path, generated_dir: &Path) -> Result<()> {
 }
 
 fn compare_files(golden_path: &Path, generated_path: &Path) -> Result<()> {
+    let extension = golden_path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    if extension == "binpb" {
+        let filename = golden_path.file_name().and_then(|f| f.to_str()).unwrap_or("");
+        if filename.contains("vsidl-config") {
+            return compare_vsidl_runtime_config_proto_files(golden_path, generated_path);
+        } else if filename.contains("someip-config") {
+            return compare_someip_runtime_config_proto_files(golden_path, generated_path);
+        } else if filename.contains("diagnostics-config") {
+            return compare_diagnostics_declaration_proto_files(golden_path, generated_path);
+        }
+    }
+
     let output = Command::new("diff")
         // The following two lines allow to skip the Copyright line
         // in the generated files, this avoid having a failing test from one year to another.
@@ -342,6 +547,62 @@ mod test {
             "",
             "./src/tests/latest/golden_system_graph",
             GOLDEN_TEST_SYSTEM_GRAPH_OUTPUT_DIR,
+            None,
+            &["--apex", "--no-genrule"],
+        );
+        assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
+    }
+
+    #[test]
+    fn test_serialization_deserialization() {
+        let catalog = "./src/tests/catalogs/catalog";
+        let golden_dir = "./src/tests/latest/golden_catalog_rs";
+        let output_dir = "./serialization_test";
+        let output_dir_2 = "./deserialization_test";
+
+        fs::create_dir_all(output_dir).expect("Failed to create output_dir");
+        fs::create_dir_all(output_dir_2).expect("Failed to create output_dir_2");
+
+        // 1. Run with --save-symbol-table
+        // This will generate code AND save the symbol table to output_dir/symbol_table.json
+        let result = run_golden_test(
+            catalog,
+            "",
+            golden_dir,
+            output_dir,
+            Some("generated_rs"),
+            &["--no-genrule", "--save-symbol-table"],
+        );
+        assert!(result.is_ok(), "{}: {:?}", GOLDEN_TEST_UPDATE_MESSAGE, result.err());
+
+        // 2. Verify symbol_table.json was created
+        let symbol_table_path = Path::new(output_dir).join("symbol_table.json");
+        assert!(symbol_table_path.exists(), "symbol_table.json not found");
+
+        // 3. Run with --load-symbol-table
+        // We use a different output directory to ensure it's not just using leftover files
+        let result = run_golden_test(
+            catalog,
+            "",
+            golden_dir,
+            output_dir_2,
+            Some("generated_rs"),
+            &["--no-genrule", "--load-symbol-table", symbol_table_path.to_str().unwrap()],
+        );
+        assert!(result.is_ok(), "{}: {:?}", GOLDEN_TEST_UPDATE_MESSAGE, result.err());
+
+        // Cleanup
+        let _ = fs::remove_dir_all(output_dir);
+        let _ = fs::remove_dir_all(output_dir_2);
+    }
+
+    #[test]
+    fn test_run_runtime_configs_golden_test() {
+        let result = run_golden_test(
+            "./src/tests/catalogs/runtime_configs",
+            "diagnostics/vsidl/v1",
+            "./src/tests/latest/golden_runtime_configs",
+            GOLDEN_TEST_RUNTIME_CONFIGS_OUTPUT_DIR,
             None,
             &["--apex", "--no-genrule"],
         );

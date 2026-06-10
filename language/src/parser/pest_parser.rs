@@ -44,7 +44,8 @@ some_ip_mapping = { "some_ip_mapping" ~ "{" ~ some_ip_mapping_body ~ "}" }
 vhal_mapping = { "vhal_mapping" ~ "{" ~ vhal_mapping_body ~ "}" }
 apex = { "apex" ~ "{" ~ apex_body ~ "}" }
 host = { "host" ~ "{" ~ host_body ~ "}" }
-extension = { "[" ~ qualified_name ~ "]" ~ "{" ~ message_body ~ "}" }
+extension = { "extension" ~ "{" ~ message_body ~ "}" }
+any_message = { "[" ~ type_url ~ "]" ~ "{" ~ message_body ~ "}" }
 
 // ServiceBundle Body
 service_bundle_body = {
@@ -348,6 +349,7 @@ service_bundle_name_str = ${ string }
 service_unit_name_str = ${ string }
 qualified_name_str = ${ "\"" ~ qualified_name ~ "\"" }
 identifier_str = ${ "\"" ~ IDENTIFIER ~ "\"" }
+type_url = @{ (ASCII_ALPHANUMERIC | "/" | "." | "_")+ }
 
 // The following rules just tag existing rules to make them distinguishable
 // The Pest Tag feature is not enabled in Android
@@ -363,7 +365,7 @@ register_reflection_metadata = ${ boolean }
 // Textproto
 //=================================================================
 
-message_body = { (field | message_field | extension)* }
+message_body = { (any_message | field | message_field | extension)* }
 field = { IDENTIFIER ~ ":" ~ value }
 value = { string | boolean | number | qualified_name_str | IDENTIFIER }
 message_field = { IDENTIFIER ~ "{" ~ message_body ~ "}" }
@@ -924,7 +926,8 @@ impl Rule {
             Rule::vhal_mapping => "'vhal_mapping {'",
             Rule::apex => "'apex {'",
             Rule::host => "'host {'",
-            Rule::extension => "'[...] {'",
+            Rule::extension => "'extension {'",
+            Rule::any_message => "'[...] {'",
 
             Rule::service_bundle_name_prop => "'name:'",
             Rule::publisher => "'publisher {'",
@@ -1030,6 +1033,14 @@ mod test_coverage {
     use std::collections::HashSet;
 
     #[test]
+    fn test_extension_parsing() {
+        let vsidl_content =
+            std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+        let _pairs = VsidlParser::parse(Rule::vsidl_file, &vsidl_content)
+            .unwrap_or_else(|e| panic!("failed to parse vsidl file with extension: {}", e));
+    }
+
+    #[test]
     fn test_all_rules_covered() {
         let vsidl_content =
             std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
@@ -1117,15 +1128,16 @@ mod test_coverage {
         || matches!(name,
             "unit_type" |
             "unit_type_type" |
-            "unit_type_body"
+            "unit_type_body" |
+            "extension" |
+            "any_message" |
+            "type_url" |
+            "message_body" |
+            "field" |
+            "message_field"
         )
         // The following rules are not covered due to known bugs.
         // Remove them from this list once the respective bug is fixed.
-        || matches!(name,
-            "extension" | // (b/502532440)
-            "message_body" | // (b/502532440)
-            "field" | // (b/502532440)
-            "message_field" // (b/502532440)
-        )
+        // || matches!(name, ) // Currently none
     }
 }

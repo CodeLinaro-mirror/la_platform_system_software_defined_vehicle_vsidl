@@ -35,11 +35,7 @@ impl GeneratorStepExecution for GenerateApexMetadata {
         let handlebars = state.handlebars.as_ref().unwrap();
 
         for data in &state.apex_data {
-            let apex_dir = if data.short_name.is_empty() {
-                apex_dir_base.clone()
-            } else {
-                apex_dir_base.join(&data.short_name)
-            };
+            let apex_dir = apex_dir_base.join(&data.short_name);
 
             fs::create_dir_all(&apex_dir)?;
 

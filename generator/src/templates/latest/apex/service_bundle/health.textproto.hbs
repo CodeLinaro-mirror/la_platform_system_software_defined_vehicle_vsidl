@@ -35,20 +35,20 @@ instance_config {
   key: "{{this}}"
   value {
     health_config {
-      initial_delay_ms: {{../sb.health.initial_delay_ms}}
-      period_ms: {{../sb.health.period_ms}}
-      num_periods: {{../sb.health.num_periods}}
-      task_duration_ms: {{../sb.health.task_duration_ms}}
+      initial_delay_ms: {{../sb.health.initialDelayMs}}
+      period_ms: {{../sb.health.periodMs}}
+      num_periods: {{../sb.health.numPeriods}}
+      task_duration_ms: {{../sb.health.taskDurationMs}}
     }
-    {{#each ../sb.health.qos_topics}}
+    {{#each ../sb.qos}}
     qos_config {
       key: "{{this.topic}}"
       value {
-        {{#if this.qos_period_threshold_ms}}
-        qos_period_threshold_ms: {{this.qos_period_threshold_ms}}
+        {{#if this.config.qosPeriodThresholdMs}}
+        qos_period_threshold_ms: {{this.config.qosPeriodThresholdMs}}
         {{/if}}
-        {{#if this.qos_latency_threshold_ms}}
-        qos_latency_threshold_ms: {{this.qos_latency_threshold_ms}}
+        {{#if this.config.qosLatencyThresholdMs}}
+        qos_latency_threshold_ms: {{this.config.qosLatencyThresholdMs}}
         {{/if}}
       }
     }

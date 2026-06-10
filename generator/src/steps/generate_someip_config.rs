@@ -40,24 +40,14 @@ impl GeneratorStepExecution for GenerateSomeipConfig {
         for apex_data in &state.apex_data {
             for sb in &apex_data.service_bundles {
                 if let Some(res) = sb.resources.get("someip") {
-                    let sb_dir = if apex_data.short_name.is_empty() {
-                        state
-                            .cli
-                            .output_path
-                            .clone()
-                            .unwrap_or_default()
-                            .join(APEX_DIR)
-                            .join(&sb.name)
-                    } else {
-                        state
-                            .cli
-                            .output_path
-                            .clone()
-                            .unwrap_or_default()
-                            .join(APEX_DIR)
-                            .join(&apex_data.short_name)
-                            .join(&sb.name)
-                    };
+                    let sb_dir = state
+                        .cli
+                        .output_path
+                        .clone()
+                        .unwrap_or_default()
+                        .join(APEX_DIR)
+                        .join(&apex_data.short_name)
+                        .join(&sb.name);
 
                     let path = sb_dir.join(&res.filename);
                     std::fs::create_dir_all(path.parent().unwrap())?;

@@ -168,41 +168,27 @@ impl GeneratorStepExecution for GenerateVsidlConfig {
 
             let bytes = runtime_config.write_to_bytes()?;
 
-            let apex_dir = if apex_data.short_name.is_empty() {
-                state.cli.output_path.clone().unwrap_or_default().join(APEX_DIR)
-            } else {
-                state
-                    .cli
-                    .output_path
-                    .clone()
-                    .unwrap_or_default()
-                    .join(APEX_DIR)
-                    .join(&apex_data.short_name)
-            };
+            let apex_dir = state
+                .cli
+                .output_path
+                .clone()
+                .unwrap_or_default()
+                .join(APEX_DIR)
+                .join(&apex_data.short_name);
             let apex_path = apex_dir.join("vsidl-config.binpb");
             std::fs::create_dir_all(&apex_dir)?;
             self.write_if_changed(&bytes, &apex_path)?;
 
             for sb in &apex_data.service_bundles {
                 if let Some(res) = sb.resources.get("vsidl_schema") {
-                    let sb_dir = if apex_data.short_name.is_empty() {
-                        state
-                            .cli
-                            .output_path
-                            .clone()
-                            .unwrap_or_default()
-                            .join(APEX_DIR)
-                            .join(&sb.name)
-                    } else {
-                        state
-                            .cli
-                            .output_path
-                            .clone()
-                            .unwrap_or_default()
-                            .join(APEX_DIR)
-                            .join(&apex_data.short_name)
-                            .join(&sb.name)
-                    };
+                    let sb_dir = state
+                        .cli
+                        .output_path
+                        .clone()
+                        .unwrap_or_default()
+                        .join(APEX_DIR)
+                        .join(&apex_data.short_name)
+                        .join(&sb.name);
 
                     let path = sb_dir.join(&res.filename);
                     std::fs::create_dir_all(path.parent().unwrap())?;

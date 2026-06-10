@@ -67,11 +67,7 @@ impl GenerateOrchestrationConfigs {
                 continue;
             }
 
-            let sb_dir = if data.short_name.is_empty() {
-                output_path.join(APEX_DIR).join(&sb.name)
-            } else {
-                output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name)
-            };
+            let sb_dir = output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name);
             fs::create_dir_all(&sb_dir)?;
 
             let mut template_data = json!(data);
@@ -197,11 +193,8 @@ impl GenerateOrchestrationConfigs {
                     });
 
                     if let Some(instance) = instance {
-                        let sb_dir = if data.short_name.is_empty() {
-                            output_path.join(APEX_DIR).join(&sb.name)
-                        } else {
-                            output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name)
-                        };
+                        let sb_dir =
+                            output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name);
                         fs::create_dir_all(&sb_dir)?;
 
                         let template_data = json!({

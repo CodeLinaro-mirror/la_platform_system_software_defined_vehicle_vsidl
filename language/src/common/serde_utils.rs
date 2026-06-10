@@ -23,7 +23,11 @@ where
     M: Message + MessageFull,
     S: Serializer,
 {
-    let json_string = protobuf_json_mapping::print_to_string(message)
+    let options = protobuf_json_mapping::PrintOptions {
+        always_output_default_values: true,
+        ..Default::default()
+    };
+    let json_string = protobuf_json_mapping::print_to_string_with_options(message, &options)
         .map_err(|e| serde::ser::Error::custom(format!("Protobuf to JSON error: {}", e)))?;
     let json_value: serde_json::Value = serde_json::from_str(&json_string)
         .map_err(|e| serde::ser::Error::custom(format!("JSON parsing error: {}", e)))?;
@@ -70,6 +74,45 @@ where
         }
         None => Ok(None),
     }
+}
+
+/// Serializes a vector of protobuf messages to JSON.
+pub fn serialize_proto_vec<M, S>(messages: &[M], serializer: S) -> Result<S::Ok, S::Error>
+where
+    M: MessageFull,
+    S: Serializer,
+{
+    use serde::ser::SerializeSeq;
+    let mut seq = serializer.serialize_seq(Some(messages.len()))?;
+    let options = protobuf_json_mapping::PrintOptions {
+        always_output_default_values: true,
+        ..Default::default()
+    };
+    for m in messages {
+        let json_string = protobuf_json_mapping::print_to_string_with_options(m, &options)
+            .map_err(|e| serde::ser::Error::custom(format!("Protobuf to JSON error: {}", e)))?;
+        let json_value: serde_json::Value = serde_json::from_str(&json_string)
+            .map_err(|e| serde::ser::Error::custom(format!("JSON parsing error: {}", e)))?;
+        seq.serialize_element(&json_value)?;
+    }
+    seq.end()
+}
+
+/// Deserializes a vector of protobuf messages from JSON.
+pub fn deserialize_proto_vec<'de, M, D>(deserializer: D) -> Result<Vec<M>, D::Error>
+where
+    M: MessageFull,
+    D: Deserializer<'de>,
+{
+    let list: Vec<serde_json::Value> = Vec::deserialize(deserializer)?;
+    let mut result = Vec::with_capacity(list.len());
+    for value in list {
+        let json_string = value.to_string();
+        let m = protobuf_json_mapping::parse_from_str(&json_string)
+            .map_err(|e| serde::de::Error::custom(format!("JSON to Protobuf error: {}", e)))?;
+        result.push(m);
+    }
+    Ok(result)
 }
 
 pub mod message_size_serde {

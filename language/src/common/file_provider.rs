@@ -56,7 +56,7 @@ impl FileProvider for DiskFileProvider {
                 }
             }
         }
-
+        files.sort();
         Ok(files)
     }
 

@@ -23,5 +23,5 @@ sdv_service_bundle_metadata {
   orchestration_config_path: "etc/Manager/orchestrator.textproto"
   native_library_path: "lib64/libsdv_lm_sdv_system_graph_myapex_manager.so"
   health_config_path: "etc/Manager/health.textproto"
-  vsidl_schema_path: "etc/Manager/vsidl-config.binpb"
+  vsidl_schemas_path: "etc/Manager/vsidl-config.binpb"
 }

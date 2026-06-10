@@ -65,7 +65,7 @@ sdv_service_bundle_metadata {
   someip_config_path: "etc/{{#if this.resources.someip.sub_dir}}{{this.resources.someip.sub_dir}}/{{/if}}{{this.resources.someip.filename}}"
   {{/if}}
   {{#if this.resources.vsidl_schema.filename}}
-  vsidl_schema_path: "etc/{{#if this.resources.vsidl_schema.sub_dir}}{{this.resources.vsidl_schema.sub_dir}}/{{/if}}{{this.resources.vsidl_schema.filename}}"
+  vsidl_schemas_path: "etc/{{#if this.resources.vsidl_schema.sub_dir}}{{this.resources.vsidl_schema.sub_dir}}/{{/if}}{{this.resources.vsidl_schema.filename}}"
   {{/if}}
   {{#if this.resources.scheduling.src}}
   scheduling_config_path: "etc/{{#if this.resources.scheduling.sub_dir}}{{this.resources.scheduling.sub_dir}}/{{/if}}{{this.resources.scheduling.filename}}"

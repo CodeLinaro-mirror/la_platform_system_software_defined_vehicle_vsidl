@@ -205,9 +205,30 @@ impl<'a> DiagnosticSession<'a> {
                 let Some(pair) = pairs.next() else {
                     return Ok(Some(Some(true))); // Empty file or something similar
                 };
+                let warnings = vsidl_v1_parser::pest_parser::validate_no_duplicates(
+                    pair.clone(),
+                    abs_path.to_str().unwrap_or_default(),
+                );
                 let mut entry =
                     match convert_to_vsidl_entry(pair, abs_path.to_str().unwrap_or_default()) {
-                        Ok(e) => e,
+                        Ok(e) => {
+                            let mut findings = Vec::new();
+                            for warning in warnings {
+                                findings.push(self.detailed_error_to_finding(
+                                    &warning,
+                                    file_path_key.clone(),
+                                    FindingSeverity::Warn,
+                                ));
+                            }
+                            if !findings.is_empty() {
+                                self.context
+                                    .recovered_syntax_errors
+                                    .insert(file_path_key.clone(), findings);
+                            } else if recovered_errors.is_empty() {
+                                self.context.recovered_syntax_errors.remove(&file_path_key);
+                            }
+                            e
+                        }
                         Err(e) => {
                             self.store_conversion_error(&abs_path, e)?;
                             return Ok(Some(None)); // Handled Error
@@ -227,8 +248,6 @@ impl<'a> DiagnosticSession<'a> {
                         let _shadow_path = shadow.map_to_shadow(&abs_path);
                         let _ = shadow.update_file(&abs_path, &content);
                     }
-                } else {
-                    self.context.recovered_syntax_errors.remove(&file_path_key);
                 }
 
                 Ok(Some(Some(true))) // Handled, is_incremental=true
@@ -285,7 +304,7 @@ impl<'a> DiagnosticSession<'a> {
                 catalog_path = p.clone();
             }
 
-            let result = vsidl_v1_parser::read_catalog_internal(
+            let result = vsidl_v1_parser::read_catalog_internal_with_warnings(
                 self.provider,
                 &catalog_path,
                 &self.cli.dependency_catalog_path.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
@@ -294,7 +313,7 @@ impl<'a> DiagnosticSession<'a> {
             );
 
             match result {
-                Ok(mut new_catalog) => {
+                Ok((mut new_catalog, warnings)) => {
                     // Hide shadow workspace, by converting back to the original paths
                     if let Some(shadow) = self.context.shadow_workspace.as_deref() {
                         let mut updater = SpanSourceRemapper { shadow_workspace: Some(shadow) };
@@ -302,6 +321,21 @@ impl<'a> DiagnosticSession<'a> {
                         new_catalog.catalog_path = Some(self.cli.catalog_path.clone());
                     }
                     eprintln!("✅ Successfully created catalog!");
+                    for warning in warnings {
+                        if let Some(ref path) = warning.file_path {
+                            let file_path_key = self.map_to_source(&path.to_string_lossy());
+                            let finding = self.detailed_error_to_finding(
+                                &warning,
+                                file_path_key.clone(),
+                                FindingSeverity::Warn,
+                            );
+                            self.context
+                                .recovered_syntax_errors
+                                .entry(file_path_key)
+                                .or_default()
+                                .push(finding);
+                        }
+                    }
                     self.context.catalog = new_catalog;
 
                     // All files in the catalog are touched during a full update.
@@ -376,6 +410,14 @@ impl<'a> DiagnosticSession<'a> {
                         if let Some(detailed) = e.downcast_ref::<DetailedError>() {
                             if let Some(path) = detailed.file_path.clone() {
                                 self.store_conversion_error(&path, e)?;
+                            }
+                        } else if let Some(multiple_detailed) =
+                            e.downcast_ref::<vsidl_v1_parser::MultipleDetailedErrors>()
+                        {
+                            if let Some(first) = multiple_detailed.0.first() {
+                                if let Some(path) = first.file_path.clone() {
+                                    self.store_conversion_error(&path, e)?;
+                                }
                             }
                         }
                     }
@@ -610,21 +652,19 @@ impl<'a> DiagnosticSession<'a> {
         Ok(())
     }
 
-    fn store_conversion_error(&mut self, path: &Path, error: anyhow::Error) -> Result<()> {
-        let file_path = self.map_to_source(&path.to_string_lossy());
-        let mut message = error.to_string();
+    fn detailed_error_to_finding(
+        &self,
+        detailed: &DetailedError,
+        file_path: String,
+        severity: FindingSeverity,
+    ) -> Finding {
+        let mut message = detailed.message.clone();
         let mut start = 0;
         let mut end = 0;
-
-        if let Some(detailed) = error.downcast_ref::<DetailedError>() {
-            message = detailed.message.clone();
-            if let Some((s, e)) = detailed.span {
-                start = s as u32;
-                end = e as u32;
-            }
+        if let Some((s, e)) = detailed.span {
+            start = s as u32;
+            end = e as u32;
         }
-
-        // Hide shadow workspace paths in the message
         if let Some(shadow) = self.context.shadow_workspace.as_ref() {
             let shadow_root = shadow.root_path().to_string_lossy().to_string();
             let source_root = shadow.source_root().to_string_lossy().to_string();
@@ -632,21 +672,63 @@ impl<'a> DiagnosticSession<'a> {
                 message = message.replace(&shadow_root, &source_root);
             }
         }
-
-        let finding = Finding {
-            severity: FindingSeverity::Fatal,
+        Finding {
+            severity,
             id: FindingId::ParserError,
             message,
             lsp_message: None,
-            spans: vec![Some(Span {
-                file_path: file_path.clone(),
-                start,
-                end,
-                ..Default::default()
-            })],
-        };
+            spans: vec![Some(Span { file_path, start, end, ..Default::default() })],
+        }
+    }
 
-        self.context.recovered_syntax_errors.insert(file_path, vec![finding]);
+    fn store_conversion_error(&mut self, path: &Path, error: anyhow::Error) -> Result<()> {
+        let file_path = self.map_to_source(&path.to_string_lossy());
+
+        let mut findings = Vec::new();
+
+        if let Some(multiple_detailed) =
+            error.downcast_ref::<vsidl_v1_parser::MultipleDetailedErrors>()
+        {
+            for detailed in &multiple_detailed.0 {
+                findings.push(self.detailed_error_to_finding(
+                    detailed,
+                    file_path.clone(),
+                    FindingSeverity::Fatal,
+                ));
+            }
+        } else if let Some(detailed) = error.downcast_ref::<DetailedError>() {
+            findings.push(self.detailed_error_to_finding(
+                detailed,
+                file_path.clone(),
+                FindingSeverity::Fatal,
+            ));
+        } else {
+            let mut message = error.to_string();
+
+            // Hide shadow workspace paths in the message
+            if let Some(shadow) = self.context.shadow_workspace.as_ref() {
+                let shadow_root = shadow.root_path().to_string_lossy().to_string();
+                let source_root = shadow.source_root().to_string_lossy().to_string();
+                if message.contains(&shadow_root) {
+                    message = message.replace(&shadow_root, &source_root);
+                }
+            }
+
+            findings.push(Finding {
+                severity: FindingSeverity::Fatal,
+                id: FindingId::ParserError,
+                message,
+                lsp_message: None,
+                spans: vec![Some(Span {
+                    file_path: file_path.clone(),
+                    start: 0,
+                    end: 0,
+                    ..Default::default()
+                })],
+            });
+        }
+
+        self.context.recovered_syntax_errors.insert(file_path, findings);
         Ok(())
     }
 

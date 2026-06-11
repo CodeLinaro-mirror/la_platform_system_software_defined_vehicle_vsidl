@@ -124,9 +124,10 @@ fn read_vsidl_files_using_pest<F: FileProvider>(
     file_provider: &F,
     path: &Path,
     visited_files: &mut HashSet<PathBuf>,
-) -> anyhow::Result<Vec<(PathBuf, VsidlEntry)>> {
+) -> anyhow::Result<(Vec<(PathBuf, VsidlEntry)>, Vec<DetailedError>)> {
     const FILE_EXTENSION_VSIDL: &str = "vsidl";
     let mut contents = Vec::new();
+    let mut all_warnings = Vec::new();
     for file in list_files_with_extension(file_provider, path, FILE_EXTENSION_VSIDL)? {
         let canonical = file_provider.canonicalize(&file).unwrap_or_else(|_| file.clone());
         if !visited_files.insert(canonical.clone()) {
@@ -142,31 +143,45 @@ fn read_vsidl_files_using_pest<F: FileProvider>(
                 .with_path(file.to_str().unwrap())
                 .into());
         }
-        let vsidl_entry = converter::convert_to_vsidl_entry(
-            parsed_file.unwrap().next().ok_or_else(|| {
-                anyhow!(DetailedError {
-                    message: "Unexpected empty parser result".to_string(),
-                    file_path: Some(file.to_path_buf()),
-                    span: None,
-                })
-            })?,
-            file.to_str().unwrap(),
-        )
-        .map_err(|e| {
-            if let Some(mut detailed) = e.downcast_ref::<DetailedError>().cloned() {
-                detailed.file_path = Some(file.to_path_buf());
-                anyhow::anyhow!(detailed)
-            } else {
-                anyhow::anyhow!(DetailedError {
-                    message: e.to_string(),
-                    file_path: Some(file.to_path_buf()),
-                    span: None,
-                })
-            }
+        let mut pairs = parsed_file.unwrap();
+        let file_pair = pairs.next().ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Unexpected empty parser result".to_string(),
+                file_path: Some(file.to_path_buf()),
+                span: None,
+            })
         })?;
+
+        let mut warnings = vsidl_v1_pest_parser::pest_parser::validate_no_duplicates(
+            file_pair.clone(),
+            file.to_str().unwrap(),
+        );
+
+        let vsidl_entry = converter::convert_to_vsidl_entry(file_pair, file.to_str().unwrap())
+            .map_err(|e| {
+                if let Some(mut detailed) = e.downcast_ref::<DetailedError>().cloned() {
+                    detailed.file_path = Some(file.to_path_buf());
+                    anyhow::anyhow!(detailed)
+                } else if let Some(multiple_detailed) =
+                    e.downcast_ref::<vsidl_v1_pest_parser::MultipleDetailedErrors>().cloned()
+                {
+                    let mut updated_errors = multiple_detailed.0;
+                    for err in &mut updated_errors {
+                        err.file_path = Some(file.to_path_buf());
+                    }
+                    anyhow::anyhow!(vsidl_v1_pest_parser::MultipleDetailedErrors(updated_errors))
+                } else {
+                    anyhow::anyhow!(DetailedError {
+                        message: e.to_string(),
+                        file_path: Some(file.to_path_buf()),
+                        span: None,
+                    })
+                }
+            })?;
+        all_warnings.append(&mut warnings);
         contents.push((canonical, vsidl_entry));
     }
-    Ok(contents)
+    Ok((contents, all_warnings))
 }
 
 /// Reads and parses all `.proto` files found within the specified directory, using provided include paths.
@@ -441,7 +456,15 @@ pub fn read_catalog(
     dependencies: &[&Path],
     vsidl_syntax_path: &Path,
 ) -> anyhow::Result<Catalog> {
-    read_catalog_internal(
+    Ok(read_catalog_with_warnings(path, dependencies, vsidl_syntax_path)?.0)
+}
+
+pub fn read_catalog_with_warnings(
+    path: &Path,
+    dependencies: &[&Path],
+    vsidl_syntax_path: &Path,
+) -> anyhow::Result<(Catalog, Vec<DetailedError>)> {
+    read_catalog_internal_with_warnings(
         &crate::file_provider::DiskFileProvider,
         path,
         dependencies,
@@ -455,7 +478,15 @@ pub fn read_catalog_using_pest(
     dependencies: &[&Path],
     vsidl_syntax_path: &Path,
 ) -> anyhow::Result<Catalog> {
-    read_catalog_internal(
+    Ok(read_catalog_using_pest_with_warnings(path, dependencies, vsidl_syntax_path)?.0)
+}
+
+pub fn read_catalog_using_pest_with_warnings(
+    path: &Path,
+    dependencies: &[&Path],
+    vsidl_syntax_path: &Path,
+) -> anyhow::Result<(Catalog, Vec<DetailedError>)> {
+    read_catalog_internal_with_warnings(
         &crate::file_provider::DiskFileProvider,
         path,
         dependencies,
@@ -536,6 +567,24 @@ pub fn read_catalog_internal<F: FileProvider>(
     vsidl_syntax_path: &Path,
     use_pest_parser: bool,
 ) -> anyhow::Result<Catalog> {
+    Ok(read_catalog_internal_with_warnings(
+        file_provider,
+        path,
+        dependencies,
+        vsidl_syntax_path,
+        use_pest_parser,
+    )?
+    .0)
+}
+
+/// Returns a catalog and parser warnings (if any)
+pub fn read_catalog_internal_with_warnings<F: FileProvider>(
+    file_provider: &F,
+    path: &Path,
+    dependencies: &[&Path],
+    vsidl_syntax_path: &Path,
+    use_pest_parser: bool,
+) -> anyhow::Result<(Catalog, Vec<DetailedError>)> {
     if !file_provider.is_dir(path) {
         bail!("`{path:?}` is not a folder.");
     }
@@ -545,6 +594,7 @@ pub fn read_catalog_internal<F: FileProvider>(
 
     let mut read_catalogs = std::collections::HashSet::new();
     let mut catalog = Catalog::new();
+    let mut all_warnings = Vec::new();
     catalog.catalog_path = file_provider.canonicalize(path).ok();
 
     let mut visited_files = HashSet::new();
@@ -592,11 +642,10 @@ pub fn read_catalog_internal<F: FileProvider>(
         ));
 
         if use_pest_parser {
-            all_vsidl_files.extend(read_vsidl_files_using_pest(
-                file_provider,
-                dir,
-                &mut visited_files,
-            )?);
+            let (entries, mut warnings) =
+                read_vsidl_files_using_pest(file_provider, dir, &mut visited_files)?;
+            all_warnings.append(&mut warnings);
+            all_vsidl_files.extend(entries);
         } else {
             all_vsidl_files.extend(read_vsidl_files(file_provider, dir, &mut visited_files)?);
         }
@@ -614,15 +663,13 @@ pub fn read_catalog_internal<F: FileProvider>(
 
     // Parse .vsidl files
     if use_pest_parser {
-        all_vsidl_files.extend(read_vsidl_files_using_pest(
-            file_provider,
-            path,
-            &mut visited_files,
-        )?);
+        let (entries, mut warnings) =
+            read_vsidl_files_using_pest(file_provider, path, &mut visited_files)?;
+        all_warnings.append(&mut warnings);
+        all_vsidl_files.extend(entries);
     } else {
         all_vsidl_files.extend(read_vsidl_files(file_provider, path, &mut visited_files)?);
     }
-
     if let Some(canonical_catalog_path) = &catalog.catalog_path {
         for (canonical_file_path, entry) in all_vsidl_files {
             if canonical_file_path.starts_with(canonical_catalog_path) {
@@ -641,7 +688,7 @@ pub fn read_catalog_internal<F: FileProvider>(
         }
     }
 
-    Ok(catalog)
+    Ok((catalog, all_warnings))
 }
 
 /// Finds a file named "Android.bp" directly within the specified directory (non-recursive).

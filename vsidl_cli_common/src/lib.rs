@@ -305,9 +305,20 @@ impl VsidlcCommonCli {
     /// * `Ok(vsidl_v1_parser::Catalog)` - The parsed VSIDL catalog.
     /// * `Err(anyhow::Error)` - If an error occurs during catalog reading or parsing.
     pub fn create_catalog(&self, override_vsidl_path: Option<PathBuf>) -> anyhow::Result<Catalog> {
+        Ok(self.create_catalog_with_warnings(override_vsidl_path)?.0)
+    }
+
+    /// Reads and parses a VSIDL catalog and its dependencies, returning warnings.
+    ///
+    /// This function is the same as [create_catalog] but also returns a list of [DetailedError]
+    /// representing warnings encountered during parsing (e.g. duplicate singular fields).
+    pub fn create_catalog_with_warnings(
+        &self,
+        override_vsidl_path: Option<PathBuf>,
+    ) -> anyhow::Result<(Catalog, Vec<vsidl_v1_parser::DetailedError>)> {
         let dependencies: Vec<&std::path::Path> =
             self.dependency_catalog_path.iter().map(PathBuf::as_path).collect();
-        let mut catalog = vsidl_v1_parser::read_catalog(
+        let (mut catalog, warnings) = vsidl_v1_parser::read_catalog_with_warnings(
             self.catalog_path.as_path(),
             &dependencies,
             override_vsidl_path
@@ -315,7 +326,7 @@ impl VsidlcCommonCli {
                 .as_path(),
         )?;
         self.apply_target_api_visitors(&mut catalog);
-        Ok(catalog)
+        Ok((catalog, warnings))
     }
 
     /// Same as create_catalog but uses Pest parser internally
@@ -323,9 +334,17 @@ impl VsidlcCommonCli {
         &self,
         override_vsidl_path: Option<PathBuf>,
     ) -> anyhow::Result<Catalog> {
+        Ok(self.create_catalog_using_pest_with_warnings(override_vsidl_path)?.0)
+    }
+
+    /// Same as create_catalog_with_warnings but uses Pest parser internally
+    pub fn create_catalog_using_pest_with_warnings(
+        &self,
+        override_vsidl_path: Option<PathBuf>,
+    ) -> anyhow::Result<(Catalog, Vec<vsidl_v1_parser::DetailedError>)> {
         let dependencies: Vec<&std::path::Path> =
             self.dependency_catalog_path.iter().map(PathBuf::as_path).collect();
-        let mut catalog = vsidl_v1_parser::read_catalog_using_pest(
+        let (mut catalog, warnings) = vsidl_v1_parser::read_catalog_using_pest_with_warnings(
             self.catalog_path.as_path(),
             &dependencies,
             override_vsidl_path
@@ -333,7 +352,7 @@ impl VsidlcCommonCli {
                 .as_path(),
         )?;
         self.apply_target_api_visitors(&mut catalog);
-        Ok(catalog)
+        Ok((catalog, warnings))
     }
 
     fn apply_target_api_visitors(&self, catalog: &mut Catalog) {

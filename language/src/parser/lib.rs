@@ -38,3 +38,17 @@ impl std::fmt::Display for DetailedError {
 }
 
 impl std::error::Error for DetailedError {}
+
+#[derive(Debug, Clone)]
+pub struct MultipleDetailedErrors(pub Vec<DetailedError>);
+
+impl std::fmt::Display for MultipleDetailedErrors {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for err in &self.0 {
+            writeln!(f, "{}", err.message)?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for MultipleDetailedErrors {}

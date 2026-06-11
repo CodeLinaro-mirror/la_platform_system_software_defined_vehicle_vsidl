@@ -470,8 +470,19 @@ fn process_document_internal(
     if let Ok(content) = state.file_provider.read_to_string(&path) {
         let current_hash = calculate_hash(&content);
 
-        if current_hash != last_hash || path.extension() == Some(std::ffi::OsStr::new("proto")) {
-            eprintln!("File content changed, reprocessing incrementally: {:?}", path);
+        // Check if the file has actually been parsed into the catalog
+        let mut is_in_catalog = false;
+        if let Some(catalog_path) = &context.cli.catalog_path {
+            if let Ok(rel) = path.strip_prefix(catalog_path) {
+                is_in_catalog = context.catalog.catalog_vsidl_files.iter().any(|(p, _)| p == rel);
+            }
+        }
+
+        if current_hash != last_hash
+            || !is_in_catalog
+            || path.extension() == Some(std::ffi::OsStr::new("proto"))
+        {
+            eprintln!("File content changed or is new, reprocessing incrementally: {:?}", path);
 
             // Update the current file in shadow workspace
             if let Some(ws) = &context.shadow_workspace {

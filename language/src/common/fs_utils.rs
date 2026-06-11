@@ -80,6 +80,15 @@ pub fn offset_to_line_col<F: FileProvider>(
 ) -> anyhow::Result<(usize, usize)> {
     let path = Path::new(file_path);
     let content = file_provider.read_to_string(path)?;
+
+    if content.is_empty() {
+        if offset == 0 {
+            return Ok((1, 1));
+        } else {
+            return Err(anyhow::anyhow!("Offset out of bounds"));
+        }
+    }
+
     let reader = BufReader::new(content.as_bytes());
 
     let mut line_number = 1;
@@ -132,6 +141,15 @@ pub fn line_col_to_offset<F: FileProvider>(
 ) -> anyhow::Result<usize> {
     let path = Path::new(file_path);
     let content = file_provider.read_to_string(path)?;
+
+    if content.is_empty() {
+        if target_line == 1 && target_column == 1 {
+            return Ok(0);
+        } else {
+            return Err(anyhow::anyhow!("Line out of bounds"));
+        }
+    }
+
     let reader = BufReader::new(content.as_bytes());
 
     let mut current_line_number = 1;
@@ -398,6 +416,19 @@ mod tests {
             offset_to_line_col(&file_provider, file_path.to_str().unwrap(), 14).unwrap();
         assert_eq!(line, 3);
         assert_eq!(col, 1);
+
+        // WHEN file is empty and offset is 0
+        // THEN line 1, column 1 is returned
+        let empty_path = temp_dir.path().join("empty_test.txt");
+        fs::write(&empty_path, "").unwrap();
+        let (line, col) =
+            offset_to_line_col(&file_provider, empty_path.to_str().unwrap(), 0).unwrap();
+        assert_eq!(line, 1);
+        assert_eq!(col, 1);
+
+        // WHEN file is empty and offset is > 0
+        // THEN it returns an error
+        assert!(offset_to_line_col(&file_provider, empty_path.to_str().unwrap(), 1).is_err());
     }
 
     // ------------------ //
@@ -433,5 +464,19 @@ mod tests {
             line_col_to_offset(&file_provider, file_path.to_str().unwrap(), 3, 1).unwrap(),
             14
         );
+
+        // WHEN converting line 1, column 1 of an empty file
+        // THEN offset should be 0
+        let empty_path = temp_dir.path().join("empty_loc_test.txt");
+        fs::write(&empty_path, "").unwrap();
+        assert_eq!(
+            line_col_to_offset(&file_provider, empty_path.to_str().unwrap(), 1, 1).unwrap(),
+            0
+        );
+
+        // WHEN converting any other line/column of an empty file
+        // THEN it returns an error
+        assert!(line_col_to_offset(&file_provider, empty_path.to_str().unwrap(), 1, 2).is_err());
+        assert!(line_col_to_offset(&file_provider, empty_path.to_str().unwrap(), 2, 1).is_err());
     }
 }

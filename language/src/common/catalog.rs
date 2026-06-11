@@ -72,7 +72,7 @@ fn list_files_with_extension<F: FileProvider>(
 /// # Returns
 ///
 /// A vector of tuples. Each tuple consists of:
-///   - The relative path of the `.vsidl` file within the `path` directory.
+///   - The canonical path of the `.vsidl` file.
 ///   - The parsed [VsidlEntry] object representing the content of the file.
 ///
 /// # Errors
@@ -83,17 +83,22 @@ fn list_files_with_extension<F: FileProvider>(
 fn read_vsidl_files<F: FileProvider>(
     file_provider: &F,
     path: &Path,
+    visited_files: &mut HashSet<PathBuf>,
 ) -> anyhow::Result<Vec<(PathBuf, VsidlEntry)>> {
     const FILE_EXTENSION_VSIDL: &str = "vsidl";
     let mut contents = Vec::new();
     for file in list_files_with_extension(file_provider, path, FILE_EXTENSION_VSIDL)? {
+        let canonical = file_provider.canonicalize(&file).unwrap_or_else(|_| file.clone());
+        if !visited_files.insert(canonical.clone()) {
+            continue;
+        }
         let textproto = file_provider.read_to_string(&file)?;
         let entry = text_format::parse_from_str::<VsidlEntry>(&textproto).map_err(
             |e: text_format::ParseError| {
                 anyhow!(file.to_str().unwrap().to_owned() + ": " + &e.to_string())
             },
         )?;
-        contents.push((file.strip_prefix(path).unwrap().to_path_buf(), entry));
+        contents.push((canonical, entry));
     }
     Ok(contents)
 }
@@ -107,7 +112,7 @@ fn read_vsidl_files<F: FileProvider>(
 /// # Returns
 ///
 /// A vector of tuples. Each tuple consists of:
-///   - The relative path of the `.vsidl` file within the `path` directory.
+///   - The canonical path of the `.vsidl` file.
 ///   - The parsed [VsidlEntry] object representing the content of the file.
 ///
 /// # Errors
@@ -118,10 +123,15 @@ fn read_vsidl_files<F: FileProvider>(
 fn read_vsidl_files_using_pest<F: FileProvider>(
     file_provider: &F,
     path: &Path,
+    visited_files: &mut HashSet<PathBuf>,
 ) -> anyhow::Result<Vec<(PathBuf, VsidlEntry)>> {
     const FILE_EXTENSION_VSIDL: &str = "vsidl";
     let mut contents = Vec::new();
     for file in list_files_with_extension(file_provider, path, FILE_EXTENSION_VSIDL)? {
+        let canonical = file_provider.canonicalize(&file).unwrap_or_else(|_| file.clone());
+        if !visited_files.insert(canonical.clone()) {
+            continue;
+        }
         let vsidl_content = file_provider.read_to_string(&file)?;
         let parsed_file = VsidlParser::parse(Rule::vsidl_file, &vsidl_content);
         if parsed_file.is_err() {
@@ -154,7 +164,7 @@ fn read_vsidl_files_using_pest<F: FileProvider>(
                 })
             }
         })?;
-        contents.push((file.strip_prefix(path).unwrap().to_path_buf(), vsidl_entry.clone()));
+        contents.push((canonical, vsidl_entry));
     }
     Ok(contents)
 }
@@ -190,13 +200,24 @@ fn read_protobuf_files<F: FileProvider>(
     path: &Path,
     includes: &[&Path],
     vsidl_syntax_path: &Path,
+    visited_files: &mut HashSet<PathBuf>,
 ) -> anyhow::Result<Vec<(ProtoBuildTargetMetadata, FileDescriptorProto)>> {
     const FILE_EXTENSION_PROTO: &str = "proto";
 
-    let proto_files = list_files_with_extension(file_provider, path, FILE_EXTENSION_PROTO)?;
+    let mut proto_files = list_files_with_extension(file_provider, path, FILE_EXTENSION_PROTO)?;
     if proto_files.is_empty() {
         return Ok(Vec::new());
     }
+
+    proto_files.retain(|f| {
+        let canonical = file_provider.canonicalize(f).unwrap_or_else(|_| f.clone());
+        visited_files.insert(canonical)
+    });
+
+    if proto_files.is_empty() {
+        return Ok(Vec::new());
+    }
+
     let mut proto_parser = ProtobufParser::new();
     proto_parser.include(path);
     proto_parser.include(vsidl_syntax_path);
@@ -290,7 +311,11 @@ fn android_bp_file_from_file<F: FileProvider>(
 ///
 /// A vector of [AndroidBpFile] structs, one for each `Android.bp` file found.
 /// Protobuf targets are extracted for each file found.
-fn get_android_bp_files<F: FileProvider>(file_provider: &F, dir: &Path) -> Vec<AndroidBpFile> {
+fn get_android_bp_files<F: FileProvider>(
+    file_provider: &F,
+    dir: &Path,
+    visited_files: &mut HashSet<PathBuf>,
+) -> Vec<AndroidBpFile> {
     WalkDir::new(dir)
         .sort_by_file_name()
         .into_iter()
@@ -299,7 +324,11 @@ fn get_android_bp_files<F: FileProvider>(file_provider: &F, dir: &Path) -> Vec<A
             (f.file_type().is_file() || f.file_type().is_symlink())
                 && f.file_name().to_string_lossy() == "Android.bp"
         })
-        .map(|e| e.into_path())
+        .filter_map(|e| {
+            let path = e.into_path();
+            let canonical = file_provider.canonicalize(&path).unwrap_or_else(|_| path.clone());
+            if visited_files.insert(canonical) { Some(path) } else { None }
+        })
         .map(|f| {
             android_bp_file_from_file(file_provider, &f, /* extract_protobuf_targets */ true)
         })
@@ -518,16 +547,20 @@ pub fn read_catalog_internal<F: FileProvider>(
     let mut catalog = Catalog::new();
     catalog.catalog_path = file_provider.canonicalize(path).ok();
 
+    let mut visited_files = HashSet::new();
+    let mut all_vsidl_files = Vec::new();
+
     // Parse .proto files
     catalog.proto_descriptors.extend(read_protobuf_files(
         file_provider,
         path,
         &resolved_dependencies_refs,
         vsidl_syntax_path,
+        &mut visited_files,
     )?);
 
     // Gather Android.bp files from catalog
-    catalog.android_bp_files.extend(get_android_bp_files(file_provider, path));
+    catalog.android_bp_files.extend(get_android_bp_files(file_provider, path, &mut visited_files));
 
     if let Ok(canonical_path) = file_provider.canonicalize(path) {
         read_catalogs.insert(canonical_path);
@@ -548,21 +581,24 @@ pub fn read_catalog_internal<F: FileProvider>(
             dir,
             &resolved_dependencies_refs,
             vsidl_syntax_path,
+            &mut visited_files,
         )?);
 
         // Gather Android.bp files from dependencies
-        catalog.android_bp_files.extend(get_android_bp_files(file_provider, dir));
+        catalog.android_bp_files.extend(get_android_bp_files(
+            file_provider,
+            dir,
+            &mut visited_files,
+        ));
 
         if use_pest_parser {
-            catalog.dependencies_vsidl_files.extend(
-                read_vsidl_files_using_pest(file_provider, dir)?
-                    .into_iter()
-                    .map(|(_, entry)| entry),
-            );
+            all_vsidl_files.extend(read_vsidl_files_using_pest(
+                file_provider,
+                dir,
+                &mut visited_files,
+            )?);
         } else {
-            catalog
-                .dependencies_vsidl_files
-                .extend(read_vsidl_files(file_provider, dir)?.into_iter().map(|(_, entry)| entry));
+            all_vsidl_files.extend(read_vsidl_files(file_provider, dir, &mut visited_files)?);
         }
     }
 
@@ -578,10 +614,33 @@ pub fn read_catalog_internal<F: FileProvider>(
 
     // Parse .vsidl files
     if use_pest_parser {
-        catalog.catalog_vsidl_files = read_vsidl_files_using_pest(file_provider, path)?;
+        all_vsidl_files.extend(read_vsidl_files_using_pest(
+            file_provider,
+            path,
+            &mut visited_files,
+        )?);
     } else {
-        catalog.catalog_vsidl_files = read_vsidl_files(file_provider, path)?;
+        all_vsidl_files.extend(read_vsidl_files(file_provider, path, &mut visited_files)?);
     }
+
+    if let Some(canonical_catalog_path) = &catalog.catalog_path {
+        for (canonical_file_path, entry) in all_vsidl_files {
+            if canonical_file_path.starts_with(canonical_catalog_path) {
+                let rel_path = canonical_file_path
+                    .strip_prefix(canonical_catalog_path)
+                    .unwrap_or(&canonical_file_path)
+                    .to_path_buf();
+                catalog.catalog_vsidl_files.push((rel_path, entry));
+            } else {
+                catalog.dependencies_vsidl_files.push(entry);
+            }
+        }
+    } else {
+        for (_, entry) in all_vsidl_files {
+            catalog.dependencies_vsidl_files.push(entry);
+        }
+    }
+
     Ok(catalog)
 }
 
@@ -797,7 +856,8 @@ mod test {
         std::fs::write(&malformed_vsidl_path, "this is not valid vsidl textproto").unwrap();
 
         let file_provider = DiskFileProvider {};
-        let result = read_vsidl_files(&file_provider, temp_dir.path());
+        let mut visited_files = std::collections::HashSet::new();
+        let result = read_vsidl_files(&file_provider, temp_dir.path(), &mut visited_files);
         assert!(result.is_err());
         let error_message = result.unwrap_err().to_string();
         assert!(error_message.contains(malformed_vsidl_path.to_str().unwrap()));
@@ -906,5 +966,90 @@ mod test {
     fn test_find_android_bp_path_is_not_dir() {
         let temp_file = tempfile::NamedTempFile::new().unwrap();
         assert!(find_android_bp(temp_file.path()).is_none());
+    }
+
+    #[test]
+    fn test_read_catalog_with_overlapping_dependency_paths_succeeds() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let main_dir = temp_dir.path().join("catalog_main");
+        let dep_dir = temp_dir.path().join("catalog_dep");
+        std::fs::create_dir(&main_dir).unwrap();
+        std::fs::create_dir(&dep_dir).unwrap();
+
+        // 1. Create CATALOG_UPDATE in main pointing to dep
+        std::fs::write(
+            main_dir.join("CATALOG_UPDATE"),
+            "dependency_catalog_paths: \"../catalog_dep\"",
+        )
+        .unwrap();
+
+        // 2. Create CATALOG_UPDATE in dep
+        std::fs::write(dep_dir.join("CATALOG_UPDATE"), "output_path: \"..\"").unwrap();
+
+        // 3. Create Android.bp in dep
+        std::fs::write(
+            dep_dir.join("Android.bp"),
+            r#"
+            rust_protobuf {
+                name: "libdep_proto",
+                crate_name: "dep_proto",
+                protos: ["dep.proto"],
+            }
+            filegroup {
+                name: "dep_fg",
+                srcs: ["dep.proto"],
+            }
+            "#,
+        )
+        .unwrap();
+
+        // 4. Create a dummy vsidl file in dep
+        std::fs::write(
+            dep_dir.join("dep.vsidl"),
+            r#"
+            # proto-file: //system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
+            # proto-message: VsidlEntry
+            package: "com.example.dep"
+            "#,
+        )
+        .unwrap();
+
+        // 5. Create a dummy vsidl file in main
+        std::fs::write(
+            main_dir.join("main.vsidl"),
+            r#"
+            # proto-file: //system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
+            # proto-message: VsidlEntry
+            package: "com.example.main"
+            "#,
+        )
+        .unwrap();
+
+        // We pass the parent temp_dir of dep_dir as initial dependency to simulate walking the parent,
+        // while CATALOG_UPDATE points directly to dep_dir.
+        let result = read_catalog(
+            &main_dir,
+            &[temp_dir.path()], // Pass the parent directory as dependency
+            Path::new("./"),
+        );
+
+        assert!(result.is_ok());
+        let catalog = result.unwrap();
+
+        // Verify that Android.bp in dep was collected exactly once
+        let bp_count = catalog
+            .android_bp_files
+            .iter()
+            .filter(|bp| bp.file_path.file_name().unwrap() == "Android.bp")
+            .count();
+        assert_eq!(bp_count, 1);
+
+        // Verify that dep.vsidl was parsed exactly once as a dependency vsidl
+        assert_eq!(catalog.dependencies_vsidl_files.len(), 1);
+        assert_eq!(catalog.dependencies_vsidl_files[0].package, "com.example.dep");
+
+        // Verify that main.vsidl was parsed exactly once as a catalog vsidl
+        assert_eq!(catalog.catalog_vsidl_files.len(), 1);
+        assert_eq!(catalog.catalog_vsidl_files[0].1.package, "com.example.main");
     }
 }

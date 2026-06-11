@@ -201,6 +201,7 @@ fn read_protobuf_files<F: FileProvider>(
     proto_parser.include(path);
     proto_parser.include(vsidl_syntax_path);
     proto_parser.includes(includes);
+    let first_proto_file = proto_files.first().cloned();
     proto_parser.inputs(proto_files);
 
     let metadata = ProtoBuildTargetMetadata {
@@ -209,8 +210,15 @@ fn read_protobuf_files<F: FileProvider>(
         crate_name: None,
     };
 
-    Ok(proto_parser
-        .file_descriptor_set()?
+    let descriptor_set = proto_parser.file_descriptor_set().map_err(|e| {
+        anyhow::anyhow!(DetailedError {
+            message: format!("Protobuf parser error: {}", e),
+            file_path: first_proto_file,
+            span: None,
+        })
+    })?;
+
+    Ok(descriptor_set
         .file
         .into_iter()
         .map(|descriptor| (metadata.clone(), descriptor))

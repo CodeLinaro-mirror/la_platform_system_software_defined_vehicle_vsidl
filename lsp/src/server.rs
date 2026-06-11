@@ -699,4 +699,75 @@ mod tests {
             "Completion should be available in File A after the missing file is created"
         );
     }
+
+    #[tokio::test]
+    async fn test_proto_parsing_error_handled_gracefully() {
+        let temp_dir = setup_test_catalog();
+
+        // Create a proto file that imports another
+        let proto_dir = temp_dir.path().join("protos");
+        let file_a_path = proto_dir.join("a.proto");
+        let file_b_path = proto_dir.join("b.proto");
+
+        fs::write(&file_a_path, "syntax = \"proto3\";\nimport \"protos/b.proto\";").unwrap();
+        fs::write(&file_b_path, "syntax = \"proto3\";").unwrap();
+
+        let cli = setup_mock_cli(&temp_dir);
+        let (connection, _) = Connection::memory();
+        let state = Arc::new(ServerState::new(cli, Arc::new(connection)));
+
+        let uri_a = Url::from_file_path(&file_a_path).unwrap();
+
+        // 1. Initial open - should be fine
+        handle_notification(
+            state.clone(),
+            lsp_server::Notification {
+                method: "textDocument/didOpen".to_string(),
+                params: serde_json::to_value(DidOpenTextDocumentParams {
+                    text_document: TextDocumentItem {
+                        uri: uri_a.clone(),
+                        language_id: "proto".to_string(),
+                        version: 1,
+                        text: fs::read_to_string(&file_a_path).unwrap(),
+                    },
+                })
+                .unwrap(),
+            },
+        )
+        .await;
+
+        // 2. Delete the imported file
+        fs::remove_file(&file_b_path).unwrap();
+
+        // 3. Trigger update for file A - this used to cause an internal error/crash in some contexts
+        // if the error wasn't wrapped in DetailedError.
+        handle_notification(
+            state.clone(),
+            lsp_server::Notification {
+                method: "textDocument/didSave".to_string(),
+                params: serde_json::to_value(DidSaveTextDocumentParams {
+                    text_document: TextDocumentIdentifier { uri: uri_a.clone() },
+                    text: None,
+                })
+                .unwrap(),
+            },
+        )
+        .await;
+
+        // Verify that we still have a context and the server is alive.
+        let contexts = state.contexts.lock().unwrap();
+        assert!(!contexts.is_empty(), "Contexts should not be empty");
+
+        // The error should have been caught and stored as a finding.
+        // We can check if any context has an active finding for the proto error.
+        let has_error = contexts.values().any(|ctx| {
+            ctx.active_findings.values().any(|diag| {
+                diag.ast.iter().any(|f| f.message.contains("Protobuf parser error"))
+                    || diag.unlinked.iter().any(|f| f.message.contains("Protobuf parser error"))
+                    || diag.linked.iter().any(|f| f.message.contains("Protobuf parser error"))
+            })
+        });
+
+        assert!(has_error, "Should have reported a protobuf parser error diagnostics");
+    }
 }

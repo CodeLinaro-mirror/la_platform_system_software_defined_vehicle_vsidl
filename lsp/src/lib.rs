@@ -17,6 +17,7 @@
 //! VSIDL Language Server Protocol (LSP) implementation.
 
 pub(crate) mod catalog_context;
+pub(crate) mod cycle_breaking_provider;
 pub(crate) mod diagnostics;
 pub(crate) mod file_diagnostics;
 pub(crate) mod handlers;

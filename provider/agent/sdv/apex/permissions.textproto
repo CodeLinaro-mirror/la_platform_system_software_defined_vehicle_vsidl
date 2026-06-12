@@ -18,6 +18,6 @@
 # Permissions
 
 server {
-  service : "com.android.sdv.vsidl_provider.VsidlProviderService"
-  channel : "vsidl-provider-server"
+  service: "com.android.sdv.vsidl_provider.VsidlProviderService"
+  channel: "vsidl-provider-server"
 }

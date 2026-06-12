@@ -108,7 +108,9 @@ mod test {
     fn test_should_accept_catalog_with_rpc_and_pub_using_same_user_defined_name() {
         // Given: A catalog where an RPC server and a publisher use the same user-defined name
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone()]);
+        catalog
+            .proto_descriptors
+            .extend([vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone()]);
         catalog
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_USER_DEFINED_NAME_SAME_FOR_RPC_AND_PUB.clone());
@@ -125,7 +127,9 @@ mod test {
     fn test_should_reject_catalog_with_duplicated_rpc_name() {
         // Given: A catalog with a duplicated user-defined RPC name
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone()]);
+        catalog
+            .proto_descriptors
+            .extend([vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone()]);
         catalog
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_DUPLICATED_USER_DEFINED_RPC_NAME.clone());

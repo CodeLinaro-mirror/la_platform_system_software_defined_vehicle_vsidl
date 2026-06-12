@@ -20,12 +20,12 @@ service_bundle {
   name: "PublisherWithInvalidType"
 
   publisher {
-    # Error: sdv.test.DummyRpc exists as a unit type, but it's not a publication
-    message: "sdv.test.DummyRpc"
+    # Error: sdv.test.PlaceholderRpc exists as a unit type, but it's not a publication
+    message: "sdv.test.PlaceholderRpc"
   }
 
   subscriber {
-    # Error: sdv.test.DummyRpc exists as a unit type, but it's not a publication
-    message: "sdv.test.DummyRpc"
+    # Error: sdv.test.PlaceholderRpc exists as a unit type, but it's not a publication
+    message: "sdv.test.PlaceholderRpc"
   }
 }

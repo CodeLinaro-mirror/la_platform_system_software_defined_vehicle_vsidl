@@ -20,11 +20,11 @@ service_bundle {
   name: "DuplicatedUnnamedServer"
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
   }
 
   server {
     # Error: This service is already served by the server above
-    service: "DummyRpc"
+    service: "PlaceholderRpc"
   }
 }

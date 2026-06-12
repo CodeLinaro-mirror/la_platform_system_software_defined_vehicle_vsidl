@@ -966,7 +966,7 @@ filegroup {{
             ],
         };
 
-        // Create some dummy files
+        // Create some placeholder files
         File::create(dir1.path().join("file1.proto")).unwrap();
         File::create(dir1.path().join("file2.proto")).unwrap();
         File::create(dir2.path().join("a.proto")).unwrap();

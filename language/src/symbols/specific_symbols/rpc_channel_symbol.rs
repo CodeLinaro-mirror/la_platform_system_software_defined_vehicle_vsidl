@@ -95,8 +95,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         // Modify VSIDL to include channels
@@ -127,7 +127,10 @@ mod tests {
 
         // THEN the server should be found
         assert_eq!(servers.len(), 1);
-        assert_eq!(servers[0].service(&symbol_table).full_name(&symbol_table), "sdv.test.DummyRpc");
+        assert_eq!(
+            servers[0].service(&symbol_table).full_name(&symbol_table),
+            "sdv.test.PlaceholderRpc"
+        );
     }
 
     #[test]
@@ -140,6 +143,9 @@ mod tests {
 
         // THEN the client should be found
         assert_eq!(clients.len(), 1);
-        assert_eq!(clients[0].service(&symbol_table).full_name(&symbol_table), "sdv.test.DummyRpc");
+        assert_eq!(
+            clients[0].service(&symbol_table).full_name(&symbol_table),
+            "sdv.test.PlaceholderRpc"
+        );
     }
 }

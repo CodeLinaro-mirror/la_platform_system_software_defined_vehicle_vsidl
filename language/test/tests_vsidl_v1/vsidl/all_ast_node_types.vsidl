@@ -41,13 +41,13 @@ service_bundle {
   }
 
   server {
-    service: "DummyRpc"
+    service: "PlaceholderRpc"
     service_unit_name: "rpc-service-unit-name"
     channel: "my-server"
   }
 
   client {
-    service: "DummyRpc"
+    service: "PlaceholderRpc"
     channel: "my-server"
   }
 

@@ -939,8 +939,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone());
@@ -1193,9 +1193,9 @@ mod tests {
 
         // THEN Check RpcServer to RpcService link
         let vsidl_rpc_server_symbol =
-            symbol_table.resolve_rpc_server_fqn("sdv.test.DummyRpc")[0].clone();
+            symbol_table.resolve_rpc_server_fqn("sdv.test.PlaceholderRpc")[0].clone();
         let proto_rpc_service_symbol =
-            symbol_table.resolve_proto_rpc_service_fqn("sdv.test.DummyRpc")[0].clone();
+            symbol_table.resolve_proto_rpc_service_fqn("sdv.test.PlaceholderRpc")[0].clone();
         assert_eq!(
             vsidl_rpc_server_symbol.provided_service.as_ref().unwrap(),
             &proto_rpc_service_symbol.id()
@@ -1204,9 +1204,9 @@ mod tests {
 
         // THEN Check RpcClient to RpcService link
         let vsidl_rpc_client_symbol =
-            symbol_table.resolve_rpc_client_fqn("sdv.test.DummyRpc")[0].clone();
+            symbol_table.resolve_rpc_client_fqn("sdv.test.PlaceholderRpc")[0].clone();
         let proto_rpc_service_symbol =
-            symbol_table.resolve_proto_rpc_service_fqn("sdv.test.DummyRpc")[0].clone();
+            symbol_table.resolve_proto_rpc_service_fqn("sdv.test.PlaceholderRpc")[0].clone();
         assert_eq!(
             vsidl_rpc_client_symbol.requested_service.as_ref().unwrap(),
             &proto_rpc_service_symbol.id()
@@ -1270,8 +1270,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone());
@@ -1311,7 +1311,7 @@ mod tests {
         symbol_table.remove_symbols_for_file(&file_to_reprocess);
 
         // THEN symbols from other files are present
-        assert!(!symbol_table.resolve_rpc_server_fqn("sdv.test.DummyRpc").is_empty());
+        assert!(!symbol_table.resolve_rpc_server_fqn("sdv.test.PlaceholderRpc").is_empty());
         // THEN it's symbols shall not be present
         assert!(symbol_table.resolve_publisher_fqn("sdv.test.Pressure").is_empty());
 
@@ -1326,9 +1326,9 @@ mod tests {
 
         // THEN Check RpcServer to RpcService link
         let vsidl_rpc_server_symbol =
-            symbol_table.resolve_rpc_server_fqn("sdv.test.DummyRpc")[0].clone();
+            symbol_table.resolve_rpc_server_fqn("sdv.test.PlaceholderRpc")[0].clone();
         let proto_rpc_service_symbol =
-            symbol_table.resolve_proto_rpc_service_fqn("sdv.test.DummyRpc")[0].clone();
+            symbol_table.resolve_proto_rpc_service_fqn("sdv.test.PlaceholderRpc")[0].clone();
         assert_eq!(
             vsidl_rpc_server_symbol.provided_service.as_ref().unwrap(),
             &proto_rpc_service_symbol.id()
@@ -1337,9 +1337,9 @@ mod tests {
 
         // THEN Check RpcClient to RpcService link
         let vsidl_rpc_client_symbol =
-            symbol_table.resolve_rpc_client_fqn("sdv.test.DummyRpc")[0].clone();
+            symbol_table.resolve_rpc_client_fqn("sdv.test.PlaceholderRpc")[0].clone();
         let proto_rpc_service_symbol =
-            symbol_table.resolve_proto_rpc_service_fqn("sdv.test.DummyRpc")[0].clone();
+            symbol_table.resolve_proto_rpc_service_fqn("sdv.test.PlaceholderRpc")[0].clone();
         assert_eq!(
             vsidl_rpc_client_symbol.requested_service.as_ref().unwrap(),
             &proto_rpc_service_symbol.id()

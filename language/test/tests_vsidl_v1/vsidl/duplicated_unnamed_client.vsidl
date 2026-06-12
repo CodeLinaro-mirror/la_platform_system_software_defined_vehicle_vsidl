@@ -20,11 +20,11 @@ service_bundle {
   name: "DuplicatedUnnamedClient"
 
   client {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
   }
 
   client {
     # Warning: This service is already consumed by the client above
-    service: "DummyRpc"
+    service: "PlaceholderRpc"
   }
 }

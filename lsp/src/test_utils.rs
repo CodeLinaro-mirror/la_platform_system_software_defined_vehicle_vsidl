@@ -24,7 +24,7 @@ use vsidlc_cli::{AndroidBpFormat, Cli, TextprotoFormat};
 pub(crate) fn setup_test_catalog() -> TempDir {
     let temp_dir = TempDir::new().expect("Failed to create temp dir");
 
-    // Create a dummy VSIDL file
+    // Create a placeholder VSIDL file
     let vsidl_path = temp_dir.path().join("test.vsidl");
     let mut vsidl_file = File::create(&vsidl_path).expect("Failed to create vsidl file");
     let file_content = r##"package: "com.sdv.tm"
@@ -46,7 +46,7 @@ service_bundle {
 }"##;
     vsidl_file.write_all(file_content.as_bytes()).expect("Failed to write to vsidl file");
 
-    // Create a dummy proto file
+    // Create a placeholder proto file
     let proto_dir = temp_dir.path().join("protos");
     std::fs::create_dir(&proto_dir).expect("Failed to create protos dir");
     let proto_path = proto_dir.join("test.proto");
@@ -77,7 +77,7 @@ message TirePressure {
 service TestService { rpc Do(google.protobuf.Empty) returns (google.protobuf.Empty); }"##;
     proto_file.write_all(file_content.as_bytes()).expect("Failed to write to proto file");
 
-    // Create a dummy Android.bp file
+    // Create a placeholder Android.bp file
     let android_bp_path = temp_dir.path().join("Android.bp");
     let mut android_bp_file = File::create(&android_bp_path).expect("Failed to create Android.bp");
     let file_content = r##"rust_protobuf {

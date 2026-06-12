@@ -22,9 +22,9 @@ service_bundle {
     publisher { message: "Pressure" channel: "ONE" topic: "one" }
     publisher { message: "Pressure" channel: "TWO" topic: "two" }
 
-    client { service: "DummyRpc" }
+    client { service: "PlaceholderRpc" }
 
-    client { service: "AnotherDummyRpc" }
+    client { service: "AnotherPlaceholderRpc" }
 
     diagnostics_declaration {
         data_item {

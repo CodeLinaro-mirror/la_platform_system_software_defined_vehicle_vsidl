@@ -21,6 +21,6 @@ service_bundle {
 
   server {
     # Error: This type does not exist
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
   }
 }

@@ -113,16 +113,16 @@ message Speed {
   }
 }
 
-service DummyRpc {
+service PlaceholderRpc {
   option (my_service_option) = true;
-  rpc my_rpc(DummyRequest) returns (DummyResponse) {
+  rpc my_rpc(PlaceholderRequest) returns (PlaceholderResponse) {
     option (my_method_option) = true;
   }
   rpc method_with_well_known_types(google.protobuf.Any) returns (google.protobuf.Empty) {}
 }
 
-message DummyRequest {}
-message DummyResponse {}
+message PlaceholderRequest {}
+message PlaceholderResponse {}
 
 message Pressure {
   option (sdv.vsidl.v1.publication) = {

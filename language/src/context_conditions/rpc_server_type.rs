@@ -90,7 +90,7 @@ mod test {
 
         // THEN Should have found error
         assert!(check.is_err());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "RPC server 'sdv.test.DummyRpc' in service bundle 'sdv.test.RpcServerNonexistingType' does not have a corresponding Proto RPC service"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "RPC server 'sdv.test.PlaceholderRpc' in service bundle 'sdv.test.RpcServerNonexistingType' does not have a corresponding Proto RPC service"));
     }
 
     #[test]
@@ -100,8 +100,8 @@ mod test {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog
@@ -128,10 +128,10 @@ mod test {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            // DESCRIPTOR_DUMMY_RPC_PROTO is used twice to cause ambiguity
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            // DESCRIPTOR_PLACEHOLDER_RPC_PROTO is used twice to cause ambiguity
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
@@ -143,7 +143,7 @@ mod test {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should have found a warning
-        assert!(check.any_finding_contains(FindingSeverity::Warn, "DummyRpc"));
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "PlaceholderRpc"));
     }
 
     #[test]
@@ -152,8 +152,8 @@ mod test {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());

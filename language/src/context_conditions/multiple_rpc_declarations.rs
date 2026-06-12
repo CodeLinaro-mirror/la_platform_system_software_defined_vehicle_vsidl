@@ -92,7 +92,9 @@ mod test {
     fn test_should_reject_catalog_with_duplicated_rpc_name() {
         // Given: A catalog with a duplicated user-defined RPC name
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone()]);
+        catalog
+            .proto_descriptors
+            .extend([vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone()]);
         catalog
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_DUPLICATED_UNNAMED_SERVER.clone());
@@ -108,14 +110,16 @@ mod test {
 
         // Then: Should have found warning
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Warn, "DummyRpc"));
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "PlaceholderRpc"));
     }
 
     #[test]
     fn test_should_reject_catalog_with_duplicated_unnamed_client() {
         // Given: A catalog with a duplicated unnamed client
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone()]);
+        catalog
+            .proto_descriptors
+            .extend([vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone()]);
         catalog
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_DUPLICATED_UNNAMED_CLIENT.clone());
@@ -131,6 +135,6 @@ mod test {
 
         // Then: Should have found warning
         assert!(check.has_findings());
-        assert!(check.any_finding_contains(FindingSeverity::Warn, "DummyRpc"));
+        assert!(check.any_finding_contains(FindingSeverity::Warn, "PlaceholderRpc"));
     }
 }

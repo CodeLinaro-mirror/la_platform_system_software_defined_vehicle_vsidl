@@ -85,7 +85,7 @@ mod tests {
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(), // Duplicated messages
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
         ]);
         catalog.accept(&mut creator);
 
@@ -108,8 +108,8 @@ mod tests {
         let mut creator = SymbolTableCreator::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(), // Duplicated RPC services
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(), // Duplicated RPC services
         ]);
         catalog.accept(&mut creator);
 
@@ -121,7 +121,7 @@ mod tests {
         assert!(check.is_ok());
         assert!(check.any_finding_contains(
             FindingSeverity::Warn,
-            "There are multiple Protobuf RPC services with the fully-qualified name 'sdv.test.DummyRpc'"
+            "There are multiple Protobuf RPC services with the fully-qualified name 'sdv.test.PlaceholderRpc'"
         ));
     }
 
@@ -131,8 +131,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());

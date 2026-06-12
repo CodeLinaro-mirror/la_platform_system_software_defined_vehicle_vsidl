@@ -20,12 +20,12 @@ service_bundle {
   name: "DuplicatedRpcName"
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     service_unit_name: "my-service"
   }
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     # Error: This name is duplicated
     service_unit_name: "my-service"
   }

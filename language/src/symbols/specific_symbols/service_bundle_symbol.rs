@@ -224,8 +224,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
@@ -279,8 +279,8 @@ mod tests {
 
         // THEN the servers should be found
         assert_eq!(servers.len(), 2);
-        assert_eq!(servers[0].full_name(&symbol_table), "sdv.test.DummyRpc");
-        assert_eq!(servers[1].full_name(&symbol_table), "sdv.test.AnotherDummyRpc");
+        assert_eq!(servers[0].full_name(&symbol_table), "sdv.test.PlaceholderRpc");
+        assert_eq!(servers[1].full_name(&symbol_table), "sdv.test.AnotherPlaceholderRpc");
     }
 
     #[test]
@@ -293,8 +293,8 @@ mod tests {
 
         // THEN the subscriber should be found
         assert_eq!(clients.len(), 2);
-        assert_eq!(clients[0].full_name(&symbol_table), "sdv.test.DummyRpc");
-        assert_eq!(clients[1].full_name(&symbol_table), "sdv.test.AnotherDummyRpc");
+        assert_eq!(clients[0].full_name(&symbol_table), "sdv.test.PlaceholderRpc");
+        assert_eq!(clients[1].full_name(&symbol_table), "sdv.test.AnotherPlaceholderRpc");
     }
 
     #[test]

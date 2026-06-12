@@ -75,7 +75,9 @@ mod test {
     fn test_rpc_no_duplicate_method_name_ok() {
         // GIVEN a service with bidirectional streaming method
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone()]);
+        catalog
+            .proto_descriptors
+            .extend([vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone()]);
 
         // WHEN executing context condition
         let mut check = RpcDuplicateMethodName::default();

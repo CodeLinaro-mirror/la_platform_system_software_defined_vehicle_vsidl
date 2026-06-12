@@ -31,7 +31,7 @@ service_bundle {
   }
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     service_unit_name: "ThisIsAVeryLongRpcNameThatExceedsOurLimits012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
   }
 }

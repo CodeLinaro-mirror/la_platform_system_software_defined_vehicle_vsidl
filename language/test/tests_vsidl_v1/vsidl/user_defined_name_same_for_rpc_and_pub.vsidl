@@ -26,7 +26,7 @@ service_bundle {
   }
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     service_unit_name: "my-test"
   }
 }

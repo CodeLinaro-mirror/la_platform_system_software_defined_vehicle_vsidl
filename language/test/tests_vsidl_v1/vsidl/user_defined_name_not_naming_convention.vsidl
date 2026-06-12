@@ -27,31 +27,31 @@ service_bundle {
   }
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     # Error: User-defined name does not start with [a-z]
     service_unit_name: "11-test"
   }
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     # Error: User-defined name contains double hyphen
     service_unit_name: "test--test"
   }
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     # Error: User-defined name ends with hyphen
     service_unit_name: "test-"
   }
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     # Error: User-defined name contains Uppercase letter
     service_unit_name: "Test-test"
   }
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     # Valid: User-defined name can be empty (same effect as no user-defined name)
     service_unit_name: ""
   }

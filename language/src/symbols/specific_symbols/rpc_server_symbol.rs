@@ -170,8 +170,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
@@ -188,31 +188,31 @@ mod tests {
     #[test]
     fn test_publication() {
         // GIVEN a valid symbol table
-        let (symbol_table, server_symbol) = setup_test("sdv.test.DummyRpc");
+        let (symbol_table, server_symbol) = setup_test("sdv.test.PlaceholderRpc");
 
         // WHEN getting the service
         let service = server_symbol.service(&symbol_table);
 
         // THEN the publication should be found
-        assert_eq!(service.full_name(&symbol_table), "sdv.test.DummyRpc");
+        assert_eq!(service.full_name(&symbol_table), "sdv.test.PlaceholderRpc");
     }
 
     #[test]
     fn test_service_unit_name_with_generated_name() {
         // GIVEN a valid symbol table
-        let (symbol_table, server_symbol) = setup_test("sdv.test.DummyRpc");
+        let (symbol_table, server_symbol) = setup_test("sdv.test.PlaceholderRpc");
 
         // WHEN getting the service unit name
         let result = server_symbol.service_unit_name(&symbol_table);
 
         // THEN the service unit name should be the generated one
-        assert_eq!(result, "sdv-test-dummy-rpc");
+        assert_eq!(result, "sdv-test-placeholder-rpc");
     }
 
     #[test]
     fn test_service_unit_name_with_user_defined_name() {
         // GIVEN a valid symbol table
-        let (symbol_table, server_symbol) = setup_test("sdv.test.AnotherDummyRpc");
+        let (symbol_table, server_symbol) = setup_test("sdv.test.AnotherPlaceholderRpc");
 
         // WHEN getting the service unit name
         let result = server_symbol.service_unit_name(&symbol_table);
@@ -224,7 +224,7 @@ mod tests {
     #[test]
     fn test_has_user_defined_name_with_generated_name() {
         // GIVEN a valid symbol table
-        let (_symbol_table, server_symbol) = setup_test("sdv.test.DummyRpc");
+        let (_symbol_table, server_symbol) = setup_test("sdv.test.PlaceholderRpc");
 
         // WHEN getting the service unit name
         let result = server_symbol.has_user_defined_name();
@@ -236,7 +236,7 @@ mod tests {
     #[test]
     fn test_has_user_defined_name_with_user_defined_name() {
         // GIVEN a valid symbol table
-        let (_symbol_table, server_symbol) = setup_test("sdv.test.AnotherDummyRpc");
+        let (_symbol_table, server_symbol) = setup_test("sdv.test.AnotherPlaceholderRpc");
 
         // WHEN getting the service unit name
         let result = server_symbol.has_user_defined_name();
@@ -248,7 +248,7 @@ mod tests {
     #[test]
     fn test_owning_service_bundle() {
         // GIVEN a valid symbol table
-        let (symbol_table, server_symbol) = setup_test("sdv.test.DummyRpc");
+        let (symbol_table, server_symbol) = setup_test("sdv.test.PlaceholderRpc");
 
         // WHEN getting the service bundle
         let bundle = server_symbol.owning_service_bundle(&symbol_table);

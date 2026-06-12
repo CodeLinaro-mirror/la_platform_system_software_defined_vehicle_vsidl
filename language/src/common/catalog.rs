@@ -1003,7 +1003,7 @@ mod test {
         )
         .unwrap();
 
-        // 4. Create a dummy vsidl file in dep
+        // 4. Create a placeholder vsidl file in dep
         std::fs::write(
             dep_dir.join("dep.vsidl"),
             r#"
@@ -1014,7 +1014,7 @@ mod test {
         )
         .unwrap();
 
-        // 5. Create a dummy vsidl file in main
+        // 5. Create a placeholder vsidl file in main
         std::fs::write(
             main_dir.join("main.vsidl"),
             r#"

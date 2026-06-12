@@ -22,9 +22,9 @@ service_bundle {
     publisher { message: "Pressure" channel: "ONE" topic: "one" capacity: 8 }
     publisher { message: "Pressure" channel: "TWO" topic: "two" capacity: 8 }
 
-    client { service: "DummyRpc" }
+    client { service: "PlaceholderRpc" }
 
-    client { service: "AnotherDummyRpc" }
+    client { service: "AnotherPlaceholderRpc" }
 
     diagnostics_declaration {
         data_item {
@@ -62,7 +62,7 @@ service_bundle {
 
     subscriber { message: "Pressure" channel: "TWO" topic: "two" }
 
-    server { service: "DummyRpc" }
+    server { service: "PlaceholderRpc" }
 
-    server { service: "AnotherDummyRpc" service_unit_name: "myrpc" }
+    server { service: "AnotherPlaceholderRpc" service_unit_name: "myrpc" }
 }

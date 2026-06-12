@@ -24,7 +24,7 @@ service_bundle {
 
     subscriber { message: "Speed" }
 
-    server { service: "DummyRpc" }
+    server { service: "PlaceholderRpc" }
 }
 
 service_bundle {
@@ -32,5 +32,5 @@ service_bundle {
 
     publisher { message: "Speed" }
     subscriber { message: "Pressure" channel: "LEFT" }
-    client { service: "DummyRpc" }
+    client { service: "PlaceholderRpc" }
 }

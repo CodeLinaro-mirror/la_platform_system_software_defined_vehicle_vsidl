@@ -440,7 +440,7 @@ mod tests {
     fn setup_test_catalog() -> TempDir {
         let temp_dir = TempDir::new().expect("Failed to create temp dir");
 
-        // Create a dummy VSIDL file
+        // Create a placeholder VSIDL file
         let vsidl_path = temp_dir.path().join("test.vsidl");
         let mut vsidl_file = File::create(vsidl_path).expect("Failed to create vsidl file");
         vsidl_file
@@ -458,7 +458,7 @@ sdv_service_bundle {
             )
             .expect("Failed to write to vsidl file");
 
-        // Create a dummy proto file (required for Android.bp)
+        // Create a placeholder proto file (required for Android.bp)
         let proto_dir = temp_dir.path().join("protos");
         std::fs::create_dir(&proto_dir).expect("Failed to create protos dir");
         let proto_path = proto_dir.join("test.proto");
@@ -467,7 +467,7 @@ sdv_service_bundle {
             .write_all(b"syntax = \"proto3\";\npackage test;\n")
             .expect("Failed to write to proto file");
 
-        // Create a dummy Android.bp file
+        // Create a placeholder Android.bp file
         let android_bp_path = temp_dir.path().join("Android.bp");
         let mut android_bp_file =
             File::create(android_bp_path).expect("Failed to create Android.bp");

@@ -33,20 +33,19 @@ impl GeneratorStepExecution for GenerateHealthConfigs {
             anyhow::anyhow!("Handlebars engine not initialized in GenerateHealthConfigs")
         })?;
 
-        for data in &state.apex_data {
-            if data.service_bundles.is_empty() {
+        for apex in &state.apex_data {
+            if apex.service_bundles.is_empty() {
                 continue;
             }
 
-            for sb in &data.service_bundles {
+            for sb in &apex.service_bundles {
                 if let (Some(_), Some(health_res)) = (&sb.health, sb.resources.get("health")) {
                     if health_res.src.is_none() {
-                        let sb_dir =
-                            output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name);
+                        let sb_dir = output_path.join(APEX_DIR).join(&apex.name).join(&sb.name);
                         fs::create_dir_all(&sb_dir)?;
 
                         let template_data = json!({
-                            "year": data.year,
+                            "year": apex.year,
                             "sb": sb,
                         });
 

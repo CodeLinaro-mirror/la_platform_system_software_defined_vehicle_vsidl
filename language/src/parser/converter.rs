@@ -23,6 +23,7 @@ use crate::pest_parser::Rule;
 use anyhow::{Result, anyhow};
 use pest::iterators::Pair;
 use protobuf::MessageField;
+use protobuf::well_known_types::any::Any;
 use std::path::PathBuf;
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::host::Vm;
@@ -170,6 +171,9 @@ pub fn convert_to_vsidl_entry(pair: Pair<Rule>, file_path: &str) -> Result<Vsidl
             Rule::host => {
                 vsidl_entry.host.push(convert_to_host(item, file_path)?);
             }
+            Rule::extension => {
+                vsidl_entry.extension.extend(convert_to_extension(item)?);
+            }
             _ => (),
         }
     }
@@ -222,6 +226,9 @@ pub fn convert_to_service_bundle(pair: Pair<Rule>, file_path: &str) -> Result<Se
             Rule::diagnostics_declaration => {
                 bundle.diagnostics_declaration =
                     Some(convert_to_diagnostics_declaration(item, file_path)?).into();
+            }
+            Rule::extension => {
+                bundle.extension.extend(convert_to_extension(item)?);
             }
             _ => (),
         }
@@ -649,6 +656,52 @@ pub fn convert_to_host(pair: Pair<Rule>, file_path: &str) -> Result<Host> {
     }
 
     Ok(host)
+}
+
+pub fn convert_to_any(_pair: Pair<Rule>) -> Result<Any> {
+    let mut any = Any::new();
+    any.type_url = "deprecated".to_string();
+    // Placeholder value to indicate it was parsed but is deprecated
+    any.value = b"deprecated".to_vec();
+    Ok(any)
+}
+
+pub fn convert_to_extension(pair: Pair<Rule>) -> Result<Vec<Any>> {
+    let mut extensions = Vec::new();
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::message_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::message_body inside extension".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    let mut has_regular_any = false;
+
+    for item in body.clone().into_inner() {
+        match item.as_rule() {
+            Rule::any_message => {
+                extensions.push(convert_to_any(item)?);
+            }
+            Rule::field | Rule::message_field => {
+                has_regular_any = true;
+            }
+            _ => (),
+        }
+    }
+
+    if has_regular_any {
+        let mut any = Any::new();
+        any.type_url = "deprecated".to_string();
+        any.value = b"deprecated".to_vec();
+        extensions.push(any);
+    }
+
+    Ok(extensions)
 }
 
 pub fn convert_to_vm(pair: Pair<Rule>, file_path: &str) -> Result<Vm> {
@@ -3368,6 +3421,57 @@ mod test {
         // THEN they should be equal after clearing spans
         vsidl_entry_pest.accept(&mut SpanClearVisitor);
         assert_eq!(vsidl_entry_pest, vsidl_entry_proto);
+    }
+
+    #[test]
+    fn test_extension_conversion() {
+        let vsidl_content = r#"
+package: "test.extension"
+
+extension {
+  [type.googleapis.com/sdv.vsidl.v1.Span] {
+    start: 1
+    end: 10
+  }
+  [type.googleapis.com/sdv.vsidl.v1.Span] {
+    start: 2
+    end: 20
+  }
+}
+
+extension {
+  type_url: "type.googleapis.com/sdv.vsidl.v1.Span"
+  value: "base64value"
+}
+
+service_bundle {
+  name: "MyBundle"
+  extension {
+    [sdv.vsidl.v1.Span] {
+      start: 20
+      end: 30
+    }
+  }
+}
+"#;
+        let parsed_file = VsidlParser::parse(Rule::vsidl_file, vsidl_content)
+            .unwrap_or_else(|e| panic!("failed to parse vsidl file: {}", e));
+
+        let vsidl_entry =
+            converter::convert_to_vsidl_entry(parsed_file.into_iter().next().unwrap(), FILE_PATH)
+                .unwrap();
+
+        // 2 from grouped first block, 1 from regular field second block
+        assert_eq!(vsidl_entry.extension.len(), 3);
+        assert_eq!(vsidl_entry.extension[0].type_url, "deprecated");
+        assert_eq!(vsidl_entry.extension[1].type_url, "deprecated");
+        assert_eq!(vsidl_entry.extension[2].type_url, "deprecated");
+        assert_eq!(vsidl_entry.extension[0].value, b"deprecated");
+
+        assert_eq!(vsidl_entry.service_bundle.len(), 1);
+        let bundle = &vsidl_entry.service_bundle[0];
+        assert_eq!(bundle.extension.len(), 1);
+        assert_eq!(bundle.extension[0].type_url, "deprecated");
     }
 
     #[test]

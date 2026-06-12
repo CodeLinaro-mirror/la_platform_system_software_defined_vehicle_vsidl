@@ -53,27 +53,28 @@ impl GenerateOrchestrationConfigs {
         &self,
         output_path: &std::path::Path,
         state: &GeneratorToolState,
-        data: &ApexData,
+        apex: &ApexData,
     ) -> Result<()> {
-        if data.service_bundles.is_empty() {
+        if apex.service_bundles.is_empty() {
             return Ok(());
         }
 
-        let vm_name = &data.default_vm_name;
+        let vm_name = &apex.default_vm_name;
 
-        for sb in &data.service_bundles {
+        for sb in &apex.service_bundles {
             let orch_res = sb.resources.get("orchestration").unwrap();
             if orch_res.src.is_some() {
                 continue;
             }
 
-            let sb_dir = output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name);
+            let sb_dir = output_path.join(APEX_DIR).join(&apex.name).join(&sb.name);
             fs::create_dir_all(&sb_dir)?;
 
-            let mut template_data = json!(data);
+            let mut template_data = json!(apex);
             let map = template_data.as_object_mut().unwrap();
             map.insert("service_bundle_name".to_string(), json!(sb.name));
             map.insert("vm_name".to_string(), json!(vm_name));
+            map.insert("package_name".to_string(), json!(apex.name));
 
             let content = state
                 .handlebars
@@ -88,42 +89,40 @@ impl GenerateOrchestrationConfigs {
             )?;
         }
 
-        if data.generate_vm_configs {
-            let vm_dir = output_path.join(VM_DIR).join(vm_name.to_snake_case());
-            fs::create_dir_all(&vm_dir)?;
+        // Generate VM configs
+        let vm_dir = output_path.join(VM_DIR).join(vm_name.to_snake_case());
+        fs::create_dir_all(&vm_dir)?;
 
-            let vm_config_file_name =
-                format!("vm_{}_orch_config.textproto", vm_name.to_snake_case());
-            let mut vm_template_data = json!(data);
-            let map = vm_template_data.as_object_mut().unwrap();
-            map.insert("vm_name".to_string(), json!(vm_name));
-            map.insert("groups".to_string(), json!([]));
-            map.insert("states".to_string(), json!([]));
+        let vm_config_file_name = format!("vm_{}_orch_config.textproto", vm_name.to_snake_case());
+        let mut vm_template_data = json!(apex);
+        let map = vm_template_data.as_object_mut().unwrap();
+        map.insert("vm_name".to_string(), json!(vm_name));
+        map.insert("groups".to_string(), json!([]));
+        map.insert("states".to_string(), json!([]));
 
-            let vm_config_content = state
-                .handlebars
-                .as_ref()
-                .unwrap()
-                .render("vm_orchestration_config", &vm_template_data)?;
-            write_bytes_to_file(
-                &vm_config_content,
-                &vm_dir.join(vm_config_file_name),
-                state.cli.android_bp_formatter,
-                state.cli.textproto_formatter,
-            )?;
+        let vm_config_content = state
+            .handlebars
+            .as_ref()
+            .unwrap()
+            .render("vm_orchestration_config", &vm_template_data)?;
+        write_bytes_to_file(
+            &vm_config_content,
+            &vm_dir.join(vm_config_file_name),
+            state.cli.android_bp_formatter,
+            state.cli.textproto_formatter,
+        )?;
 
-            let vm_bp_content = state
-                .handlebars
-                .as_ref()
-                .unwrap()
-                .render("vm_configs_android_bp", &vm_template_data)?;
-            write_bytes_to_file(
-                &vm_bp_content,
-                &vm_dir.join("Android.bp"),
-                state.cli.android_bp_formatter,
-                state.cli.textproto_formatter,
-            )?;
-        }
+        let vm_bp_content = state
+            .handlebars
+            .as_ref()
+            .unwrap()
+            .render("vm_configs_android_bp", &vm_template_data)?;
+        write_bytes_to_file(
+            &vm_bp_content,
+            &vm_dir.join("Android.bp"),
+            state.cli.android_bp_formatter,
+            state.cli.textproto_formatter,
+        )?;
 
         Ok(())
     }
@@ -175,8 +174,8 @@ impl GenerateOrchestrationConfigs {
         }
 
         // Generate service bundle-level orchestration configurations under real APEX directories
-        for data in &state.apex_data {
-            for sb in &data.service_bundles {
+        for apex in &state.apex_data {
+            for sb in &apex.service_bundles {
                 let orch_res = sb.resources.get("orchestration").unwrap();
                 if orch_res.src.is_some() {
                     continue;
@@ -193,15 +192,14 @@ impl GenerateOrchestrationConfigs {
                     });
 
                     if let Some(instance) = instance {
-                        let sb_dir =
-                            output_path.join(APEX_DIR).join(&data.short_name).join(&sb.name);
+                        let sb_dir = output_path.join(APEX_DIR).join(&apex.name).join(&sb.name);
                         fs::create_dir_all(&sb_dir)?;
 
                         let template_data = json!({
                             "year": year,
                             "instance": instance,
                             "vm_name": vm.name,
-                            "package_name": data.package_name,
+                            "package_name": apex.name,
                         });
 
                         let content = state

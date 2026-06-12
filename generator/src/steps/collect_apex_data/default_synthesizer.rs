@@ -36,8 +36,6 @@ impl DefaultSynthesizer {
         }
 
         let package_name = service_bundles_symbols[0].package(symbol_table);
-        let base_package_name =
-            package_name.rsplit_once('.').map(|(p, _)| p).unwrap_or(&package_name).to_string();
         let use_permissions = state.cli.target_api.to_lowercase() == "latest";
 
         let mut service_bundles = Vec::new();
@@ -51,7 +49,6 @@ impl DefaultSynthesizer {
             ));
         }
 
-        let service_bundle_names = service_bundles.iter().map(|s| s.full_name.clone()).collect();
         let vms = VmCollector.collect_vms_data(symbol_table, &mut service_bundles, &package_name);
         let acls = apex_collector.collect_acl_data(symbol_table);
         let permissions = apex_collector.collect_permissions_data(symbol_table);
@@ -62,16 +59,12 @@ impl DefaultSynthesizer {
 
         Ok(ApexData {
             year: get_current_year(),
-            package_name: package_name.clone(),
-            base_package_name,
-            short_name: package_name,
-            service_bundle_names,
+            name: package_name,
             service_bundles,
             vms,
             acls,
             permissions,
             use_permissions,
-            generate_vm_configs: true,
             has_vsidl_config,
             default_vm_name,
         })

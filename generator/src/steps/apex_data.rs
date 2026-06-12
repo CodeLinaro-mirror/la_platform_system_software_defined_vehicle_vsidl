@@ -19,16 +19,12 @@ use vsidl_v1::syntax::host::vm::service_bundle_instance::{Health, QualityOfServi
 #[derive(Serialize, Clone, Default)]
 pub struct ApexData {
     pub year: i32,
-    pub package_name: String,
-    pub base_package_name: String,
-    pub short_name: String,
-    pub service_bundle_names: Vec<String>,
+    pub name: String,
     pub service_bundles: Vec<ServiceBundleApexData>,
     pub vms: Vec<VmApexData>,
     pub acls: AclData,
     pub permissions: BTreeMap<String, PermissionBundleData>,
     pub use_permissions: bool,
-    pub generate_vm_configs: bool,
     pub has_vsidl_config: bool,
     pub default_vm_name: String,
 }
@@ -45,8 +41,6 @@ pub struct ResourceData {
 pub struct ServiceBundleApexData {
     pub name: String,
     pub full_name: String,
-    pub short_name: String,
-    pub snake_case_name: String,
     pub package_name: String,
     pub version_number: i32,
     pub version_name: String,

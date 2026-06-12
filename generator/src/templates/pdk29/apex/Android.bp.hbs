@@ -19,12 +19,12 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Apex to store the {{package_name}} sample.
+// Apex to store the {{name}} sample.
 apex {
-    name: "{{package_name}}",
+    name: "{{name}}",
     native_shared_libs: [
-        {{#each service_bundle_names}}
-        "libsdv_lm_{{snake_case this}}",
+        {{#each service_bundles}}
+        "libsdv_lm_{{snake_case this.full_name}}",
         {{/each}}
     ],
     // Security contexts to files in the APEX.
@@ -36,19 +36,19 @@ apex {
     compile_multilib: "both",
     prebuilts: [
         // SDV service bundles manifest file.
-        "{{package_name}}.manifest",
+        "{{name}}.manifest",
         // Linker configuration to enable loading library from apex.
-        "{{package_name}}.linker-config",
+        "{{name}}.linker-config",
         // ACLs policy file.
-        "{{package_name}}.acls.config",
+        "{{name}}.acls.config",
         // Orchestration configuration.
-        "{{snake_case package_name}}_orchestration_configurations",
+        "{{snake_case name}}_orchestration_configurations",
         {{#each service_bundles}}
         "{{this.resources.orchestration.target_name}}",
         {{/each}}
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
-    key: "{{package_name}}.apex_key",
+    key: "{{name}}.apex_key",
     updatable: true,
     min_sdk_version: "35",
     product_specific: true,
@@ -56,14 +56,14 @@ apex {
 
 // The key for signing the apex.
 apex_key {
-    name: "{{package_name}}.apex_key",
-    public_key: "{{package_name}}.avbpubkey",
-    private_key: "{{package_name}}.pem",
+    name: "{{name}}.apex_key",
+    public_key: "{{name}}.avbpubkey",
+    private_key: "{{name}}.pem",
 }
 
 // SDV manifest file with the metadata information about service bundles stored in the apex.
 prebuilt_etc {
-    name: "{{package_name}}.manifest",
+    name: "{{name}}.manifest",
     // The source name of the manifest file.
     src: "sdv_service_bundles_manifest.textproto",
     // The name of the installed file shall be `sdv_service_bundles_manifest.textproto`.
@@ -75,7 +75,7 @@ prebuilt_etc {
 
 // The linker config to allow libraries for the apex to be linkable.
 linker_config {
-    name: "{{package_name}}.linker-config",
+    name: "{{name}}.linker-config",
     src: "linker.config.json",
     // Disable direct installation of the linker config to one of the partitions.
     // The linker configuration will be used only inside of service bundles registry apexes.

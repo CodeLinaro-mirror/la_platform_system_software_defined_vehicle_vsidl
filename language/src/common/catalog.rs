@@ -292,6 +292,7 @@ fn android_bp_file_from_file<F: FileProvider>(
 /// Protobuf targets are extracted for each file found.
 fn get_android_bp_files<F: FileProvider>(file_provider: &F, dir: &Path) -> Vec<AndroidBpFile> {
     WalkDir::new(dir)
+        .sort_by_file_name()
         .into_iter()
         .filter_map(|e| e.ok())
         .filter(|f| {

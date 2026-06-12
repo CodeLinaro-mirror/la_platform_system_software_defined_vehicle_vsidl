@@ -71,7 +71,7 @@ impl GeneratorStepExecution for GenerateReadme {
             return Ok(());
         }
 
-        let main_package = filtered_apexes[0].package_name.clone();
+        let main_package = filtered_apexes[0].name.clone();
         let year = filtered_apexes[0].year;
 
         // Robust path simplification for the vsidlc command
@@ -96,7 +96,7 @@ impl GeneratorStepExecution for GenerateReadme {
 
         for apex in &filtered_apexes {
             readme_apexes.push(ReadmeApexData {
-                package_name: apex.package_name.clone(),
+                package_name: apex.name.clone(),
                 service_bundles: apex
                     .service_bundles
                     .iter()
@@ -107,7 +107,7 @@ impl GeneratorStepExecution for GenerateReadme {
                     .collect(),
             });
 
-            product_packages.insert(apex.package_name.clone());
+            product_packages.insert(apex.name.clone());
 
             if apex.vms.is_empty() {
                 product_packages.insert(format!(
@@ -123,11 +123,11 @@ impl GeneratorStepExecution for GenerateReadme {
                 for sb in &apex.service_bundles {
                     manual_execution_commands.insert(format!(
                         "adb shell sdv_service_bundle start local-vm:{}.{}/instance",
-                        apex.package_name, sb.name
+                        apex.name, sb.name
                     ));
                     logcat_tags.insert(format!(
                         "{}_{}_instance:*",
-                        apex.package_name.replace('.', "_"),
+                        apex.name.replace('.', "_"),
                         sb.name
                     ));
                 }

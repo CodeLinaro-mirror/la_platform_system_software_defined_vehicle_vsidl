@@ -30,14 +30,14 @@ impl GeneratorStepExecution for CopyApexOverrides {
         let output_path = state.cli.output_path.clone().unwrap_or_default();
         let catalog_path = state.cli.catalog_path.as_ref().unwrap();
 
-        for data in &state.apex_data {
-            if data.service_bundles.is_empty() {
+        for apex in &state.apex_data {
+            if apex.service_bundles.is_empty() {
                 continue;
             }
 
-            let apex_dir = output_path.join(APEX_DIR).join(&data.short_name);
+            let apex_dir = output_path.join(APEX_DIR).join(&apex.name);
 
-            for sb in &data.service_bundles {
+            for sb in &apex.service_bundles {
                 for resource in sb.resources.values() {
                     self.copy_override(catalog_path, resource, &sb.name, &apex_dir)?;
                 }

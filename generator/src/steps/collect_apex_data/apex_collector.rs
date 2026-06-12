@@ -40,9 +40,6 @@ impl ApexCollector {
     ) -> Result<ApexData> {
         let symbol_table = &state.symbol_table;
         let package_name = apex_symbol.full_name(symbol_table);
-        let short_name = package_name.clone();
-        let base_package_name =
-            package_name.rsplit_once('.').map(|(p, _)| p).unwrap_or(&package_name).to_string();
         let use_permissions = state.cli.target_api.to_lowercase() == "latest";
 
         let manifest_symbols = apex_symbol.service_bundle_manifests(symbol_table);
@@ -63,7 +60,6 @@ impl ApexCollector {
             ));
         }
 
-        let service_bundle_names = service_bundles.iter().map(|s| s.full_name.clone()).collect();
         let vms = VmCollector.collect_vms_data(symbol_table, &mut service_bundles, &package_name);
         let acls = self.collect_acl_data(symbol_table);
         let permissions = self.collect_permissions_data(symbol_table);
@@ -74,16 +70,12 @@ impl ApexCollector {
 
         Ok(ApexData {
             year: get_current_year(),
-            package_name,
-            base_package_name,
-            short_name,
-            service_bundle_names,
+            name: package_name,
             service_bundles,
             vms,
             acls,
             permissions,
             use_permissions,
-            generate_vm_configs: true,
             has_vsidl_config,
             default_vm_name,
         })
@@ -92,20 +84,18 @@ impl ApexCollector {
     pub fn collect_service_bundle_data(
         &self,
         state: &GeneratorToolState,
-        s: &ServiceBundleSymbol,
+        sb: &ServiceBundleSymbol,
         manifest: Option<&ServiceBundleManifestSymbol>,
         package_name: &str,
     ) -> ServiceBundleApexData {
         let symbol_table = &state.symbol_table;
-        let name = s.name();
-        let full_name = s.full_name(symbol_table);
-        let short_name = name.strip_prefix("ServiceBundle").unwrap_or(&name).to_snake_case();
-        let snake_case_name = full_name.to_snake_case();
+        let name = sb.name();
+        let full_name = sb.full_name(symbol_table);
 
         let real_package_name = if let Some(m) = manifest {
             m.owning_apex(symbol_table).full_name(symbol_table)
         } else {
-            let manifests = s.manifests(symbol_table);
+            let manifests = sb.manifests(symbol_table);
             if let Some(m) = manifests.first() {
                 m.owning_apex(symbol_table).full_name(symbol_table)
             } else {
@@ -113,11 +103,9 @@ impl ApexCollector {
             }
         };
 
-        let mut data = ServiceBundleApexData {
+        let mut apex = ServiceBundleApexData {
             name: name.clone(),
             full_name: full_name.clone(),
-            short_name: short_name.clone(),
-            snake_case_name: snake_case_name.clone(),
             package_name: real_package_name.clone(),
             version_number: manifest.and_then(|m| m.version_number).unwrap_or(0),
             version_name: manifest
@@ -128,7 +116,9 @@ impl ApexCollector {
             native_library_path: manifest
                 .and_then(|m| m.native_library_path.as_ref())
                 .cloned()
-                .unwrap_or_else(|| format!("lib64/libsdv_lm_{}.so", snake_case_name)),
+                .unwrap_or_else(|| {
+                    format!("lib64/libsdv_lm_{}.so", full_name.clone().to_snake_case())
+                }),
             metadata: manifest
                 .map(|m| {
                     m.metadata
@@ -182,7 +172,7 @@ impl ApexCollector {
             if src.is_none() && dst.is_none() {
                 match key {
                     "diagnostics" => {
-                        if s.diagnostics_info.is_none() {
+                        if sb.diagnostics_info.is_none() {
                             continue;
                         }
                     }
@@ -197,10 +187,10 @@ impl ApexCollector {
                         }
                     }
                     "vsidl_schema" => {
-                        if s.publishers(symbol_table).is_empty()
-                            && s.subscribers(symbol_table).is_empty()
-                            && s.servers(symbol_table).is_empty()
-                            && s.clients(symbol_table).is_empty()
+                        if sb.publishers(symbol_table).is_empty()
+                            && sb.subscribers(symbol_table).is_empty()
+                            && sb.servers(symbol_table).is_empty()
+                            && sb.clients(symbol_table).is_empty()
                         {
                             continue;
                         }
@@ -231,7 +221,7 @@ impl ApexCollector {
                         "diagnostics" => "diagnostics-config",
                         "someip" => "someip-config",
                         "vsidl_schema" => "vsidl-config",
-                        _ => &short_name,
+                        _ => unreachable!("Internal error: unexpected apex data key: {}", key),
                     };
                     format!("{}.{}", base, de)
                 } else {
@@ -256,20 +246,20 @@ impl ApexCollector {
             // Special handling for health config
             if key == "health" && res_data.src.is_some() {
                 // If health src is specified, we initialize health to Some(Default::default())
-                data.health = Some(Default::default());
+                apex.health = Some(Default::default());
             }
 
             // Insert into data map
-            data.resources.insert(key.to_string(), res_data);
+            apex.resources.insert(key.to_string(), res_data);
         }
 
         // For default config fallback, check if any instance has health config
-        if data.health.is_none() && manifest.is_none() {
+        if apex.health.is_none() && manifest.is_none() {
             for host in symbol_table.get_all_host_symbols() {
                 for vm in host.vms(symbol_table) {
                     for instance in vm.service_bundle_instances(symbol_table) {
                         if let Some(sb) = instance.service_bundle(symbol_table) {
-                            if sb.name() == data.name
+                            if sb.name() == apex.name
                                 && (instance.health.is_some() || !instance.qos.is_empty())
                             {
                                 let health_opt = if let Some(h) = instance.health.as_ref() {
@@ -282,23 +272,23 @@ impl ApexCollector {
                                     default_health.task_duration_ms = 100;
                                     Some(default_health)
                                 };
-                                data.health = health_opt;
-                                data.qos = instance.qos.clone();
+                                apex.health = health_opt;
+                                apex.qos = instance.qos.clone();
                                 break;
                             }
                         }
                     }
-                    if data.health.is_some() {
+                    if apex.health.is_some() {
                         break;
                     }
                 }
-                if data.health.is_some() {
+                if apex.health.is_some() {
                     break;
                 }
             }
         }
 
-        data
+        apex
     }
 
     pub fn collect_acl_data(&self, symbol_table: &SymbolTable) -> AclData {

@@ -74,6 +74,8 @@ macro_rules! finding_ids {
             E110: (0x110, GroupsStatesNotEmpty),
             /// Multiple RPC clients are defined for the same service in the same service bundle.
             E111: (0x111, MultipleRpcClientsForSameInterface),
+            /// VSIDL extensions are deprecated.
+            E112: (0x112, DeprecatedExtension),
             // --- ERRORS ---
             // -- Naming Conventions --
             /// User-defined service unit names must be in kebap case. First character is not lowercase letter.

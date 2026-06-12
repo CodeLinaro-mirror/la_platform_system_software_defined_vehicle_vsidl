@@ -263,6 +263,7 @@ fn recursive_execute(cli: Cli) -> anyhow::Result<()> {
 
     println!("Scanning for catalogs under {:?}", root);
     let catalogs = WalkDir::new(root)
+        .sort_by_file_name()
         .into_iter()
         .filter_entry(|e| !is_build_output_dir(e))
         .flatten()

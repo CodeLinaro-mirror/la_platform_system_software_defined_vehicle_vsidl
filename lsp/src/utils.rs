@@ -15,7 +15,6 @@
  */
 
 use crate::catalog_context::CatalogContext;
-use anyhow::anyhow;
 use lsp_types::{Location, Position, Range, Url};
 use protobuf::text_format;
 use regenerator_proto::catalog::Catalog as CatalogUpdate;
@@ -77,28 +76,23 @@ pub(crate) fn convert_line_col_1_based_to_0_based_index((line, col): (usize, usi
 pub(crate) fn location_from_span<F: FileProvider>(
     file_provider: &F,
     span: Span,
-) -> anyhow::Result<Location> {
-    let uri = Url::from_file_path(&span.file_path)
-        .map_err(|_| anyhow!("Failed to convert file path to URI: {}", span.file_path))?;
+) -> Option<Location> {
+    let uri = Url::from_file_path(&span.file_path).ok()?;
 
     // Calculate start position
     let line_col: (usize, usize) =
-        offset_to_line_col(file_provider, &span.file_path, span.start as usize).map_err(|_| {
-            anyhow!("Failed to convert offset '{}' to line/column: {}", span.start, span.file_path)
-        })?;
+        offset_to_line_col(file_provider, &span.file_path, span.start as usize).ok()?;
     let (line, character) = convert_line_col_1_based_to_0_based_index(line_col);
     let start_position = Position { line, character };
 
     // Calculate end position
     let line_col: (usize, usize) =
-        offset_to_line_col(file_provider, &span.file_path, span.end as usize).map_err(|_| {
-            anyhow!("Failed to convert offset '{}' to line/column: {}", span.start, span.file_path)
-        })?;
+        offset_to_line_col(file_provider, &span.file_path, span.end as usize).ok()?;
     let (line, character) = convert_line_col_1_based_to_0_based_index(line_col);
     let end_position = Position { line, character };
 
     let range = Range { start: start_position, end: end_position };
-    Ok(Location { uri, range })
+    Some(Location { uri, range })
 }
 
 /// Resolves the catalog context (root path and CLI configuration) for a given file path.

@@ -156,9 +156,9 @@ pub(crate) fn go_to_definition<F: FileProvider>(
         }
     }
 
-    let response = definition_location
-        .map(|span| location_from_span(file_provider, span).map(GotoDefinitionResponse::Scalar))
-        .transpose()?;
+    let response = definition_location.and_then(|span| {
+        location_from_span(file_provider, span).map(GotoDefinitionResponse::Scalar)
+    });
 
     let result = serde_json::to_value(&response)?;
     Ok(Some(result))

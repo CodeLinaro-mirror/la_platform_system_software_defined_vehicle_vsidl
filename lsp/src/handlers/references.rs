@@ -198,8 +198,7 @@ pub(crate) fn find_references<F: FileProvider>(
 
     let locations: Vec<Location> = references_spans
         .iter()
-        .map(|span| location_from_span(file_provider, span.clone()))
-        .filter_map(std::result::Result::ok)
+        .filter_map(|span| location_from_span(file_provider, span.clone()))
         .collect();
 
     let result = serde_json::to_value(&locations)?;

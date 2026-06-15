@@ -24,7 +24,7 @@ sdv_service_bundle_metadata {
   native_library_path: "lib64/libsdv_lm_diagnostics_diagnostics_service.so"
   diagnostics_config_path: "etc/DiagnosticsService/diagnostics-config.binpb"
   someip_config_path: "etc/DiagnosticsService/someip-config.binpb"
-  vsidl_schema_path: "etc/DiagnosticsService/vsidl-config.binpb"
+  vsidl_schemas_path: "etc/DiagnosticsService/vsidl-config.binpb"
 }
 sdv_service_bundle_metadata {
   name: "TireManager"
@@ -34,7 +34,7 @@ sdv_service_bundle_metadata {
   orchestration_config_path: "etc/TireManager/orchestrator.textproto"
   native_library_path: "lib64/libsdv_lm_sdv_tests_soa_transmission_tire_manager.so"
   someip_config_path: "etc/TireManager/someip-config.binpb"
-  vsidl_schema_path: "etc/TireManager/vsidl-config.binpb"
+  vsidl_schemas_path: "etc/TireManager/vsidl-config.binpb"
 }
 sdv_service_bundle_metadata {
   name: "PressureManager"
@@ -44,7 +44,7 @@ sdv_service_bundle_metadata {
   orchestration_config_path: "etc/PressureManager/orchestrator.textproto"
   native_library_path: "lib64/libsdv_lm_sdv_tests_soa_transmission_pressure_manager.so"
   someip_config_path: "etc/PressureManager/someip-config.binpb"
-  vsidl_schema_path: "etc/PressureManager/vsidl-config.binpb"
+  vsidl_schemas_path: "etc/PressureManager/vsidl-config.binpb"
 }
 sdv_service_bundle_metadata {
   name: "TireMonitor"
@@ -54,5 +54,5 @@ sdv_service_bundle_metadata {
   orchestration_config_path: "etc/TireMonitor/orchestrator.textproto"
   native_library_path: "lib64/libsdv_lm_sdv_tests_soa_transmission_tire_monitor.so"
   someip_config_path: "etc/TireMonitor/someip-config.binpb"
-  vsidl_schema_path: "etc/TireMonitor/vsidl-config.binpb"
+  vsidl_schemas_path: "etc/TireMonitor/vsidl-config.binpb"
 }

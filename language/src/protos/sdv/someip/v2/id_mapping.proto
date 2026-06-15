@@ -45,7 +45,7 @@ message MethodMapping {
 }
 
 // Mapping for an external SOME/IP service into SDV topics/channels
-message SomeIpServiceMapping {
+message SomeIpToSdv {
   // SOME/IP event identifier
   message EventSource {
     // SOME/IP eventgroup ID, only 16-bit values are accepted
@@ -176,7 +176,7 @@ message SomeIpServiceMapping {
 }
 
 // Mapping for SDV topics/channels that should be mapped by the SOME/IP broker
-message SomeIpBrokerMapping {
+message SdvToSomeIp {
   // Mapping rules for SDV topics to be mapped to a SOME/IP event and/or F&F
   // methods
   message TopicToSomeIpMapping {

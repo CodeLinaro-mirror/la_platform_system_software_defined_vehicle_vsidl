@@ -18,6 +18,8 @@ use crate::generator_tool_state::GeneratorToolState;
 use crate::steps::apex_data::ApexData;
 use crate::util::write_bytes_to_file;
 use anyhow::Result;
+use protobuf::text_format::parse_from_str;
+use sdv_authz_policy_proto_rust::authz_policy::AuthzPolicy;
 use serde_json::json;
 use std::fs;
 use std::path::Path;
@@ -102,15 +104,33 @@ impl GenerateAuthzConfigs {
                 });
                 handlebars.render("service_bundle_permissions", &empty_perms)?
             };
+            let file_path = sb_dir.join(&authz_res.filename);
+
+            if let Err(e) = parse_from_str::<AuthzPolicy>(&content) {
+                eprintln!("WARNING: Failed to parse generated {}: {}", file_path.display(), e);
+            }
 
             write_bytes_to_file(
                 &content,
-                &sb_dir.join(&authz_res.filename),
+                &file_path,
                 state.cli.android_bp_formatter,
                 state.cli.textproto_formatter,
             )?;
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_invalid_authz_config_triggers_validation() {
+        // Assert that malformed configurations will trigger the parser error.
+        let invalid_content = "invalid_field_that_does_not_exist: 123";
+        let result = parse_from_str::<AuthzPolicy>(invalid_content);
+        assert!(result.is_err(), "Validation should fail on malformed structures");
     }
 }

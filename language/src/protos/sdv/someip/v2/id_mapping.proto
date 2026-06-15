@@ -1,0 +1,306 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto3";
+
+import "sdv/vsidl/v1/span.proto";
+import "sdv/someip/v2/broker_config.proto";
+
+package sdv.someip.v2;
+
+message MethodMapping {
+  // SOME/IP method ID, only 16-bit values are accepted
+  uint32 id = 1;
+  // SDV method name
+  string name = 2;
+  // Interpret the service method's argument message using the provided
+  // fully-qualified Protobuf message name instead of the actual message
+  // associated with the method argument
+  optional string service_arg_mapping = 3;
+  // Interpret the service method's return message using the provided
+  // fully-qualified Protobuf message name instead of the actual message
+  // associated with the method return
+  optional string service_return_mapping = 4;
+
+  // Parsing metadata that describes where the syntax element was found in the
+  // input. Do not fill fields of this type manually.
+  sdv.vsidl.v1.Span span = 10000;
+  sdv.vsidl.v1.Span id_span = 10001;
+  sdv.vsidl.v1.Span name_span = 10002;
+  sdv.vsidl.v1.Span service_arg_mapping_span = 10003;
+  sdv.vsidl.v1.Span service_return_mapping_span = 10004;
+}
+
+// Mapping for an external SOME/IP service into SDV topics/channels
+message SomeIpServiceMapping {
+  // SOME/IP event identifier
+  message EventSource {
+    // SOME/IP eventgroup ID, only 16-bit values are accepted
+    uint32 group_id = 1;
+    // SOME/IP event ID, only 16-bit values are accepted
+    uint32 event_id = 2;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    sdv.vsidl.v1.Span span = 10000;
+    sdv.vsidl.v1.Span group_id_span = 10001;
+    sdv.vsidl.v1.Span event_id_span = 10002;
+  }
+
+  // SDV publication identifier
+  message Publisher {
+    // SDV message name
+    string message = 1;
+    // SDV topic name
+    string topic = 2;
+    // Specifies the service unit name to be used when registering the topic
+    optional string service_unit_name = 3;
+    // SDV topic capacity
+    uint32 capacity = 4;
+    // Interpret the topic's message using the provided fully-qualified Protobuf
+    // message name instead of the actual message associated with the topic
+    optional string message_mapping = 5;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    sdv.vsidl.v1.Span span = 10000;
+    sdv.vsidl.v1.Span message_span = 10001;
+    sdv.vsidl.v1.Span topic_span = 10002;
+    sdv.vsidl.v1.Span service_unit_name_span = 10003;
+    sdv.vsidl.v1.Span capacity_span = 10004;
+    sdv.vsidl.v1.Span message_mapping_span = 10005;
+  }
+
+  // SOME/IP Service ID, only 16-bit values are accepted
+  uint32 service_id = 1;
+  // SOME/IP Service Major Version, only 8-bit values are accepted
+  uint32 major_version = 2;
+  // SOME/IP Service Minor Version
+  uint32 minor_version = 3;
+  // SOME/IP Service Instance ID, only 16-bit values are accepted
+  uint32 instance_id = 4;
+  // Specifies the service discovery mode to be used when discovering the
+  // service instance. If left unspecified, the broker's `default_sd_mode`
+  // config will be used
+  optional SdMode sd_mode = 5;
+
+  // At least one of `event`, `server`, or `splittable_event` must be specified
+  // for a valid service mapping
+
+  // Events offered by this service instance that should be mapped to a SDV
+  // topic
+  repeated EventMapping event = 6;
+  // RPC interfaces offered by this service instance that should be mapped to a
+  // SDV service
+  repeated RpcMapping server = 7;
+  // Events offered by this service instance that should be split into multiple
+  // SDV topics
+  repeated SplittableEvent splittable_event = 8;
+
+  // Parsing metadata that describes where the syntax element was found in the
+  // input. Do not fill fields of this type manually.
+  sdv.vsidl.v1.Span span = 10000;
+  sdv.vsidl.v1.Span service_id_span = 10001;
+  sdv.vsidl.v1.Span major_version_span = 10002;
+  sdv.vsidl.v1.Span minor_version_span = 10003;
+  sdv.vsidl.v1.Span instance_id_span = 10004;
+  sdv.vsidl.v1.Span sd_mode_span = 10005;
+  repeated sdv.vsidl.v1.Span event_span = 10006;
+  repeated sdv.vsidl.v1.Span server_span = 10007;
+  repeated sdv.vsidl.v1.Span splittable_event_span = 10008;
+
+  // Mapping rules for SOME/IP events to be mapped to a SDV topic
+  message EventMapping {
+    // SOME/IP event to be mapped
+    EventSource source = 1;
+    // SDV publisher to be registered for the SOME/IP event
+    Publisher publisher = 2;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    sdv.vsidl.v1.Span span = 10000;
+    sdv.vsidl.v1.Span source_span = 10001;
+    sdv.vsidl.v1.Span publisher_span = 10002;
+  }
+
+  // Mapping rules for SOME/IP RPC interfaces to be mapped to a SDV service
+  message RpcMapping {
+    // Fully-qualified Protobuf service name associated with the channel
+    string service = 1;
+    // SDV channel name
+    string channel = 2;
+    // SOME/IP methods that should be mapped to SDV. At least one method mapping
+    // must be specified for a valid mapping
+    repeated MethodMapping method = 3;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    sdv.vsidl.v1.Span span = 10000;
+    sdv.vsidl.v1.Span service_span = 10001;
+    sdv.vsidl.v1.Span channel_span = 10002;
+    repeated sdv.vsidl.v1.Span method_span = 10003;
+  }
+
+  // Mapping rules for SOME/IP events to be split into multiple SDV topics
+  message SplittableEvent {
+    // SOME/IP event to be mapped
+    EventSource source = 1;
+    // Fully-qualified Protobuf message name corresponding to the splittable
+    // event payload. The must be annotated with the `split_message` annotation
+    string event_message = 2;
+    // SDV publishers to be registered for the SOME/IP event. The publishers'
+    // message names must correspond to the message mapping used in the
+    // `split_message` annotation specified on `event_message`
+    repeated Publisher publisher = 3;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    sdv.vsidl.v1.Span span = 10000;
+    sdv.vsidl.v1.Span source_span = 10001;
+    sdv.vsidl.v1.Span event_message_span = 10002;
+    repeated sdv.vsidl.v1.Span publisher_span = 10003;
+  }
+}
+
+// Mapping for SDV topics/channels that should be mapped by the SOME/IP broker
+message SomeIpBrokerMapping {
+  // Mapping rules for SDV topics to be mapped to a SOME/IP event and/or F&F
+  // methods
+  message TopicToSomeIpMapping {
+    // SOME/IP event ID
+    message SomeIpEvent {
+      // SOME/IP service ID, only 16-bit values are accepted
+      uint32 service_id = 1;
+      // SOME/IP service major version, only 8-bit values are accepted
+      uint32 major_version = 2;
+      // SOME/IP service minor version
+      uint32 minor_version = 3;
+      // SOME/IP service instance ID, only 16-bit values are accepted
+      uint32 instance_id = 4;
+      // SOME/IP eventgroup ID, only 16-bit values are accepted
+      uint32 group_id = 5;
+      // SOME/IP event ID
+      uint32 event_id = 6;
+
+      // Parsing metadata that describes where the syntax element was found in
+      // the input. Do not fill fields of this type manually.
+      sdv.vsidl.v1.Span span = 10000;
+      sdv.vsidl.v1.Span service_id_span = 10001;
+      sdv.vsidl.v1.Span major_version_span = 10002;
+      sdv.vsidl.v1.Span minor_version_span = 10003;
+      sdv.vsidl.v1.Span instance_id_span = 10004;
+      sdv.vsidl.v1.Span group_id_span = 10005;
+      sdv.vsidl.v1.Span event_id_span = 10006;
+    }
+
+    // SOME/IP F&F method ID
+    message FireAndForgetMethod {
+      // SOME/IP service ID, only 16-bit values are accepted
+      uint32 service_id = 1;
+      // SOME/IP service major version, only 8-bit values are accepted
+      uint32 major_version = 2;
+      // SOME/IP service minor version
+      uint32 minor_version = 3;
+      // SOME/IP service instance ID, only 16-bit values are accepted
+      uint32 instance_id = 4;
+      // SOME/IP method ID, only 16-bit values are accepted
+      uint32 method_id = 5;
+
+      // Parsing metadata that describes where the syntax element was found in
+      // the input. Do not fill fields of this type manually.
+      sdv.vsidl.v1.Span span = 10000;
+      sdv.vsidl.v1.Span service_id_span = 10001;
+      sdv.vsidl.v1.Span major_version_span = 10002;
+      sdv.vsidl.v1.Span minor_version_span = 10003;
+      sdv.vsidl.v1.Span instance_id_span = 10004;
+      sdv.vsidl.v1.Span method_id_span = 10005;
+    }
+
+    // Fully-qualified Protobuf message name associated with the topic
+    string message = 1;
+    // SDV topic name
+    string topic = 2;
+    // Interpret the topic's message using the provided fully-qualified Protobuf
+    // message name instead of the actual message associated with the topic
+    optional string message_mapping = 3;
+
+    // At least one of `someip_event` or `someip_ff_trigger` must be specified
+    // for a valid topic mapping
+
+    // The SOME/IP event this topic maps to
+    optional SomeIpEvent someip_event = 4;
+    // The F&F methods that should be triggered when new data is published
+    repeated FireAndForgetMethod someip_ff_trigger = 5;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    sdv.vsidl.v1.Span span = 10000;
+    sdv.vsidl.v1.Span message_span = 10001;
+    sdv.vsidl.v1.Span topic_span = 10002;
+    sdv.vsidl.v1.Span message_mapping_span = 10003;
+    sdv.vsidl.v1.Span someip_event_span = 10004;
+    repeated sdv.vsidl.v1.Span someip_ff_trigger_span = 10005;
+  }
+  // Mapping rules for SDV channels to be mapped to SOME/IP methods
+  message ChannelToSomeIpMapping {
+    // SOME/IP service instance ID
+    message SomeIpServiceInstance {
+      // SOME/IP service ID, only 16-bit values are accepted
+      uint32 service_id = 1;
+      // SOME/IP service major version, only 8-bit values are accepted
+      uint32 major_version = 2;
+      // SOME/IP service minor version
+      uint32 minor_version = 3;
+      // SOME/IP service instance ID, only 16-bit values are accepted
+      uint32 instance_id = 4;
+
+      // Parsing metadata that describes where the syntax element was found in
+      // the input. Do not fill fields of this type manually.
+      sdv.vsidl.v1.Span span = 10000;
+      sdv.vsidl.v1.Span service_id_span = 10001;
+      sdv.vsidl.v1.Span major_version_span = 10002;
+      sdv.vsidl.v1.Span minor_version_span = 10003;
+      sdv.vsidl.v1.Span instance_id_span = 10004;
+    }
+    // Fully-qualified Protobuf service name associated with the channel
+    string service = 1;
+    // SDV channel name
+    string channel = 2;
+    // SOME/IP service instance this channel maps to
+    SomeIpServiceInstance service_instance = 3;
+    // Mappings for the individual methods of the channel. At least one method
+    // mapping must be specified for a valid mapping
+    repeated MethodMapping method = 4;
+
+    // Parsing metadata that describes where the syntax element was found in the
+    // input. Do not fill fields of this type manually.
+    sdv.vsidl.v1.Span span = 10000;
+    sdv.vsidl.v1.Span service_span = 10001;
+    sdv.vsidl.v1.Span channel_span = 10002;
+    sdv.vsidl.v1.Span service_instance_span = 10003;
+    repeated sdv.vsidl.v1.Span method_span = 10004;
+  }
+  // SDV topics that the broker should subscribe to and map to SOME/IP
+  repeated TopicToSomeIpMapping subscriber = 1;
+  // SDV channels that the broker should act as a client for and map to SOME/IP
+  repeated ChannelToSomeIpMapping client = 2;
+
+  // Parsing metadata that describes where the syntax element was found in the
+  // input. Do not fill fields of this type manually.
+  sdv.vsidl.v1.Span span = 10000;
+  repeated sdv.vsidl.v1.Span subscriber_span = 10001;
+  repeated sdv.vsidl.v1.Span client_span = 10002;
+}

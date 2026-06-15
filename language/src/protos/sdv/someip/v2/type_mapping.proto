@@ -19,23 +19,7 @@ syntax = "proto3";
 package sdv.someip.v2;
 
 import "google/protobuf/descriptor.proto";
-
-// Represents the size of the length field in bytes
-enum LengthFieldSize {
-  FIELD_SIZE_UNKNOWN = 0;
-  FIELD_SIZE_ZERO_BYTES = 1;
-  FIELD_SIZE_ONE_BYTE = 2;
-  FIELD_SIZE_TWO_BYTES = 3;
-  FIELD_SIZE_FOUR_BYTES = 4;
-}
-
-// Represents the encoding used for a string
-enum StringEncoding {
-  ENCODING_UNKNOWN = 0;
-  ENCODING_UTF8 = 1;
-  ENCODING_UTF16_BE = 2;
-  ENCODING_UTF16_LE = 3;
-}
+import "sdv/someip/v2/broker_config.proto";
 
 // Supported mappings for primitive numeric types
 enum NumericType {

@@ -61,6 +61,8 @@ filegroup {
 filegroup {
     name: "sdv_vsidl_v2_someip_protos",
     srcs: [
+        "sdv/someip/v2/broker_config.proto",
+        "sdv/someip/v2/id_mapping.proto",
         "sdv/someip/v2/type_mapping.proto",
     ],
 }

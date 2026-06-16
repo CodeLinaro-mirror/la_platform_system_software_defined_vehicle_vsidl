@@ -20,5 +20,5 @@ service_bundle {
     name: "RpcClientWithoutServer"
 
     # ERROR: There's no server for this client
-    client { service: "DummyRpc" }
+    client { service: "PlaceholderRpc" }
 }

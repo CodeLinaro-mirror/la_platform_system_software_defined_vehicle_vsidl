@@ -82,7 +82,9 @@ mod test {
     fn test_should_reject_publisher_with_invalid_type() {
         // Given: A catalog with a service bundle that contains a publisher using an RPC type as publication type
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone()]);
+        catalog
+            .proto_descriptors
+            .extend([vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone()]);
         catalog
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_INVALID_PUBLICATION_TYPE.clone());
@@ -95,7 +97,7 @@ mod test {
 
         // Then: Should have found error
         assert!(check.is_err());
-        assert!(check.any_finding_contains(FindingSeverity::Error, "Service bundle 'sdv.test.PublisherWithInvalidType': Publisher message type `sdv.test.DummyRpc` corresponds to an RPC service, not a message"));
+        assert!(check.any_finding_contains(FindingSeverity::Error, "Service bundle 'sdv.test.PublisherWithInvalidType': Publisher message type `sdv.test.PlaceholderRpc` corresponds to an RPC service, not a message"));
     }
 
     #[test]
@@ -123,8 +125,8 @@ mod test {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());

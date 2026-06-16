@@ -87,22 +87,26 @@ impl Finding {
         };
 
         let range = if let Some(Some(span)) = self.spans.first() {
-            let (start_line, start_col) =
-                offset_to_line_col(file_provider, &span.file_path, span.start.try_into().unwrap())
-                    .unwrap();
-            let (end_line, end_col) =
-                offset_to_line_col(file_provider, &span.file_path, span.end.try_into().unwrap())
-                    .unwrap();
+            let start =
+                offset_to_line_col(file_provider, &span.file_path, span.start.try_into().unwrap());
+            let end =
+                offset_to_line_col(file_provider, &span.file_path, span.end.try_into().unwrap());
 
-            Range {
-                // The "-1" is a fix for the fact that ASfP starts counting lines from zero instead of one
-                start: Position {
-                    line: (max(start_line, 1) - 1) as u32,
-                    character: (max(start_col, 1) - 1) as u32,
+            match (start, end) {
+                (Ok((start_line, start_col)), Ok((end_line, end_col))) => Range {
+                    // The "-1" is a fix for the fact that ASfP starts counting lines from zero instead of one
+                    start: Position {
+                        line: (max(start_line, 1) - 1) as u32,
+                        character: (max(start_col, 1) - 1) as u32,
+                    },
+                    end: Position {
+                        line: (max(end_line, 1) - 1) as u32,
+                        character: (max(end_col, 1) - 1) as u32,
+                    },
                 },
-                end: Position {
-                    line: (max(end_line, 1) - 1) as u32,
-                    character: (max(end_col, 1) - 1) as u32,
+                _ => Range {
+                    start: Position { line: 0, character: 0 },
+                    end: Position { line: 0, character: 0 },
                 },
             }
         } else {

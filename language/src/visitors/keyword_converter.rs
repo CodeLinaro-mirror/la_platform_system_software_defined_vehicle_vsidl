@@ -90,11 +90,11 @@ mod test {
         assert_eq!(service_bundle_one.publisher[1].message, "Pressure");
         assert_eq!(service_bundle_one.publisher[0].channel[0], "ONE");
         assert_eq!(service_bundle_one.publisher[1].channel[0], "TWO");
-        assert_eq!(service_bundle_one.client[0].service, "DummyRpc");
-        assert_eq!(service_bundle_one.client[1].service, "AnotherDummyRpc");
+        assert_eq!(service_bundle_one.client[0].service, "PlaceholderRpc");
+        assert_eq!(service_bundle_one.client[1].service, "AnotherPlaceholderRpc");
         assert_eq!(service_bundle_two.subscriber[0].message, "Pressure");
         assert_eq!(service_bundle_two.subscriber[0].channel[0], "TWO");
-        assert_eq!(service_bundle_two.server[0].service, "DummyRpc");
-        assert_eq!(service_bundle_two.server[1].service, "AnotherDummyRpc");
+        assert_eq!(service_bundle_two.server[0].service, "PlaceholderRpc");
+        assert_eq!(service_bundle_two.server[1].service, "AnotherPlaceholderRpc");
     }
 }

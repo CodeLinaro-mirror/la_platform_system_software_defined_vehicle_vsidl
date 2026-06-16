@@ -85,12 +85,12 @@ impl SubscriberDescriptors<sdv_vsidlc_goldens_catalog::all_ast_node_types::Press
 }
 /// Namespace for RPC client descriptors available to the service bundle.
 pub struct ClientDescriptors<T>(std::marker::PhantomData<T>);
-impl ClientDescriptors<sdv_golden_dummy_rpc_rpc::Client> {
-    /// dummy-rpc channel
-    pub const DUMMY_RPC: &sdv::mw::clientlib::ClientDescriptor<
-        sdv_golden_dummy_rpc_rpc::Client,
-    > = &sdv::mw::clientlib::ClientDescriptor::new("dummy-rpc")
-        .with_service("sdv.golden.DummyRpc");
+impl ClientDescriptors<sdv_golden_placeholder_rpc_rpc::Client> {
+    /// placeholder-rpc channel
+    pub const PLACEHOLDER_RPC: &sdv::mw::clientlib::ClientDescriptor<
+        sdv_golden_placeholder_rpc_rpc::Client,
+    > = &sdv::mw::clientlib::ClientDescriptor::new("placeholder-rpc")
+        .with_service("sdv.golden.PlaceholderRpc");
 }
 /// Service bundle
 pub struct AllServiceBundleFeatures {
@@ -104,9 +104,13 @@ impl AllServiceBundleFeatures {
     #[deprecated(since = "2.0.0", note = "please use `builder` instead")]
     pub async fn new(
         comms: std::sync::Arc<dyn sdv::mw::Communicate>,
-        servers: (std::sync::Arc<dyn sdv_golden_dummy_rpc_rpc::Interface>,),
+        servers: (std::sync::Arc<dyn sdv_golden_placeholder_rpc_rpc::Interface>,),
     ) -> sdv::status::SdvResult<Self> {
-        Self::builder().set_comms(comms).set_server_dummy_rpc(servers.0).build().await
+        Self::builder()
+            .set_comms(comms)
+            .set_server_placeholder_rpc(servers.0)
+            .build()
+            .await
     }
     /// returns a Builder for AllServiceBundleFeatures
     pub fn builder() -> AllServiceBundleFeaturesBuilder {
@@ -117,7 +121,9 @@ impl AllServiceBundleFeatures {
 /// builder for AllServiceBundleFeatures
 pub struct AllServiceBundleFeaturesBuilder {
     comms: Option<std::sync::Arc<dyn sdv::mw::Communicate>>,
-    server_dummy_rpc: Option<std::sync::Arc<dyn sdv_golden_dummy_rpc_rpc::Interface>>,
+    server_placeholder_rpc: Option<
+        std::sync::Arc<dyn sdv_golden_placeholder_rpc_rpc::Interface>,
+    >,
 }
 impl AllServiceBundleFeaturesBuilder {
     /// Sets the communication layer for the `AllServiceBundleFeatures`.
@@ -128,15 +134,15 @@ impl AllServiceBundleFeaturesBuilder {
         self.comms = Some(comms);
         self
     }
-    /// Sets the server implementation for the `dummy_rpc` service.
+    /// Sets the server implementation for the `placeholder_rpc` service.
     ///
     /// # Arguments
     /// * `server` - An `Arc` containing the implementation of the `Interface` trait.
-    pub fn set_server_dummy_rpc(
+    pub fn set_server_placeholder_rpc(
         mut self,
-        server: std::sync::Arc<dyn sdv_golden_dummy_rpc_rpc::Interface>,
+        server: std::sync::Arc<dyn sdv_golden_placeholder_rpc_rpc::Interface>,
     ) -> Self {
-        self.server_dummy_rpc = Some(server);
+        self.server_placeholder_rpc = Some(server);
         self
     }
     /// Creates an instance of `AllServiceBundleFeatures`.
@@ -157,16 +163,16 @@ impl AllServiceBundleFeaturesBuilder {
             servers: std::vec::Vec::new(),
             diagnostics: Diagnostics::new(comms.clone()).await?,
         };
-        if let Some(server) = self.server_dummy_rpc {
+        if let Some(server) = self.server_placeholder_rpc {
             service
                 .servers
                 .push(
                     sdv::mw::clientlib::create_server::<
-                        dyn sdv_golden_dummy_rpc_rpc::Interface,
+                        dyn sdv_golden_placeholder_rpc_rpc::Interface,
                     >(
                             comms.as_ref(),
-                            "dummy-rpc".to_string(),
-                            sdv_golden_dummy_rpc_rpc::internal::get_rpc_method_map(
+                            "placeholder-rpc".to_string(),
+                            sdv_golden_placeholder_rpc_rpc::internal::get_rpc_method_map(
                                 server.clone(),
                             ),
                             server.init_server_options(),

@@ -1471,8 +1471,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
@@ -1487,8 +1487,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog
@@ -1620,8 +1620,8 @@ mod tests {
         // THEN RPC server symbols should be present
         let rpc_server_symbol_ids: Vec<_> = service_bundle_scope2
             .symbols
-            .get("DummyRpc")
-            .expect("RPC server symbol 'DummyRpc' should be present")
+            .get("PlaceholderRpc")
+            .expect("RPC server symbol 'PlaceholderRpc' should be present")
             .iter()
             .filter(|id| {
                 matches!(creator.symbol_table().get_symbol(id).unwrap(), SymbolKind::RpcServer(_))
@@ -1632,8 +1632,8 @@ mod tests {
         let rpc_server_symbol1 = creator
             .symbol_table()
             .get_symbol(rpc_server_symbol_id1)
-            .expect("RPC server symbol 'DummyRpc' should be present");
-        assert_eq!(rpc_server_symbol1.name(), "DummyRpc");
+            .expect("RPC server symbol 'PlaceholderRpc' should be present");
+        assert_eq!(rpc_server_symbol1.name(), "PlaceholderRpc");
         assert_ne!(rpc_server_symbol1.symbol().enclosing_scope, global_scope.id);
         assert_ne!(rpc_server_symbol1.enclosing_scope(creator.symbol_table()).id, global_scope.id);
         let owning_service_bundle = match &rpc_server_symbol1 {
@@ -1644,8 +1644,8 @@ mod tests {
 
         let rpc_server_symbol_ids: Vec<_> = service_bundle_scope2
             .symbols
-            .get("AnotherDummyRpc")
-            .expect("RPC server symbol 'AnotherDummyRpc' should be present")
+            .get("AnotherPlaceholderRpc")
+            .expect("RPC server symbol 'AnotherPlaceholderRpc' should be present")
             .iter()
             .filter(|id| {
                 matches!(creator.symbol_table().get_symbol(id).unwrap(), SymbolKind::RpcServer(_))
@@ -1656,8 +1656,8 @@ mod tests {
         let rpc_server_symbol2 = creator
             .symbol_table()
             .get_symbol(rpc_server_symbol_id2)
-            .expect("RPC server symbol 'AnotherDummyRpc' should be present");
-        assert_eq!(rpc_server_symbol2.name(), "AnotherDummyRpc");
+            .expect("RPC server symbol 'AnotherPlaceholderRpc' should be present");
+        assert_eq!(rpc_server_symbol2.name(), "AnotherPlaceholderRpc");
         assert_ne!(rpc_server_symbol2.symbol().enclosing_scope, global_scope.id);
         assert_ne!(rpc_server_symbol2.enclosing_scope(creator.symbol_table()).id, global_scope.id);
         let owning_service_bundle = match &rpc_server_symbol2 {
@@ -1669,8 +1669,8 @@ mod tests {
         // THEN RPC client symbols should be present
         let rpc_client_symbol_ids: Vec<_> = service_bundle_scope1
             .symbols
-            .get("DummyRpc")
-            .expect("RPC client symbol 'DummyRpc' should be present")
+            .get("PlaceholderRpc")
+            .expect("RPC client symbol 'PlaceholderRpc' should be present")
             .iter()
             .filter(|id| {
                 matches!(creator.symbol_table().get_symbol(id).unwrap(), SymbolKind::RpcClient(_))
@@ -1681,8 +1681,8 @@ mod tests {
         let rpc_client_symbol1 = creator
             .symbol_table()
             .get_symbol(rpc_client_symbol_id1)
-            .expect("RPC client symbol 'DummyRpc' should be present");
-        assert_eq!(rpc_client_symbol1.name(), "DummyRpc");
+            .expect("RPC client symbol 'PlaceholderRpc' should be present");
+        assert_eq!(rpc_client_symbol1.name(), "PlaceholderRpc");
         assert_ne!(rpc_client_symbol1.symbol().enclosing_scope, global_scope.id);
         assert_ne!(rpc_client_symbol1.enclosing_scope(creator.symbol_table()).id, global_scope.id);
         let owning_service_bundle = match &rpc_client_symbol1 {
@@ -1693,8 +1693,8 @@ mod tests {
 
         let rpc_client_symbol_ids: Vec<_> = service_bundle_scope1
             .symbols
-            .get("AnotherDummyRpc")
-            .expect("RPC client symbol 'AnotherDummyRpc' should be present")
+            .get("AnotherPlaceholderRpc")
+            .expect("RPC client symbol 'AnotherPlaceholderRpc' should be present")
             .iter()
             .filter(|id| {
                 matches!(creator.symbol_table().get_symbol(id).unwrap(), SymbolKind::RpcClient(_))
@@ -1705,8 +1705,8 @@ mod tests {
         let rpc_client_symbol1 = creator
             .symbol_table()
             .get_symbol(rpc_client_symbol_id1)
-            .expect("RPC client symbol 'AnotherDummyRpc' should be present");
-        assert_eq!(rpc_client_symbol1.name(), "AnotherDummyRpc");
+            .expect("RPC client symbol 'AnotherPlaceholderRpc' should be present");
+        assert_eq!(rpc_client_symbol1.name(), "AnotherPlaceholderRpc");
         assert_ne!(rpc_client_symbol1.symbol().enclosing_scope, global_scope.id);
         assert_ne!(rpc_client_symbol1.enclosing_scope(creator.symbol_table()).id, global_scope.id);
         let owning_service_bundle = match &rpc_client_symbol1 {
@@ -1737,8 +1737,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
@@ -1808,8 +1808,8 @@ mod tests {
 
         let rpc_server_symbol_ids: Vec<_> = service_bundle_scope2
             .symbols
-            .get("DummyRpc")
-            .expect("RPC server symbol 'DummyRpc' should be present")
+            .get("PlaceholderRpc")
+            .expect("RPC server symbol 'PlaceholderRpc' should be present")
             .iter()
             .filter(|id| {
                 matches!(creator.symbol_table().get_symbol(id).unwrap(), SymbolKind::RpcServer(_))
@@ -1820,13 +1820,13 @@ mod tests {
         let rpc_server_symbol1 = creator
             .symbol_table()
             .get_symbol(rpc_server_symbol_id1)
-            .expect("RPC server symbol 'DummyRpc' should be present");
-        assert_eq!(rpc_server_symbol1.full_name(creator.symbol_table()), "sdv.test.DummyRpc");
+            .expect("RPC server symbol 'PlaceholderRpc' should be present");
+        assert_eq!(rpc_server_symbol1.full_name(creator.symbol_table()), "sdv.test.PlaceholderRpc");
 
         let rpc_server_symbol_ids: Vec<_> = service_bundle_scope2
             .symbols
-            .get("AnotherDummyRpc")
-            .expect("RPC server symbol 'AnotherDummyRpc' should be present")
+            .get("AnotherPlaceholderRpc")
+            .expect("RPC server symbol 'AnotherPlaceholderRpc' should be present")
             .iter()
             .filter(|id| {
                 matches!(creator.symbol_table().get_symbol(id).unwrap(), SymbolKind::RpcServer(_))
@@ -1837,16 +1837,16 @@ mod tests {
         let rpc_server_symbol2 = creator
             .symbol_table()
             .get_symbol(rpc_server_symbol_id2)
-            .expect("RPC server symbol 'AnotherDummyRpc' should be present");
+            .expect("RPC server symbol 'AnotherPlaceholderRpc' should be present");
         assert_eq!(
             rpc_server_symbol2.full_name(creator.symbol_table()),
-            "sdv.test.AnotherDummyRpc"
+            "sdv.test.AnotherPlaceholderRpc"
         );
 
         let rpc_client_symbol_ids: Vec<_> = service_bundle_scope1
             .symbols
-            .get("DummyRpc")
-            .expect("RPC client symbol 'DummyRpc' should be present")
+            .get("PlaceholderRpc")
+            .expect("RPC client symbol 'PlaceholderRpc' should be present")
             .iter()
             .filter(|id| {
                 matches!(creator.symbol_table().get_symbol(id).unwrap(), SymbolKind::RpcClient(_))
@@ -1857,13 +1857,13 @@ mod tests {
         let rpc_client_symbol1 = creator
             .symbol_table()
             .get_symbol(rpc_client_symbol_id1)
-            .expect("RPC client symbol 'DummyRpc' should be present");
-        assert_eq!(rpc_client_symbol1.full_name(creator.symbol_table()), "sdv.test.DummyRpc");
+            .expect("RPC client symbol 'PlaceholderRpc' should be present");
+        assert_eq!(rpc_client_symbol1.full_name(creator.symbol_table()), "sdv.test.PlaceholderRpc");
 
         let rpc_client_symbol_ids: Vec<_> = service_bundle_scope1
             .symbols
-            .get("AnotherDummyRpc")
-            .expect("RPC client symbol 'AnotherDummyRpc' should be present")
+            .get("AnotherPlaceholderRpc")
+            .expect("RPC client symbol 'AnotherPlaceholderRpc' should be present")
             .iter()
             .filter(|id| {
                 matches!(creator.symbol_table().get_symbol(id).unwrap(), SymbolKind::RpcClient(_))
@@ -1874,10 +1874,10 @@ mod tests {
         let rpc_client_symbol1 = creator
             .symbol_table()
             .get_symbol(rpc_client_symbol_id1)
-            .expect("RPC client symbol 'AnotherDummyRpc' should be present");
+            .expect("RPC client symbol 'AnotherPlaceholderRpc' should be present");
         assert_eq!(
             rpc_client_symbol1.full_name(creator.symbol_table()),
-            "sdv.test.AnotherDummyRpc"
+            "sdv.test.AnotherPlaceholderRpc"
         );
     }
 
@@ -1887,8 +1887,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
 
@@ -1907,7 +1907,7 @@ mod tests {
         // THEN proto message symbols should be present
         let message_symbols: Vec<_> = creator
             .symbol_table()
-            .resolve(&global_scope.id.clone(), "sdv.test.DummyRequest", false)
+            .resolve(&global_scope.id.clone(), "sdv.test.PlaceholderRequest", false)
             .into_iter()
             .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
             .collect();
@@ -1916,12 +1916,12 @@ mod tests {
         let message_scope_id = message_symbol
             .spanned_scope()
             .clone()
-            .expect("DummyRequest message scope should be present");
+            .expect("PlaceholderRequest message scope should be present");
         let _message_scope = creator
             .symbol_table()
             .get_scope(&message_scope_id)
-            .expect("DummyRequest message scope should be present");
-        assert_eq!(message_symbol.full_name(creator.symbol_table()), "sdv.test.DummyRequest");
+            .expect("PlaceholderRequest message scope should be present");
+        assert_eq!(message_symbol.full_name(creator.symbol_table()), "sdv.test.PlaceholderRequest");
 
         // THEN proto enum symbols should be present
         let enum_symbols: Vec<_> = creator
@@ -1941,19 +1941,19 @@ mod tests {
         // THEN proto service symbols should be present
         let service_symbols: Vec<_> = creator
             .symbol_table()
-            .resolve(&global_scope.id.clone(), "sdv.test.DummyRpc", false)
+            .resolve(&global_scope.id.clone(), "sdv.test.PlaceholderRpc", false)
             .into_iter()
             .filter(|symbol| matches!(symbol, SymbolKind::ProtoRpcService(_)))
             .collect();
         assert_eq!(service_symbols.len(), 1);
         let service_symbol = service_symbols[0];
         let service_scope_id =
-            service_symbol.spanned_scope().clone().expect("DummyRpc scope should be present");
+            service_symbol.spanned_scope().clone().expect("PlaceholderRpc scope should be present");
         let _service_scope = creator
             .symbol_table()
             .get_scope(&service_scope_id)
-            .expect("DummyRpc scope should be present");
-        assert_eq!(service_symbol.full_name(creator.symbol_table()), "sdv.test.DummyRpc");
+            .expect("PlaceholderRpc scope should be present");
+        assert_eq!(service_symbol.full_name(creator.symbol_table()), "sdv.test.PlaceholderRpc");
 
         // THEN proto publication symbols should be present (SINGLEPUB case)
         let publication_symbols: Vec<_> = creator
@@ -2012,8 +2012,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());

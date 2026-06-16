@@ -40,7 +40,6 @@ rust_defaults {
         "libvsidl_provider_agent_protos",
         "libsdv_debug_utils",
     ],
-    system_ext_specific: true,
 }
 
 rust_binary {

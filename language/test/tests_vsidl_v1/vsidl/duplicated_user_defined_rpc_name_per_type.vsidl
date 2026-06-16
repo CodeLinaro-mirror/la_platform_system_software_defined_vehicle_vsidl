@@ -20,7 +20,7 @@ service_bundle {
   name: "DuplicatedRpcName1"
 
   server {
-    service: "DummyRpc"
+    service: "PlaceholderRpc"
     # Error: This uses the same user-defined name as the server for the same service in DuplicatedRpcName2
     service_unit_name: "my-service"
   }
@@ -30,7 +30,7 @@ service_bundle {
   name: "DuplicatedRpcName2"
 
   server {
-    service: "sdv.test.DummyRpc"
+    service: "sdv.test.PlaceholderRpc"
     # Error: This uses the same user-defined name as the server for the same service in DuplicatedRpcName1
     service_unit_name: "my-service"
   }

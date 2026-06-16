@@ -108,8 +108,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
@@ -121,13 +121,13 @@ mod tests {
         let symbol_table = create_symbol_table(&catalog, coco_checker, TargetApi::Pdk29).unwrap();
 
         // THEN the symbol table contains the expected symbols
-        // Note: These are not all symbols, but just a short sanity check.
+        // Note: These are not all symbols, but just a short confidence check.
         // The completeness is tested in SymbolTableCreator's and SymbolTableLinker's tests.
         assert!(!symbol_table.resolve_service_bundle_fqn("sdv.test.ServiceBundleOne").is_empty());
         assert!(!symbol_table.resolve_service_bundle_fqn("sdv.test.ServiceBundleTwo").is_empty());
-        assert!(!symbol_table.resolve_rpc_server_fqn("sdv.test.DummyRpc").is_empty());
-        assert!(!symbol_table.resolve_rpc_server_fqn("sdv.test.AnotherDummyRpc").is_empty());
-        assert!(!symbol_table.resolve_rpc_client_fqn("sdv.test.DummyRpc").is_empty());
-        assert!(!symbol_table.resolve_rpc_client_fqn("sdv.test.AnotherDummyRpc").is_empty());
+        assert!(!symbol_table.resolve_rpc_server_fqn("sdv.test.PlaceholderRpc").is_empty());
+        assert!(!symbol_table.resolve_rpc_server_fqn("sdv.test.AnotherPlaceholderRpc").is_empty());
+        assert!(!symbol_table.resolve_rpc_client_fqn("sdv.test.PlaceholderRpc").is_empty());
+        assert!(!symbol_table.resolve_rpc_client_fqn("sdv.test.AnotherPlaceholderRpc").is_empty());
     }
 }

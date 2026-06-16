@@ -38,10 +38,10 @@ impl UnitType for sdv_vsidlc_goldens_catalog::all_ast_node_types::Pressure {
     const SERVICE_BUNDLE: &'static str = "";
     const TYPENAME: &'static str = "Pressure";
 }
-impl UnitType for dyn sdv_golden_dummy_rpc_rpc::Interface {
+impl UnitType for dyn sdv_golden_placeholder_rpc_rpc::Interface {
     const PACKAGE: &'static str = "sdv.golden";
     const SERVICE_BUNDLE: &'static str = "";
-    const TYPENAME: &'static str = "DummyRpc";
+    const TYPENAME: &'static str = "PlaceholderRpc";
 }
 /// Provides access to publications available to the service bundle
 pub mod publisher {
@@ -152,7 +152,7 @@ impl AllServiceBundleFeatures {
     /// Creates a new instance of the service bundle
     pub async fn new(
         comms: std::sync::Arc<dyn sdv::mw::Communicate>,
-        servers: (std::sync::Arc<dyn sdv_golden_dummy_rpc_rpc::Interface>,),
+        servers: (std::sync::Arc<dyn sdv_golden_placeholder_rpc_rpc::Interface>,),
     ) -> sdv::status::SdvResult<Self> {
         let mut service = Self {
             comms: comms.clone(),
@@ -169,10 +169,10 @@ impl AllServiceBundleFeatures {
             .await?;
         service
             .add_server::<
-                dyn sdv_golden_dummy_rpc_rpc::Interface,
+                dyn sdv_golden_placeholder_rpc_rpc::Interface,
             >(
-                sdv_golden_dummy_rpc_rpc::internal::DEFAULT_UNIT_NAME.to_string(),
-                sdv_golden_dummy_rpc_rpc::internal::get_rpc_method_map(
+                sdv_golden_placeholder_rpc_rpc::internal::DEFAULT_UNIT_NAME.to_string(),
+                sdv_golden_placeholder_rpc_rpc::internal::get_rpc_method_map(
                     servers.0.clone(),
                 ),
                 servers.0.init_server_options(),

@@ -22,9 +22,9 @@ sdv_service_bundle {
     publisher { type: "Pressure" instance: "ONE" }
     publisher { type: "Pressure" instance: "TWO" }
 
-    client { interface: "DummyRpc" }
+    client { interface: "PlaceholderRpc" }
 
-    client { interface: "AnotherDummyRpc" }
+    client { interface: "AnotherPlaceholderRpc" }
 
     diagnostics_declaration {
         data_item {
@@ -62,7 +62,7 @@ sdv_service_bundle {
 
     subscriber { type: "Pressure" instance: "TWO" }
 
-    server { interface: "DummyRpc" }
+    server { interface: "PlaceholderRpc" }
 
-    server { interface: "AnotherDummyRpc" service_unit_name: "myrpc" }
+    server { interface: "AnotherPlaceholderRpc" service_unit_name: "myrpc" }
 }

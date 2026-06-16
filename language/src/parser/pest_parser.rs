@@ -995,6 +995,85 @@ impl Rule {
             _ => "valid VSIDL construct",
         }
     }
+
+    /// Returns a list of child `Rule`s that are allowed to be repeated within the given parent `body_rule`.
+    ///
+    /// While the Pest grammar may technically allow any block to be repeated, the underlying
+    /// VSIDL Protobuf schema (`.proto` files) strictly defines which fields are `repeated` and
+    /// which are singular. This function acts as a allowlist mapping the Protobuf cardinality
+    /// rules back to the Pest AST.
+    ///
+    /// `validate_no_duplicates` uses this allowlist to emit warnings when a user repeats a field
+    /// that is supposed to be singular (e.g. multiple `build_cfg` blocks in a `service_bundle`).
+    pub fn get_repeated_rules(&self) -> &'static [Rule] {
+        match self {
+            Rule::vsidl_file => &[
+                Rule::sdv_service_bundle,
+                Rule::some_ip_mapping,
+                Rule::vhal_mapping,
+                Rule::apex,
+                Rule::host,
+                Rule::extension,
+            ],
+            Rule::service_bundle_body => &[
+                Rule::publisher,
+                Rule::subscriber,
+                Rule::server,
+                Rule::client,
+                Rule::extension,
+                Rule::unit_type,
+            ],
+            Rule::publisher_body => &[Rule::publisher_channel, Rule::publisher_topic],
+            Rule::subscriber_body => &[Rule::subscriber_channel, Rule::subscriber_topic],
+            Rule::apex_body => &[Rule::apex_service_bundle_manifest],
+            Rule::apex_service_bundle_manifest_body => {
+                &[Rule::apex_service_bundle_manifest_metadata]
+            }
+            Rule::host_body => &[Rule::host_vm],
+            Rule::host_vm_body => &[Rule::host_vm_service_bundle_instance],
+            Rule::vm_orchestration_body => {
+                &[Rule::vm_orchestration_group, Rule::vm_orchestration_state]
+            }
+            Rule::group_body => &[Rule::group_subgroup, Rule::group_subgroup_of],
+            Rule::states_body => &[Rule::states_destroy, Rule::states_start, Rule::states_create],
+            Rule::service_bundle_instance_body => &[
+                Rule::service_bundle_instance_name,
+                Rule::service_bundle_instance_group,
+                Rule::service_bundle_instance_qos,
+            ],
+            Rule::instance_orchestration_body => {
+                &[Rule::instance_orchestration_state, Rule::instance_orchestration_custom_mode]
+            }
+            Rule::diagnostics_declaration_body => &[
+                Rule::diagnostics_data_item,
+                Rule::diagnostics_io_control,
+                Rule::diagnostics_routine,
+                Rule::diagnostics_event,
+            ],
+            Rule::some_ip_mapping_body => {
+                &[Rule::some_ip_service_mapping, Rule::some_ip_sdv_type_mapping]
+            }
+            Rule::some_ip_service_mapping => &[Rule::some_ip_instance, Rule::some_ip_instance_impl],
+            Rule::some_ip_instance_impl => &[Rule::some_ip_method],
+            Rule::some_ip_group_event => &[Rule::some_ip_event_part],
+            Rule::some_ip_sdv_type_mapping => &[Rule::some_ip_service_unit_mapping],
+            Rule::some_ip_service_unit_mapping => &[Rule::some_ip_fire_and_forget_method],
+            Rule::some_ip_rpc_interface_mapping => &[Rule::some_ip_rpc_channel_mapping],
+            Rule::some_ip_publication_mapping => &[Rule::some_ip_topic_mapping],
+            Rule::some_ip_topic_mapping => &[Rule::some_ip_fire_and_forget_method],
+            Rule::some_ip_struct_body => &[Rule::some_ip_struct_field],
+            Rule::vhal_mapping_body => &[Rule::vhal_area_mapping],
+            Rule::vhal_default_value_body => &[
+                Rule::vhal_default_value_int32_values,
+                Rule::vhal_default_value_int64_values,
+                Rule::vhal_default_value_float_values,
+            ],
+            Rule::message_body => {
+                &[Rule::field, Rule::message_field, Rule::any_message, Rule::extension]
+            }
+            _ => &[],
+        }
+    }
 }
 
 /// Formats a Pest error into a human-friendly single-line string.
@@ -1023,6 +1102,75 @@ pub fn format_pest_error(e: &PestError<Rule>) -> String {
             format!("Expected {}", expected)
         }
         ErrorVariant::CustomError { message } => message.clone(),
+    }
+}
+
+pub fn validate_no_duplicates(
+    pair: pest::iterators::Pair<Rule>,
+    file_path: &str,
+) -> Vec<crate::DetailedError> {
+    let mut errors = Vec::new();
+    validate_no_duplicates_internal(pair, file_path, &mut errors);
+    errors
+}
+
+fn validate_no_duplicates_internal(
+    pair: pest::iterators::Pair<Rule>,
+    file_path: &str,
+    errors: &mut Vec<crate::DetailedError>,
+) {
+    let rule = pair.as_rule();
+    let repeated_rules = rule.get_repeated_rules();
+
+    let is_body_or_file = match rule {
+        Rule::vsidl_file => true,
+        _ => format!("{:?}", rule).ends_with("_body") || !repeated_rules.is_empty(),
+    };
+
+    let mut children_by_rule: std::collections::HashMap<Rule, Vec<pest::iterators::Pair<Rule>>> =
+        std::collections::HashMap::new();
+
+    for child in pair.into_inner() {
+        let child_rule = child.as_rule();
+        if child_rule == Rule::COMMENT {
+            continue;
+        }
+
+        validate_no_duplicates_internal(child.clone(), file_path, errors);
+
+        if is_body_or_file {
+            children_by_rule.entry(child_rule).or_default().push(child);
+        }
+    }
+
+    for (child_rule, children) in children_by_rule {
+        if !repeated_rules.contains(&child_rule) && children.len() > 1 {
+            let total_children = children.len();
+
+            for (idx, child) in children.iter().enumerate() {
+                let keyword: String = child
+                    .as_str()
+                    .chars()
+                    .take_while(|&c| c.is_alphanumeric() || c == '_')
+                    .collect();
+
+                // Differentiate the message for the last occurrence vs previous ones
+                let status_message = if idx == total_children - 1 {
+                    "This occurrence is used."
+                } else {
+                    "This occurrence is ignored."
+                };
+
+                errors.push(crate::DetailedError {
+                    message: format!(
+                        "Field '{}' is repeated but expected to be singular. {}",
+                        keyword, status_message
+                    ),
+                    file_path: Some(std::path::PathBuf::from(file_path)),
+                    span: Some((child.as_span().start(), child.as_span().end())),
+                });
+            }
+        }
     }
 }
 
@@ -1139,5 +1287,31 @@ mod test_coverage {
         // The following rules are not covered due to known bugs.
         // Remove them from this list once the respective bug is fixed.
         // || matches!(name, ) // Currently none
+    }
+
+    #[test]
+    fn test_duplicated_fields_issue_warnings() {
+        let vsidl_content = r#"
+package: "test.duplicate"
+service_bundle {
+    name: "MyBundle"
+    build_cfg {
+        target_name: "target1"
+    }
+    build_cfg {
+        target_name: "target2"
+    }
+}
+"#;
+        let parsed_file = VsidlParser::parse(Rule::vsidl_file, vsidl_content).unwrap();
+
+        let file_pair = parsed_file.into_iter().next().unwrap();
+        let warnings = crate::pest_parser::validate_no_duplicates(file_pair.clone(), "test.vsidl");
+
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings[0].message.contains("build_cfg"));
+        assert!(warnings[0].message.contains("This occurrence is ignored."));
+        assert!(warnings[1].message.contains("build_cfg"));
+        assert!(warnings[1].message.contains("This occurrence is used."));
     }
 }

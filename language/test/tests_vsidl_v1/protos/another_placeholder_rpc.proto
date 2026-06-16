@@ -21,11 +21,11 @@ package sdv.test;
 import "google/protobuf/any.proto";
 import "google/protobuf/empty.proto";
 
-service AnotherDummyRpc {
-  rpc my_rpc(AnotherDummyRequest) returns (AnotherDummyResponse) {}
+service AnotherPlaceholderRpc {
+  rpc my_rpc(AnotherPlaceholderRequest) returns (AnotherPlaceholderResponse) {}
   rpc method_with_well_known_types(google.protobuf.Any)
       returns (google.protobuf.Empty) {}
 }
 
-message AnotherDummyRequest {}
-message AnotherDummyResponse {}
+message AnotherPlaceholderRequest {}
+message AnotherPlaceholderResponse {}

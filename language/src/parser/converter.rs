@@ -2909,11 +2909,11 @@ mod test {
 
         // THEN the servers are correct
         assert_eq!(service_bundle.server.len(), 1);
-        assert_eq!(service_bundle.server[0].service, "DummyRpc");
+        assert_eq!(service_bundle.server[0].service, "PlaceholderRpc");
 
         // THEN the clients are correct
         assert_eq!(service_bundle.client.len(), 1);
-        assert_eq!(service_bundle.client[0].service, "DummyRpc");
+        assert_eq!(service_bundle.client[0].service, "PlaceholderRpc");
 
         // THEN the build configuration is correct
         assert!(service_bundle.build_cfg.is_some());

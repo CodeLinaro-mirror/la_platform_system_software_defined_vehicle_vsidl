@@ -189,12 +189,12 @@ fn run_compiler(cli: Cli) -> anyhow::Result<()> {
 
     let vsidlc_common_cli = VsidlcCommonCli::from(cli.clone());
     let catalog_result = if cli.no_pest {
-        vsidlc_common_cli.create_catalog(None)
+        vsidlc_common_cli.create_catalog_with_warnings(None)
     } else {
-        vsidlc_common_cli.create_catalog_using_pest(None)
+        vsidlc_common_cli.create_catalog_using_pest_with_warnings(None)
     };
 
-    let catalog = match catalog_result {
+    let (catalog, warnings) = match catalog_result {
         Ok(c) => c,
         Err(e) => {
             // We distinguish between two types of failures during catalog creation:
@@ -222,10 +222,48 @@ fn run_compiler(cli: Cli) -> anyhow::Result<()> {
                 findings.print_findings();
                 return findings.error_summary();
             }
+            if let Some(multiple_detailed) =
+                e.downcast_ref::<vsidl_v1_parser::MultipleDetailedErrors>()
+            {
+                let mut findings = FindingCollector::default();
+                for detailed in &multiple_detailed.0 {
+                    findings.error(
+                        FindingId::ParserError,
+                        detailed.message.clone(),
+                        None,
+                        vec![detailed.file_path.as_ref().map(|p| vsidl_v1::span::Span {
+                            file_path: p.to_string_lossy().to_string(),
+                            start: detailed.span.map(|s| s.0 as u32).unwrap_or(0),
+                            end: detailed.span.map(|s| s.1 as u32).unwrap_or(0),
+                            ..Default::default()
+                        })],
+                    );
+                }
+                findings.print_findings();
+                return findings.error_summary();
+            }
             // For other errors, we fall back to generic error propagation via `anyhow`.
             return Err(e);
         }
     };
+
+    if !warnings.is_empty() {
+        let mut findings = FindingCollector::default();
+        for warning in &warnings {
+            findings.warn(
+                FindingId::ParserError,
+                warning.message.clone(),
+                None,
+                vec![warning.file_path.as_ref().map(|p| vsidl_v1::span::Span {
+                    file_path: p.to_string_lossy().to_string(),
+                    start: warning.span.map(|s| s.0 as u32).unwrap_or(0),
+                    end: warning.span.map(|s| s.1 as u32).unwrap_or(0),
+                    ..Default::default()
+                })],
+            );
+        }
+        findings.print_findings();
+    }
 
     let mut symbol_table = vsidlc_common_cli.create_symbol_table_from_catalog(&catalog)?;
     let filegroups = get_catalog_android_bp(&catalog_path, &catalog.android_bp_files);

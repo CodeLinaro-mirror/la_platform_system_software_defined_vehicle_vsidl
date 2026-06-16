@@ -22,17 +22,17 @@ import "google/protobuf/any.proto";
 import "google/protobuf/empty.proto";
 import "sdv/vsidl/v1/annotations.proto";
 
-service DummyRpc {
-  rpc my_rpc(DummyRequest) returns (DummyResponse) {}
+service PlaceholderRpc {
+  rpc my_rpc(PlaceholderRequest) returns (PlaceholderResponse) {}
   rpc method_with_well_known_types(google.protobuf.Any)
       returns (google.protobuf.Empty) {}
 }
 
-message DummyRequest {
+message PlaceholderRequest {
   option (sdv.vsidl.v1.publication) = {
     channels_enum : "sdv.test.BatteryChannels"
     message_count : 8
     model : SINGLE_PUB
   };
 }
-message DummyResponse {}
+message PlaceholderResponse {}

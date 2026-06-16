@@ -41,7 +41,6 @@ rust_defaults {
         "libvsidl_provider_agent_protos",
         "libsdv_debug_utils",
     ],
-    system_ext_specific: true,
 }
 
 rust_binary {
@@ -56,5 +55,4 @@ prebuilt_etc {
     sub_dir: "sdv_authz_acls/com.android.sdv.vsidl_provider",
     src: "ivi_permissions.textproto",
     filename: "Agent.textproto",
-    system_ext_specific: true,
 }

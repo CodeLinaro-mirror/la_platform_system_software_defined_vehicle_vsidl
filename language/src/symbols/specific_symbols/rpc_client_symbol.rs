@@ -131,8 +131,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(vsidl_v1_test_data::VSIDL_TWO_BUNDLES_VALID.clone());
@@ -142,7 +142,7 @@ mod tests {
         linker.execute();
         (
             linker.symbol_table().clone(),
-            linker.symbol_table().resolve_rpc_client_fqn("sdv.test.DummyRpc")[0].clone(),
+            linker.symbol_table().resolve_rpc_client_fqn("sdv.test.PlaceholderRpc")[0].clone(),
         )
     }
 
@@ -155,7 +155,7 @@ mod tests {
         let service = client_symbol.service(&symbol_table);
 
         // THEN the publication should be found
-        assert_eq!(service.full_name(&symbol_table), "sdv.test.DummyRpc");
+        assert_eq!(service.full_name(&symbol_table), "sdv.test.PlaceholderRpc");
     }
 
     #[test]

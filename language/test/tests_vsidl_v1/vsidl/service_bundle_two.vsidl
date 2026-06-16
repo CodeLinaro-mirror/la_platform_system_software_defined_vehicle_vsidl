@@ -21,7 +21,7 @@ service_bundle {
 
     subscriber { message: "Pressure" channel: "TWO" topic: "two" }
 
-    server { service: "DummyRpc" }
+    server { service: "PlaceholderRpc" }
 
-    server { service: "AnotherDummyRpc" service_unit_name: "myrpc" }
+    server { service: "AnotherPlaceholderRpc" service_unit_name: "myrpc" }
 }

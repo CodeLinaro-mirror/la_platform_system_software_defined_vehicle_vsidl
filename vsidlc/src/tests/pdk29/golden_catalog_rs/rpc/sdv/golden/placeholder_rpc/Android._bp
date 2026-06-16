@@ -19,19 +19,12 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-genrule {
-    name: "libsdv_golden_dummy_rpc_rpc_rs_src",
-    tools: ["extract_catalog_zip"],
-    srcs: [":vsidlc_vsidl_golden_test_catalog"],
-    out: ["lib.rs"],
-    cmd: "$(location extract_catalog_zip) $(in) --rpc sdv.golden DummyRpc",
-}
 
 rust_library {
-    name: "libsdv_golden_dummy_rpc_rpc_rs",
-    crate_name: "sdv_golden_dummy_rpc_rpc",
+    name: "libsdv_golden_placeholder_rpc_rpc_rs",
+    crate_name: "sdv_golden_placeholder_rpc_rpc",
     srcs: [
-        ":libsdv_golden_dummy_rpc_rpc_rs_src",
+        "lib.rs",
     ],
     rustlibs: [
         "libsdv_rs",

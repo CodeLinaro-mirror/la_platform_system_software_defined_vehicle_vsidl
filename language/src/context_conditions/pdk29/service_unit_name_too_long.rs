@@ -335,7 +335,9 @@ mod test {
     fn test_should_ignore_publisher_with_invalid_type() {
         // Given: A catalog with a service bundle that contains a publisher using an RPC type as publication type
         let mut catalog = Catalog::new();
-        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone()]);
+        catalog
+            .proto_descriptors
+            .extend([vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone()]);
         catalog
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_INVALID_PUBLICATION_TYPE_GENERATED_NAME.clone());

@@ -528,24 +528,32 @@ proto_file!(
 );
 proto_file!(DESCRIPTOR_UNKNOWN_OPTIONS, sdv_vsidl_v1_test_protos_rs, unknown_options);
 proto_file!(DESCRIPTOR_NAME_TOO_LONG_PROTO, sdv_vsidl_v1_test_protos_rs, name_too_long);
-proto_file!(DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO, sdv_vsidl_v1_test_protos_rs, another_dummy_rpc);
-proto_file!(DESCRIPTOR_DUMMY_RPC_PROTO, sdv_vsidl_v1_test_protos_rs, dummy_rpc);
 proto_file!(
-    DESCRIPTOR_DUMMY_RPC_PROTO_NO_ANNOTATIONS,
+    DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO,
     sdv_vsidl_v1_test_protos_rs,
-    dummy_rpc_no_annotations
+    another_placeholder_rpc
+);
+proto_file!(DESCRIPTOR_PLACEHOLDER_RPC_PROTO, sdv_vsidl_v1_test_protos_rs, placeholder_rpc);
+proto_file!(
+    DESCRIPTOR_PLACEHOLDER_RPC_PROTO_NO_ANNOTATIONS,
+    sdv_vsidl_v1_test_protos_rs,
+    placeholder_rpc_no_annotations
 );
 proto_file!(
-    DESCRIPTOR_DUMMY_RPC_WITH_DEPENDENCY_PROTO,
+    DESCRIPTOR_PLACEHOLDER_RPC_WITH_DEPENDENCY_PROTO,
     sdv_vsidl_v1_test_protos_rs,
-    dummy_rpc_with_dependency
+    placeholder_rpc_with_dependency
 );
 proto_file!(
-    DESCRIPTOR_DUMMY_RPC_DEPENDENCY_PROTO,
+    DESCRIPTOR_PLACEHOLDER_RPC_DEPENDENCY_PROTO,
     sdv_vsidl_v1_test_protos_rs,
-    dummy_rpc_dependency
+    placeholder_rpc_dependency
 );
-proto_file!(DESCRIPTOR_DUMMY_RPC_MESSAGE_PROTO, sdv_vsidl_v1_test_protos_rs, dummy_rpc_message);
+proto_file!(
+    DESCRIPTOR_PLACEHOLDER_RPC_MESSAGE_PROTO,
+    sdv_vsidl_v1_test_protos_rs,
+    placeholder_rpc_message
+);
 proto_file!(DESCRIPTOR_DIAGNOSTICS_PROTO, sdv_vsidl_v1_test_protos_rs, diagnostics_messages);
 proto_file!(
     DESCRIPTOR_INVALID_SDV_PUBLICATION,

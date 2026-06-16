@@ -18,12 +18,14 @@ syntax = "proto3";
 
 package sdv.test;
 
-import "dummy_rpc_dependency.proto";
 import "google/protobuf/any.proto";
 import "google/protobuf/empty.proto";
 
-service DummyRpc {
-  rpc my_rpc(DummyRequest) returns (DummyResponse) {}
+service PlaceholderRpc {
+  rpc my_rpc(PlaceholderRequest) returns (PlaceholderResponse) {}
   rpc method_with_well_known_types(google.protobuf.Any)
       returns (google.protobuf.Empty) {}
 }
+
+message PlaceholderRequest {}
+message PlaceholderResponse {}

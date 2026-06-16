@@ -45,7 +45,7 @@ rust_library {
         "libfutures",
         "libsdv_vsidlc_goldens_catalog",
         "libvsidl_v1_stdlib_proto_rs",
-        "libsdv_golden_dummy_rpc_rpc_rs",
+        "libsdv_golden_placeholder_rpc_rpc_rs",
         "libprotobuf",
         "libsdv_proto_reflection_rs",
     ],

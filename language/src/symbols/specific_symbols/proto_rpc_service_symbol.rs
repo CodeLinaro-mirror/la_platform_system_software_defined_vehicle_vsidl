@@ -191,8 +191,8 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.proto_descriptors.extend([
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_DUMMY_RPC_PROTO.clone(),
-            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_DUMMY_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_ANOTHER_PLACEHOLDER_RPC_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_DIAGNOSTICS_PROTO.clone(),
             vsidl_v1_test_data::DESCRIPTOR_RPC_STREAMING_CALL.clone(),
         ]);
@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn test_servers() {
         // GIVEN a valid symbol table and a ProtoRpcServiceSymbol
-        let (symbol_table, proto_rpc_service_symbol) = setup_test("sdv.test.DummyRpc");
+        let (symbol_table, proto_rpc_service_symbol) = setup_test("sdv.test.PlaceholderRpc");
 
         // WHEN getting the servers
         let servers = proto_rpc_service_symbol.servers(&symbol_table);
@@ -224,7 +224,7 @@ mod tests {
     #[test]
     fn test_clients() {
         // GIVEN a valid symbol table and a ProtoRpcServiceSymbol
-        let (symbol_table, proto_rpc_service_symbol) = setup_test("sdv.test.DummyRpc");
+        let (symbol_table, proto_rpc_service_symbol) = setup_test("sdv.test.PlaceholderRpc");
 
         // WHEN getting the clients
         let clients = proto_rpc_service_symbol.clients(&symbol_table);

@@ -18,14 +18,21 @@ syntax = "proto3";
 
 package sdv.test;
 
-import "google/protobuf/any.proto";
-import "google/protobuf/empty.proto";
+import "sdv/vsidl/v1/annotations.proto";
 
-service DummyRpc {
-  rpc my_rpc(DummyRequest) returns (DummyResponse) {}
-  rpc method_with_well_known_types(google.protobuf.Any)
-      returns (google.protobuf.Empty) {}
+enum PlaceholderRpcChannels {
+  ONE = 0;
+  TWO = 1;
 }
 
-message DummyRequest {}
-message DummyResponse {}
+/// A message that has a name clash with the RPC service in
+/// placeholder_rpc.proto
+message PlaceholderRpc {
+  option (sdv.vsidl.v1.publication) = {
+    channels_enum : "sdv.test.PlaceholderRpcChannels"
+    message_count : 8
+    model : SINGLE_PUB
+  };
+
+  uint32 placeholder = 1;
+}

@@ -18,20 +18,20 @@ package: "sdv.test"
 
 # Valid service bundle
 service_bundle {
-  name: "DummyRpcProducer"
+  name: "PlaceholderRpcProducer"
 
   server {
-    service: "DummyRpc"
+    service: "PlaceholderRpc"
     channel: "rpc-unary"
   }
 
   server {
-    service: "DummyRpc"
+    service: "PlaceholderRpc"
     channel: "rpc-server-stream"
   }
 
   server {
-    service: "DummyRpc"
+    service: "PlaceholderRpc"
     channel: "rpc-client-stream"
   }
 }

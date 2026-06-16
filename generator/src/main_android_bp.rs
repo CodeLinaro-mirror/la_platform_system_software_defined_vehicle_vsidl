@@ -31,8 +31,8 @@ fn list_of_vsidlc_arguments_to_forward(cli: &Cli) -> Vec<String> {
     // --purge [do not fwd] - This will clean up a folder in a Soong sandbox, it's not strictly required.
     // --explain [do not fwd] - N/A this does not generate anything.
     // --no-genrule [always fwd] - This will ensure having rust code generated in the genrule sandbox.
-    // --apex [do not fwd] - This will generate others Android.bp and configuration which will
-    //                       remain in the output Soong folder and never be referenced.
+    // --apex [forward] - This will generate configurations and other Android.bp files which will
+    //                    be included in the genrule output zip.
     // --services [do not fwd] - This will generate other Android.bp and configuration which will
     //                           remain in the output soong folder and never be referenced
     // --catalog_path [do not fwd]
@@ -52,6 +52,11 @@ fn list_of_vsidlc_arguments_to_forward(cli: &Cli) -> Vec<String> {
     // --no-warn [forward] - Required to speed up vsidlc in genrule avoiding printing all warning messages.
     if cli.no_warn {
         vsidlc_args.push("--no-warn".to_string());
+    }
+
+    // --apex [forward] - Generate configs and other Android.bp files in genrule output zip.
+    if cli.apex {
+        vsidlc_args.push("--apex".to_string());
     }
 
     // --ignore [forward] - Required to handle for catalog exceptions inside genrule.

@@ -27,12 +27,12 @@ set -e
 
 # --- Argument Parsing ---
 ARGS=()
-VSIDLC_ARGS=""
+VSIDLC_ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --)
       shift
-      VSIDLC_ARGS="$*"
+      VSIDLC_ARGS=("$@")
       break
       ;;
     *)
@@ -49,7 +49,7 @@ GEN_DIR="${ARGS[3]}"
 OUTPUT_ZIP="${ARGS[4]}"
 DEP_FILES="${ARGS[5]}" # This can be empty if not provided
 
-echo "vsidlc extra arguments $VSIDLC_ARGS"
+echo "vsidlc extra arguments ${VSIDLC_ARGS[*]}"
 # --- Script Logic ---
 
 # Move vsidl annotation in local path
@@ -119,18 +119,25 @@ for dir in "${FINAL_DEP_DIRS[@]}"; do
     fi
 done
 
-echo "dependency flags: ${DEP_FLAGS[@]}"
+echo "dependency flags: ${DEP_FLAGS[*]}"
 
 echo "--- Running VSIDL Generation ---"
 echo "Catalog Directory: $CATALOG_DIR"
 echo "Output Directory: $GEN_DIR"
-echo "Running: $VSIDLC_PATH -c $CATALOG_DIR -o $GEN_DIR --rust-formatter pretty-please ${DEP_FLAGS[@]} $VSIDLC_ARGS"
+echo "Running: $VSIDLC_PATH -c $CATALOG_DIR -o $GEN_DIR --rust-formatter pretty-please ${DEP_FLAGS[*]} ${VSIDLC_ARGS[*]}"
 
 # Run the VSIDL compiler
-"$VSIDLC_PATH" -c "$CATALOG_DIR" -o "$GEN_DIR" --no-genrule --rust-formatter pretty-please "${DEP_FLAGS[@]}" $VSIDLC_ARGS
+"$VSIDLC_PATH" -c "$CATALOG_DIR" -o "$GEN_DIR" --no-genrule --rust-formatter pretty-please "${DEP_FLAGS[@]}" "${VSIDLC_ARGS[@]}"
 
 echo "--- Zipping Generated Files ---"
 # Zip the results
-"$SOONG_ZIP_PATH" -o "$OUTPUT_ZIP" -C "$GEN_DIR" -D "$GEN_DIR/generated_rs"
+ZIP_ARGS=(-o "$OUTPUT_ZIP" -C "$GEN_DIR" -D "$GEN_DIR/generated_rs")
+if [ -d "$GEN_DIR/apex" ]; then
+    ZIP_ARGS+=(-D "$GEN_DIR/apex")
+fi
+if [ -d "$GEN_DIR/vm" ]; then
+    ZIP_ARGS+=(-D "$GEN_DIR/vm")
+fi
+"$SOONG_ZIP_PATH" "${ZIP_ARGS[@]}"
 
 echo "--- Genrule Script Completed ---"

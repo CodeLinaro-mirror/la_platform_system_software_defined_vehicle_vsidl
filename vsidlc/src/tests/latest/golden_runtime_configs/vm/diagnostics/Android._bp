@@ -15,6 +15,7 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+
 // Global (SDV VM instance) orchestration configurations for VM diagnostics.
 prebuilt_etc {
     name: "vm_diagnostics_orchestration_configurations",
@@ -22,6 +23,7 @@ prebuilt_etc {
         // Configuration to start service bundles on boot.
         "vm_diagnostics_orch_config.textproto",
     ],
+    filename: "vm_diagnostics_orch_config.textproto",
     relative_install_path: "orch",
 }
 

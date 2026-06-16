@@ -41,10 +41,12 @@ impl GeneratorStepExecution for GenerateApexMetadata {
 
             fs::create_dir_all(&apex_dir)?;
 
-            let created_private = self.create_private_key(&apex.name, &apex_dir)?;
-            let pubkey_path = apex_dir.join(format!("{}.avbpubkey", apex.name));
-            if created_private || !pubkey_path.exists() {
-                self.extract_public_key(&apex.name, &apex_dir)?;
+            if !state.cli.genrule() {
+                let created_private = self.create_private_key(&apex.name, &apex_dir)?;
+                let pubkey_path = apex_dir.join(format!("{}.avbpubkey", apex.name));
+                if created_private || !pubkey_path.exists() {
+                    self.extract_public_key(&apex.name, &apex_dir)?;
+                }
             }
 
             let templates = [
@@ -55,8 +57,17 @@ impl GeneratorStepExecution for GenerateApexMetadata {
                 ("sdv_service_bundles_manifest", "sdv_service_bundles_manifest.textproto"),
             ];
 
+            let mut apex_context = serde_json::to_value(apex)?;
+            if let Some(obj) = apex_context.as_object_mut() {
+                obj.insert("genrule".to_string(), json!(state.cli.genrule()));
+                obj.insert(
+                    "catalog_module_name".to_string(),
+                    json!(state.main_genrule_name.clone().unwrap_or_default()),
+                );
+            }
+
             for (template, filename) in templates {
-                let content = handlebars.render(template, apex)?;
+                let content = handlebars.render(template, &apex_context)?;
                 let file_path = apex_dir.join(filename);
 
                 if template == "sdv_service_bundles_manifest" {
@@ -69,12 +80,14 @@ impl GeneratorStepExecution for GenerateApexMetadata {
                     }
                 }
 
-                write_bytes_to_file(
-                    &content,
-                    &file_path,
-                    state.cli.android_bp_formatter,
-                    state.cli.textproto_formatter,
-                )?;
+                if template == "apex_android_bp" || !state.cli.genrule() {
+                    write_bytes_to_file(
+                        &content,
+                        &file_path,
+                        state.cli.android_bp_formatter,
+                        state.cli.textproto_formatter,
+                    )?;
+                }
             }
 
             // Generate subfolder Android.bp for each service bundle
@@ -84,8 +97,11 @@ impl GeneratorStepExecution for GenerateApexMetadata {
 
                 let template_data = json!({
                     "year": apex.year,
+                    "apex_name": apex.name,
                     "sb": sb,
                     "use_permissions": apex.use_permissions,
+                    "genrule": state.cli.genrule(),
+                    "catalog_module_name": state.main_genrule_name.clone().unwrap_or_default(),
                 });
 
                 let content =

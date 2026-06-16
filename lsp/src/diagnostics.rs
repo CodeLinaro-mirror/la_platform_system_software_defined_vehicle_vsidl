@@ -15,6 +15,7 @@
  */
 
 use crate::catalog_context::CatalogContext;
+use crate::cycle_breaking_provider::CycleBreakingProvider;
 use crate::file_diagnostics::FindingsByStage;
 use crate::lsp_file_provider::LspFileProvider;
 use crate::recovering_parser::parse_vsidl_with_recovery;
@@ -304,8 +305,14 @@ impl<'a> DiagnosticSession<'a> {
                 catalog_path = p.clone();
             }
 
+            let wrapper = CycleBreakingProvider {
+                inner: self.provider,
+                source_root: self.cli.catalog_path.clone(),
+                shadow_root: catalog_path.clone(),
+            };
+
             let result = vsidl_v1_parser::read_catalog_internal_with_warnings(
-                self.provider,
+                &wrapper,
                 &catalog_path,
                 &self.cli.dependency_catalog_path.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
                 &syntax_path,

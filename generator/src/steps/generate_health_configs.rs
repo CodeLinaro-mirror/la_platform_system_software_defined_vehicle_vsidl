@@ -17,6 +17,8 @@ use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use crate::util::write_bytes_to_file;
 use anyhow::Result;
+use health_api::health_config::ServiceBundleHealthConfiguration;
+use protobuf::text_format::parse_from_str;
 use serde_json::json;
 use std::fs;
 
@@ -51,9 +53,21 @@ impl GeneratorStepExecution for GenerateHealthConfigs {
 
                         let content =
                             handlebars.render("service_bundle_health_config", &template_data)?;
+
+                        let file_path = sb_dir.join(&health_res.filename);
+
+                        if let Err(e) = parse_from_str::<ServiceBundleHealthConfiguration>(&content)
+                        {
+                            eprintln!(
+                                "WARNING: Failed to parse generated {}: {}",
+                                file_path.display(),
+                                e
+                            );
+                        }
+
                         write_bytes_to_file(
                             &content,
-                            &sb_dir.join(&health_res.filename),
+                            &file_path,
                             state.cli.android_bp_formatter,
                             state.cli.textproto_formatter,
                         )?;
@@ -63,5 +77,18 @@ impl GeneratorStepExecution for GenerateHealthConfigs {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_invalid_health_config_triggers_validation() {
+        // Assert that malformed configurations will trigger the parser error.
+        let invalid_content = "invalid_field_that_does_not_exist: 123";
+        let result = parse_from_str::<ServiceBundleHealthConfiguration>(invalid_content);
+        assert!(result.is_err(), "Validation should fail on malformed structures");
     }
 }

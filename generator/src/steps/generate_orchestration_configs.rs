@@ -20,6 +20,9 @@ use crate::util::write_bytes_to_file;
 use anyhow::Result;
 use heck::ToSnakeCase;
 use protobuf::Enum;
+use protobuf::text_format::parse_from_str;
+use sdv_orch_dist_config_proto::service_bundle_config::ServiceBundleConfig;
+use sdv_orch_dist_config_proto::vm_config::VmConfig;
 use sdv_vpm_api::power::PowerStateReport;
 use sdv_vpm_api::vehicle::VpmVehicleState;
 use serde_json::json;
@@ -81,9 +84,16 @@ impl GenerateOrchestrationConfigs {
                 .as_ref()
                 .unwrap()
                 .render("service_bundle_orchestration_config", &template_data)?;
+
+            let file_path = sb_dir.join(&orch_res.filename);
+
+            if let Err(e) = parse_from_str::<ServiceBundleConfig>(&content) {
+                eprintln!("WARNING: Failed to parse generated {}: {}", file_path.display(), e);
+            }
+
             write_bytes_to_file(
                 &content,
-                &sb_dir.join(&orch_res.filename),
+                &file_path,
                 state.cli.android_bp_formatter,
                 state.cli.textproto_formatter,
             )?;
@@ -105,9 +115,16 @@ impl GenerateOrchestrationConfigs {
             .as_ref()
             .unwrap()
             .render("vm_orchestration_config", &vm_template_data)?;
+
+        let file_path = vm_dir.join(vm_config_file_name);
+
+        if let Err(e) = parse_from_str::<VmConfig>(&vm_config_content) {
+            eprintln!("WARNING: Failed to parse generated {}: {}", file_path.display(), e);
+        }
+
         write_bytes_to_file(
             &vm_config_content,
-            &vm_dir.join(vm_config_file_name),
+            &file_path,
             state.cli.android_bp_formatter,
             state.cli.textproto_formatter,
         )?;
@@ -153,9 +170,16 @@ impl GenerateOrchestrationConfigs {
                 .as_ref()
                 .unwrap()
                 .render("vm_orchestration_config", &vm_template_data)?;
+
+            let file_path = vm_dir.join(vm_config_file_name);
+
+            if let Err(e) = parse_from_str::<VmConfig>(&vm_config_content) {
+                eprintln!("WARNING: Failed to parse generated {}: {}", file_path.display(), e);
+            }
+
             write_bytes_to_file(
                 &vm_config_content,
-                &vm_dir.join(vm_config_file_name),
+                &file_path,
                 state.cli.android_bp_formatter,
                 state.cli.textproto_formatter,
             )?;
@@ -207,6 +231,17 @@ impl GenerateOrchestrationConfigs {
                             .as_ref()
                             .unwrap()
                             .render("service_bundle_orchestration_config", &template_data)?;
+
+                        let file_path = sb_dir.join(&orch_res.filename);
+
+                        if let Err(e) = parse_from_str::<ServiceBundleConfig>(&content) {
+                            eprintln!(
+                                "WARNING: Failed to parse generated {}: {}",
+                                file_path.display(),
+                                e
+                            );
+                        }
+
                         write_bytes_to_file(
                             &content,
                             &sb_dir.join(&orch_res.filename),
@@ -231,7 +266,7 @@ pub fn parse_condition(input: &str, indent: usize) -> String {
     match condition_parser::parse(input) {
         Ok(expr) => render_condition(&expr, indent),
         Err(e) => {
-            eprintln!("Warning: failed to parse orchestration condition '{}': {}", input, e);
+            eprintln!("WARNING: failed to parse orchestration condition '{}': {}", input, e);
             render_leaf_condition(input, indent)
         }
     }
@@ -291,4 +326,20 @@ fn is_vehicle_state(s: &str) -> bool {
     VpmVehicleState::from_str(s)
         .map(|v| v != VpmVehicleState::VEHICLE_STATE_UNSPECIFIED)
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_invalid_orchestration_config_triggers_validation() {
+        // Assert that malformed configurations will trigger the parser error.
+        let invalid_content = "invalid_field_that_does_not_exist: 123";
+        let result1 = parse_from_str::<ServiceBundleConfig>(invalid_content);
+        assert!(result1.is_err(), "Validation should fail on malformed structures");
+
+        let result2 = parse_from_str::<VmConfig>(invalid_content);
+        assert!(result2.is_err(), "Validation should fail on malformed structures");
+    }
 }

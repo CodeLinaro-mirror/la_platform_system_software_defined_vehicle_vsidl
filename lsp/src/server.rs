@@ -311,6 +311,8 @@ async fn handle_notification(state: Arc<ServerState>, not: lsp_server::Notificat
             }
         }
         "textDocument/didChange" => {
+            // Handles changes to files currently open and managed by the LSP client (editor).
+            // This ensures we get live typing updates for actively edited files.
             if let Ok(params) = serde_json::from_value::<DidChangeTextDocumentParams>(not.params) {
                 if let Some(change) = params.content_changes.into_iter().next() {
                     update_document_store(&state, params.text_document.uri.clone(), change.text);
@@ -334,6 +336,9 @@ async fn handle_notification(state: Arc<ServerState>, not: lsp_server::Notificat
             }
         }
         "workspace/didChangeWatchedFiles" => {
+            // Handles changes to all watched files on disk (.vsidl and .proto), regardless of
+            // whether they are actively open in the editor. Needed for detecting changes to
+            // dependencies (like .proto files) that aren't edited manually (e.g., modified by git).
             if let Ok(params) = serde_json::from_value::<DidChangeWatchedFilesParams>(not.params) {
                 for change in params.changes {
                     match change.typ {
@@ -380,7 +385,17 @@ async fn handle_notification(state: Arc<ServerState>, not: lsp_server::Notificat
                             process_doc_update(&state, &change.uri);
                         }
                         FileChangeType::CHANGED => {
-                            // No need to trigger anything here. This is already covered by `textDocument/didChange`.
+                            let is_managed = {
+                                let store = state
+                                    .file_provider
+                                    .document_store
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner());
+                                store.contains_key(&change.uri)
+                            };
+                            if !is_managed {
+                                process_doc_update(&state, &change.uri);
+                            }
                         }
                         _ => {}
                     }

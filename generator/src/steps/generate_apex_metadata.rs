@@ -17,6 +17,8 @@ use crate::generator_step::GeneratorStepExecution;
 use crate::generator_tool_state::GeneratorToolState;
 use crate::util::write_bytes_to_file;
 use anyhow::Result;
+use protobuf::text_format::parse_from_str;
+use sdv_service_bundles_manifest::sdv_service_bundles_manifest::SdvServiceBundleManifest;
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -55,9 +57,21 @@ impl GeneratorStepExecution for GenerateApexMetadata {
 
             for (template, filename) in templates {
                 let content = handlebars.render(template, apex)?;
+                let file_path = apex_dir.join(filename);
+
+                if template == "sdv_service_bundles_manifest" {
+                    if let Err(e) = parse_from_str::<SdvServiceBundleManifest>(&content) {
+                        eprintln!(
+                            "WARNING: Failed to parse generated {}: {}",
+                            file_path.display(),
+                            e
+                        );
+                    }
+                }
+
                 write_bytes_to_file(
                     &content,
-                    &apex_dir.join(filename),
+                    &file_path,
                     state.cli.android_bp_formatter,
                     state.cli.textproto_formatter,
                 )?;
@@ -141,5 +155,18 @@ impl GenerateApexMetadata {
             current_exe.to_string_lossy(),
             paths.to_string_lossy(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_invalid_sdv_service_bundles_manifest_triggers_validation() {
+        // Assert that malformed configurations will trigger the parser error.
+        let invalid_content = "invalid_field_that_does_not_exist: 123";
+        let result = parse_from_str::<SdvServiceBundleManifest>(invalid_content);
+        assert!(result.is_err(), "Validation should fail on malformed structures");
     }
 }

@@ -19,6 +19,7 @@ use crate::steps::copy_apex_overrides::CopyApexOverrides;
 use crate::steps::generate_apex_metadata::GenerateApexMetadata;
 use crate::steps::generate_authz_configs::GenerateAuthzConfigs;
 use crate::steps::generate_diagnostics::GenerateDiagnostics;
+use crate::steps::generate_diagnostics_config::GenerateDiagnosticsConfig;
 use crate::steps::generate_health_configs::GenerateHealthConfigs;
 use crate::steps::generate_main_android_bp::GenerateMainAndroidBp;
 use crate::steps::generate_orchestration_configs::GenerateOrchestrationConfigs;
@@ -26,6 +27,8 @@ use crate::steps::generate_readme::GenerateReadme;
 use crate::steps::generate_rpc::GenerateRpc;
 use crate::steps::generate_service_bundle::GenerateServiceBundle;
 use crate::steps::generate_services::GenerateServices;
+use crate::steps::generate_someip_config::GenerateSomeipConfig;
+use crate::steps::generate_vsidl_config::GenerateVsidlConfig;
 use crate::steps::initialize_handlebars::InitializeHandlebars;
 use crate::steps::setup_output_directory::SetupOutputDirectory;
 use chrono::Datelike;
@@ -57,20 +60,20 @@ pub fn generate_middleware(
         GeneratorToolState::new(symbol_table, catalog, cli.clone(), filegroups);
 
     if let Some(chain) = GeneratorChainBuilder::new()
-        .add_step(Box::new(SetupOutputDirectory))
         .add_step(Box::new(InitializeHandlebars))
+        .add_step(Box::new(CollectApexData))
+        .add_step(Box::new(SetupOutputDirectory))
         .add_step(Box::new(GenerateMainAndroidBp))
         .add_step(Box::new(GenerateServiceBundle))
         .add_step(Box::new(GenerateRpc))
         .add_step(Box::new(GenerateDiagnostics))
-        .add_step(Box::new(CollectApexData))
         .add_step(Box::new(GenerateReadme))
         .add_step(Box::new(GenerateApexMetadata))
         .add_step(Box::new(GenerateOrchestrationConfigs))
         .add_step(Box::new(GenerateHealthConfigs))
-        .add_step(Box::new(crate::steps::generate_vsidl_config::GenerateVsidlConfig))
-        .add_step(Box::new(crate::steps::generate_someip_config::GenerateSomeipConfig))
-        .add_step(Box::new(crate::steps::generate_diagnostics_config::GenerateDiagnosticsConfig))
+        .add_step(Box::new(GenerateVsidlConfig))
+        .add_step(Box::new(GenerateSomeipConfig))
+        .add_step(Box::new(GenerateDiagnosticsConfig))
         .add_step(Box::new(GenerateAuthzConfigs))
         .add_step(Box::new(CopyApexOverrides))
         .add_step(Box::new(GenerateServices))

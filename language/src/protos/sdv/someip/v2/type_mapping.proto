@@ -1,0 +1,128 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto3";
+
+package sdv.someip.v2;
+
+import "google/protobuf/descriptor.proto";
+import "sdv/someip/v2/broker_config.proto";
+
+// Supported mappings for primitive numeric types
+enum NumericType {
+  NUMERIC_UNKNOWN = 0;
+  NUMERIC_INT8 = 1;
+  NUMERIC_INT16 = 2;
+  NUMERIC_INT32 = 3;
+  NUMERIC_INT64 = 4;
+  NUMERIC_UINT8 = 5;
+  NUMERIC_UINT16 = 6;
+  NUMERIC_UINT32 = 7;
+  NUMERIC_UINT64 = 8;
+  NUMERIC_FLOAT32 = 9;
+  NUMERIC_FLOAT64 = 10;
+}
+
+// Configuration for translating strings. Applies only to `string` fields
+message StringConfig {
+  // String encoding to be used when serializing the string
+  optional StringEncoding encoding = 1;
+  oneof size_config {
+    // Length field size used for dynamic size strings
+    LengthFieldSize len_field_size = 2;
+    // Fixed size in bytes for strings
+    uint32 fixed_size = 3;
+  }
+}
+
+// Configuration for translating arrays. Applies only to `repeated` and
+// `bytes` fields
+message ArrayConfig {
+  oneof size_config {
+    // Length field size used for dynamic size arrays
+    LengthFieldSize len_field_size = 1;
+    // Fixed size in bytes for arrays
+    uint32 fixed_size = 2;
+  }
+}
+
+// Configuration for translating nested struct fields.
+message StructFieldConfig {
+  // Specifies the length field size for this nested struct when translating
+  // to/from a SOME/IP struct
+  optional LengthFieldSize len_field_size = 1;
+  // Message to be used for interpreting the nested message. In case this is not
+  // specified, the nested message type will be used as-is
+  optional string message_mapping = 2;
+}
+
+// Configuration for translating structs.
+message StructMessageConfig {
+  // Specifies the default length field size for this message when translating
+  // to/from a SOME/IP struct
+  optional LengthFieldSize len_field_size = 1;
+  // Specifies the fields of the message that are present in the mapped SOME/IP
+  // payload and their order. In case of an empty list, all the fields of the
+  // message will be used in ascending order
+  repeated uint32 field_numbers = 2;
+}
+
+// Split Message Config
+message SplitMessage {
+  message MessageMapping {
+    message FieldMapping {
+      // Field number in the original message
+      uint32 field_number = 1;
+      // Field number in the message part
+      uint32 target_field_number = 2;
+    }
+    // Message name of the part
+    string message_name = 1;
+    // Fields to be mapped
+    repeated FieldMapping fields = 2;
+  }
+  // Messages that the original message will be split into
+  repeated MessageMapping messages = 1;
+}
+
+// Extensions
+extend google.protobuf.FieldOptions {
+  // Specifies mapping for SOME/IP numeric types
+  optional NumericType numeric_type = 50300;
+  // Specifies mapping for SOME/IP strings
+  optional StringConfig string_config = 50301;
+  // Specifies mapping for SOME/IP arrays
+  optional ArrayConfig array_config = 50302;
+  // Specifies mapping for SOME/IP structs
+  optional StructFieldConfig struct_config = 50303;
+  // Specifies that the field should be skipped during translation
+  optional bool skip_translation = 50304;
+}
+
+extend google.protobuf.MessageOptions {
+  // Specifies the default length field size for this message when translating
+  // to/from a SOME/IP struct
+  optional StructMessageConfig message_config = 50300;
+  // Specifies that the mapped SOME/IP message should be split into multiple
+  // messages
+  optional SplitMessage split_message = 50301;
+}
+
+extend google.protobuf.EnumOptions {
+  // Specifies the default numeric type for this enum when translating to/from a
+  // SOME/IP payload
+  optional NumericType enum_numeric_type = 50300;
+}

@@ -138,6 +138,9 @@ fi
 if [ -d "$GEN_DIR/vm" ]; then
     ZIP_ARGS+=(-D "$GEN_DIR/vm")
 fi
+if [ -d "$GEN_DIR/services" ]; then
+    ZIP_ARGS=(-D "$GEN_DIR/services")
+fi
 "$SOONG_ZIP_PATH" "${ZIP_ARGS[@]}"
 
 echo "--- Genrule Script Completed ---"

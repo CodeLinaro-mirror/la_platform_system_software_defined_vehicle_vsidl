@@ -33,8 +33,7 @@ fn list_of_vsidlc_arguments_to_forward(cli: &Cli) -> Vec<String> {
     // --no-genrule [always fwd] - This will ensure having rust code generated in the genrule sandbox.
     // --apex [forward] - This will generate configurations and other Android.bp files which will
     //                    be included in the genrule output zip.
-    // --services [do not fwd] - This will generate other Android.bp and configuration which will
-    //                           remain in the output soong folder and never be referenced
+    // --services [forward] - Generate services main.rs and Android.bp files in genrule output zip.
     // --catalog_path [do not fwd]
     // --dependency_catalog_path [do not fwd]: hardcoding paths in genrule does not make sense.
     //                             genrule claims to be flexible using filegroups, hardcoding path will
@@ -57,6 +56,11 @@ fn list_of_vsidlc_arguments_to_forward(cli: &Cli) -> Vec<String> {
     // --apex [forward] - Generate configs and other Android.bp files in genrule output zip.
     if cli.apex {
         vsidlc_args.push("--apex".to_string());
+    }
+
+    // --services [forward] - Generate services main.rs and Android.bp files in genrule output zip.
+    if cli.services {
+        vsidlc_args.push("--services".to_string());
     }
 
     // --ignore [forward] - Required to handle for catalog exceptions inside genrule.

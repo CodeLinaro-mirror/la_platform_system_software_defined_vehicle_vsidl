@@ -728,3 +728,86 @@ host {
     }
   }
 }
+
+someip_to_sdv {
+  service_id: 10
+  major_version: 1
+  minor_version: 2
+  instance_id: 3
+  sd_mode: SD_MODE_EXACT_OR_ANY_MINOR_VERSION
+  event {
+    source {
+      group_id: 20
+      event_id: 30
+    }
+    publisher {
+      message: "Pressure"
+      topic: "one"
+      capacity: 8
+      service_unit_name: "pressure-service-unit-name"
+    }
+  }
+  server {
+    service: "PlaceholderRpc"
+    channel: "my-server"
+    method {
+      id: 40
+      name: "MyMethod"
+      service_arg_mapping: "sdv.test.MyMethodArg"
+      service_return_mapping: "sdv.test.MyMethodReturn"
+    }
+  }
+  splittable_event {
+    source {
+      group_id: 50
+      event_id: 60
+    }
+    event_message: "Pressure"
+    publisher {
+      message: "Pressure"
+      topic: "two"
+      capacity: 10
+      service_unit_name: "pressure-service-unit-name-2"
+      message_mapping: "sdv.test.PressureMapping2"
+    }
+  }
+}
+
+sdv_to_someip {
+  subscriber {
+    message: "Pressure"
+    topic: "one"
+    message_mapping: "sdv.test.PressureMapping"
+    event {
+      service_id: 10
+      major_version: 1
+      minor_version: 2
+      instance_id: 3
+      group_id: 20
+      event_id: 30
+    }
+    ff_trigger {
+      service_id: 10
+      major_version: 1
+      minor_version: 2
+      instance_id: 3
+      method_id: 40
+    }
+  }
+  client {
+    service: "PlaceholderRpc"
+    channel: "my-server"
+    service_instance {
+      service_id: 10
+      major_version: 1
+      minor_version: 2
+      instance_id: 3
+    }
+    method {
+      id: 40
+      name: "MyMethod"
+      service_arg_mapping: "sdv.test.MyMethodArg"
+      service_return_mapping: "sdv.test.MyMethodReturn"
+    }
+  }
+}

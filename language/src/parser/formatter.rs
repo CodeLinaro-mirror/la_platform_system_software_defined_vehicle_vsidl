@@ -188,6 +188,16 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
             context.has_seen_code = true;
             format_block(result, "host", pair.into_inner(), context);
         }
+        Rule::someip_to_sdv => {
+            ensure_newline(result, context, false);
+            context.has_seen_code = true;
+            format_block(result, "someip_to_sdv", pair.into_inner(), context);
+        }
+        Rule::sdv_to_someip => {
+            ensure_newline(result, context, false);
+            context.has_seen_code = true;
+            format_block(result, "sdv_to_someip", pair.into_inner(), context);
+        }
         Rule::extension => {
             let mut inner = pair.into_inner();
             let name = inner.next().unwrap().as_str(); // qualified_name
@@ -280,7 +290,19 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::some_ip_fire_and_forget_method
         | Rule::some_ip_array_type
         | Rule::some_ip_struct_field
-        | Rule::some_ip_struct_field_type => {
+        | Rule::some_ip_struct_field_type
+        | Rule::someip_publisher
+        | Rule::someip_subscriber
+        | Rule::someip_client
+        | Rule::someip_to_sdv_server
+        | Rule::someip_to_sdv_event
+        | Rule::someip_to_sdv_event_source
+        | Rule::someip_rpc_method
+        | Rule::someip_to_sdv_splittable_event
+        | Rule::someip_splittable_event_source
+        | Rule::someip_subscriber_someip_event
+        | Rule::someip_subscriber_someip_ff_trigger
+        | Rule::someip_client_service_instance => {
             let keyword = get_first_word(pair.as_str());
             format_block(result, keyword, pair.into_inner(), context)
         }
@@ -438,6 +460,23 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::some_ip_string_body_string_encoding
         | Rule::some_ip_struct_field_data_tag
         | Rule::some_ip_struct_field_field_name
+        | Rule::someip_service_id_field
+        | Rule::someip_major_version_field
+        | Rule::someip_minor_version_field
+        | Rule::someip_instance_id_field
+        | Rule::someip_group_id_field
+        | Rule::someip_event_id_field
+        | Rule::someip_method_id_field
+        | Rule::someip_to_sdv_sd_mode
+        | Rule::someip_publisher_message_mapping
+        | Rule::someip_rpc_service
+        | Rule::someip_rpc_channel
+        | Rule::someip_rpc_method_id
+        | Rule::someip_rpc_method_name
+        | Rule::someip_rpc_method_service_arg_mapping
+        | Rule::someip_rpc_method_service_return_mapping
+        | Rule::someip_splittable_event_event_message
+        | Rule::someip_subscriber_message_mapping
         | Rule::apex_name_prop
         | Rule::apex_prebuilt_etc
         | Rule::host_name_prop

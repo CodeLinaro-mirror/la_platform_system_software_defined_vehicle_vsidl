@@ -1,0 +1,78 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto3";
+
+package sdv.someip.v2;
+
+// Enum that specifies service discovery mode in relation to service minor
+// version
+enum SdMode {
+  SD_MODE_UNKNOWN = 0;
+  // In this mode, SOME/IP broker will only accept a service that has a
+  // matching minor version, UNLESS the minor version is set to '0xFFFFFFFF`, in
+  // which case any minor version will be accepted
+  SD_MODE_EXACT_OR_ANY_MINOR_VERSION = 1;
+  // In this mode, SOME/IP broker will accept a service with a matching
+  // service ID and major version, and a minor version that is greater than
+  // or equal to the specified version.
+  SD_MODE_MINIMUM_MINOR_VERSION = 2;
+}
+
+// Represents the endianness of the data
+enum Endianness {
+  ENDIANNESS_UNKNOWN = 0;
+  ENDIANNESS_LITTLE_ENDIAN = 1;
+  ENDIANNESS_BIG_ENDIAN = 2;
+}
+
+// Represents the size of the length field in bytes
+enum LengthFieldSize {
+  FIELD_SIZE_UNKNOWN = 0;
+  FIELD_SIZE_ZERO_BYTES = 1;
+  FIELD_SIZE_ONE_BYTE = 2;
+  FIELD_SIZE_TWO_BYTES = 3;
+  FIELD_SIZE_FOUR_BYTES = 4;
+}
+
+// Represents the encoding used for a string
+enum StringEncoding {
+  ENCODING_UNKNOWN = 0;
+  ENCODING_UTF8 = 1;
+  ENCODING_UTF16_LE = 2;
+  ENCODING_UTF16_BE = 3;
+}
+
+// SOME/IP broker default configurations
+message SomeIpConfiguration {
+  // Endianness (Byte order) of the data
+  Endianness endianness = 1;
+  // Default encoding to be used when serializing strings
+  StringEncoding encoding = 2;
+  // Default configuration to be used for strings. Strings are assumed to have
+  // dynamic length by default. The broker will reject configurations using
+  // `FIELD_SIZE_ZERO_BYTES` for this field
+  LengthFieldSize default_string_length_field_size = 3;
+  // Default configuration to be used for arrays. Arrays are assumed to have
+  // dynamic length by default. The broker will reject configurations using
+  // `FIELD_SIZE_ZERO_BYTES` for this field
+  LengthFieldSize default_array_length_field_size = 4;
+  // Default length field size to be used for structs.
+  LengthFieldSize default_struct_length_field_size = 5;
+  // Default service discovery mode to be used when discovering service
+  // instances.
+  SdMode default_sd_mode = 6;
+}

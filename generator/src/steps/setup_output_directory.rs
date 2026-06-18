@@ -26,14 +26,18 @@ impl GeneratorStepExecution for SetupOutputDirectory {
         let root_dir = output_path.join(GENERATED_RS_SOURCES_DIR);
         fs::create_dir_all(&root_dir)?;
 
-        let apex_dir = output_path.join(crate::generator::APEX_DIR);
-        fs::create_dir_all(&apex_dir)?;
+        if !state.apex_data.is_empty() {
+            let apex_dir = output_path.join(crate::generator::APEX_DIR);
+            fs::create_dir_all(&apex_dir)?;
 
-        let vm_dir = output_path.join(crate::generator::VM_DIR);
-        fs::create_dir_all(&vm_dir)?;
+            let vm_dir = output_path.join(crate::generator::VM_DIR);
+            fs::create_dir_all(&vm_dir)?;
+        }
 
-        let services_dir = output_path.join(crate::generator::SERVICES_DIR);
-        fs::create_dir_all(&services_dir)?;
+        if state.cli.services {
+            let services_dir = output_path.join(crate::generator::SERVICES_DIR);
+            fs::create_dir_all(&services_dir)?;
+        }
 
         Ok(())
     }

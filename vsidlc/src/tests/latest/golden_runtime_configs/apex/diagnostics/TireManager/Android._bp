@@ -16,6 +16,7 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+
 // Orchestration configuration for TireManager service bundle.
 prebuilt_etc {
     name: "diagnostics.TireManager.orch.config",
@@ -24,6 +25,7 @@ prebuilt_etc {
     filename: "orchestrator.textproto",
     installable: false,
 }
+
 
 
 // Permissions policy for TireManager service bundle.

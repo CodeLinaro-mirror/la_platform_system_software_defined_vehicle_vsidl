@@ -38,7 +38,7 @@ to_snake_case() {
 
   # Finally, replace any remaining non-alphanumeric characters (except underscore) with underscores.
   # This handles spaces, hyphens, and other symbols.
-  snake_case_string=$(echo "$snake_case_string" | sed 's/[^a-z0-9_]/_/g')
+  snake_case_string="${snake_case_string//[^a-z0-9_]/_}"
 
   # Squeeze multiple underscores into a single one.
   snake_case_string=$(echo "$snake_case_string" | tr -s '_')
@@ -117,7 +117,16 @@ elif [ "$1" == "--rpc" ]; then
 
     # Extract the file from the zip to correct location
     unzip -p "$ZIP_FILE" "$FILE_PATH" > ./out/lib.rs
+elif [ "$1" == "--config" ]; then
+    shift
+    if [ -z "$1" ]; then
+        echo "Error: Missing path argument for --config." >&2
+        exit 1
+    fi
+    CONFIG_PATH="$1"
+    # Extract the exact file path from the zip to the output directory
+    unzip -p "$ZIP_FILE" "$CONFIG_PATH" > "./out/$(basename "$CONFIG_PATH")"
 else
-    echo "Error: Invalid flag. Use --service-bundle or --rpc." >&2
+    echo "Error: Invalid flag. Use --service-bundle, --rpc or --config." >&2
     exit 1
 fi

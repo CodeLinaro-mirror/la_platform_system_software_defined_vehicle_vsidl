@@ -16,6 +16,7 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+
 // Orchestration configuration for Manager service bundle.
 prebuilt_etc {
     name: "sdv.system_graph.myapex.Manager.orch.config",
@@ -25,6 +26,7 @@ prebuilt_etc {
     installable: false,
 }
 
+
 // Health configuration for Manager service bundle.
 prebuilt_etc {
     name: "sdv.system_graph.myapex.Manager.health_config",
@@ -33,6 +35,7 @@ prebuilt_etc {
     relative_install_path: "Manager",
     installable: false,
 }
+
 
 // Permissions policy for Manager service bundle.
 prebuilt_etc {

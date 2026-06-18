@@ -28,10 +28,10 @@ apex {
         {{/each}}
     ],
     // Security contexts to files in the APEX.
-    file_contexts: "file_contexts",
+    {{#if genrule}}file_contexts: ":{{name}}_file_contexts_gen",{{else}}file_contexts: "file_contexts",{{/if}}
     // Json manifest file describing meta info of this APEX bundle.
     // The 'name' filed from this json is used for mounting point.
-    manifest: "apex_manifest.json",
+    {{#if genrule}}manifest: ":{{name}}_apex_manifest_gen",{{else}}manifest: "apex_manifest.json",{{/if}}
     // Control whether this module compiles for 32-bit, 64-bit, or both.
     compile_multilib: "both",
     prebuilts: [
@@ -100,15 +100,20 @@ apex {
 // The key for signing the apex.
 apex_key {
     name: "{{name}}.apex_key",
+    {{#if genrule}}
+    public_key: ":{{name}}_avbpubkey_gen",
+    private_key: ":{{name}}_pem_gen",
+    {{else}}
     public_key: "{{name}}.avbpubkey",
     private_key: "{{name}}.pem",
+    {{/if}}
 }
 
 // SDV manifest file with the metadata information about service bundles stored in the apex.
 prebuilt_etc {
     name: "{{name}}.manifest",
     // The source name of the manifest file.
-    src: "sdv_service_bundles_manifest.textproto",
+    {{#if genrule}}src: ":{{name}}_service_bundles_manifest_gen",{{else}}src: "sdv_service_bundles_manifest.textproto",{{/if}}
     // The name of the installed file shall be `sdv_service_bundles_manifest.textproto`.
     filename: "sdv_service_bundles_manifest.textproto",
     // Disable direct installation of the manifest to one of the partitions.
@@ -119,7 +124,7 @@ prebuilt_etc {
 // The linker config to allow libraries for the apex to be linkable.
 linker_config {
     name: "{{name}}.linker-config",
-    src: "linker.config.json",
+    {{#if genrule}}src: ":{{name}}_linker_config_gen",{{else}}src: "linker.config.json",{{/if}}
     // Disable direct installation of the linker config to one of the partitions.
     // The linker configuration will be used only inside of service bundles registry apexes.
     installable: false,
@@ -129,7 +134,7 @@ linker_config {
 // ACLs policy for {{name}} sample.
 prebuilt_etc {
     name: "{{name}}.acls.config",
-    src: "{{name}}_acls.textproto",
+    {{#if genrule}}src: ":{{name}}_acls_config_gen",{{else}}src: "{{name}}_acls.textproto",{{/if}}
     // Filename is used in sdv service bundle metadata manifest.
     filename: "{{name}}.textproto",
     // Disable direct installation of the manifest to one of the partitions.
@@ -142,8 +147,79 @@ prebuilt_etc {
 // APEX-level VSIDL configuration.
 prebuilt_etc {
     name: "{{name}}.vsidl_config",
-    src: "vsidl-config.binpb",
+    {{#if genrule}}src: ":{{name}}_vsidl_config_gen",{{else}}src: "vsidl-config.binpb",{{/if}}
     filename: "vsidl-config.binpb",
     installable: false,
 }
+{{/if}}
+
+
+{{#if genrule~}}
+genrule {
+    name: "{{name}}_file_contexts_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["file_contexts"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/file_contexts",
+}
+
+genrule {
+    name: "{{name}}_apex_manifest_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["apex_manifest.json"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/apex_manifest.json",
+}
+
+genrule {
+    name: "{{name}}_avbpubkey_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{name}}.avbpubkey"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/{{name}}.avbpubkey",
+}
+
+genrule {
+    name: "{{name}}_pem_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{name}}.pem"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/{{name}}.pem",
+}
+
+genrule {
+    name: "{{name}}_service_bundles_manifest_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["sdv_service_bundles_manifest.textproto"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/sdv_service_bundles_manifest.textproto",
+}
+
+genrule {
+    name: "{{name}}_linker_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["linker.config.json"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/linker.config.json",
+}
+
+{{#unless use_permissions}}
+genrule {
+    name: "{{name}}_acls_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{name}}_acls.textproto"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/{{name}}_acls.textproto",
+}
+{{/unless}}
+
+{{#if has_vsidl_config}}
+genrule {
+    name: "{{name}}_vsidl_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["vsidl-config.binpb"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/vsidl-config.binpb",
+}
+{{/if}}
 {{/if}}

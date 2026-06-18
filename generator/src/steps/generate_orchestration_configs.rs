@@ -91,12 +91,14 @@ impl GenerateOrchestrationConfigs {
                 eprintln!("WARNING: Failed to parse generated {}: {}", file_path.display(), e);
             }
 
-            write_bytes_to_file(
-                &content,
-                &file_path,
-                state.cli.android_bp_formatter,
-                state.cli.textproto_formatter,
-            )?;
+            if !state.cli.genrule() {
+                write_bytes_to_file(
+                    &content,
+                    &file_path,
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
+            }
         }
 
         // Generate VM configs
@@ -109,6 +111,11 @@ impl GenerateOrchestrationConfigs {
         map.insert("vm_name".to_string(), json!(vm_name));
         map.insert("groups".to_string(), json!([]));
         map.insert("states".to_string(), json!([]));
+        map.insert("genrule".to_string(), json!(state.cli.genrule()));
+        map.insert(
+            "catalog_module_name".to_string(),
+            json!(state.main_genrule_name.clone().unwrap_or_default()),
+        );
 
         let vm_config_content = state
             .handlebars
@@ -122,12 +129,14 @@ impl GenerateOrchestrationConfigs {
             eprintln!("WARNING: Failed to parse generated {}: {}", file_path.display(), e);
         }
 
-        write_bytes_to_file(
-            &vm_config_content,
-            &file_path,
-            state.cli.android_bp_formatter,
-            state.cli.textproto_formatter,
-        )?;
+        if !state.cli.genrule() {
+            write_bytes_to_file(
+                &vm_config_content,
+                &file_path,
+                state.cli.android_bp_formatter,
+                state.cli.textproto_formatter,
+            )?;
+        }
 
         let vm_bp_content = state
             .handlebars
@@ -163,6 +172,8 @@ impl GenerateOrchestrationConfigs {
                 "groups": vm.groups,
                 "states": vm.states,
                 "instances": vm.instances,
+                "genrule": state.cli.genrule(),
+                "catalog_module_name": state.main_genrule_name.clone().unwrap_or_default(),
             });
 
             let vm_config_content = state
@@ -177,12 +188,14 @@ impl GenerateOrchestrationConfigs {
                 eprintln!("WARNING: Failed to parse generated {}: {}", file_path.display(), e);
             }
 
-            write_bytes_to_file(
-                &vm_config_content,
-                &file_path,
-                state.cli.android_bp_formatter,
-                state.cli.textproto_formatter,
-            )?;
+            if !state.cli.genrule() {
+                write_bytes_to_file(
+                    &vm_config_content,
+                    &file_path,
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
+            }
 
             let vm_bp_content = state
                 .handlebars

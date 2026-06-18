@@ -94,6 +94,16 @@ pub enum SymbolKind {
     ProtoPublication(ProtoPublicationSymbol),
     /// Represents a Protobuf RPC service definition. See [ProtoRpcServiceSymbol].
     ProtoRpcService(ProtoRpcServiceSymbol),
+
+    /// ---- SOME/IP specific symbols ----
+    /// Represents a RPC client definition within the SOME/IP broker. See [SomeIpRpcClientSymbol]
+    SomeIpRpcClient(SomeIpRpcClientSymbol),
+    /// Represents a publisher definition within the SOME/IP broker. See [SomeIpPublisherSymbol]
+    SomeIpPublisher(SomeIpPublisherSymbol),
+    /// Represents a server definition within the SOME/IP broker. See [SomeIpRpcServerSymbol]
+    SomeIpRpcServer(SomeIpRpcServerSymbol),
+    /// Represents a subscriber definition within the SOME/IP broker. See [SomeIpSubscriberSymbol]
+    SomeIpSubscriber(SomeIpSubscriberSymbol),
 }
 
 /// Macro to implement common accessor methods for all channels of [SymbolKind].
@@ -250,7 +260,11 @@ implement_symbol_kind_methods!(
     (ProtoMessage, ProtoMessageSymbol),
     (ProtoEnum, ProtoEnumSymbol),
     (ProtoPublication, ProtoPublicationSymbol),
-    (ProtoRpcService, ProtoRpcServiceSymbol)
+    (ProtoRpcService, ProtoRpcServiceSymbol),
+    (SomeIpRpcClient, SomeIpRpcClientSymbol),
+    (SomeIpPublisher, SomeIpPublisherSymbol),
+    (SomeIpRpcServer, SomeIpRpcServerSymbol),
+    (SomeIpSubscriber, SomeIpSubscriberSymbol)
 );
 
 /// Contains common information shared by all symbol kinds in the [SymbolTable].

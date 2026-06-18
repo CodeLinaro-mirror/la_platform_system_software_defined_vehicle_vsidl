@@ -42,6 +42,16 @@ pub mod topic_symbol;
 /// Module containing the [VmSymbol].
 pub mod vm_symbol;
 
+/// SOME/IP
+/// Module containing the [SomeIpRpcClientSymbol]
+pub mod someip_client_symbol;
+/// Module containing the [SomeIpPublisherSymbol]
+pub mod someip_publisher_symbol;
+/// Module containing the [SomeIpRpcServerSymbol]
+pub mod someip_server_symbol;
+/// Module containing the [SomeIpSubscriberSymbol]
+pub mod someip_subscriber_symbol;
+
 // PROTO
 /// Module containing the [ProtoEnumSymbol].
 pub mod proto_enum_symbol;

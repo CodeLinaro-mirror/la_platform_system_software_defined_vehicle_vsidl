@@ -238,6 +238,8 @@ macro_rules! finding_ids {
             E420: (0x420, ManifestNativeLibraryExclusive),
             /// prebuilt_etc names must follow Soong naming rules
             E421: (0x421, PrebuiltEtcNaming),
+            /// SOME/IP identifier exceeds its bit limit.
+            E422: (0x422, SomeIpIdentifierLimit),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),
@@ -312,7 +314,6 @@ macro_rules! finding_ids {
             E614: (0x614, OrchestratorGroupDoesNotExist),
             /// Service bundle manifest referenced in an instance does not exist
             E615: (0x615, InstanceServiceBundleManifestReferenceValid),
-
             /// File is not parsable
             E700: (0x700, ParserError)
         }

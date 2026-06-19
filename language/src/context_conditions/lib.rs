@@ -216,5 +216,8 @@ pub use someip_event_capacity::SomeIpEventCapacity;
 mod someip_event_topic_capacity_mandatory;
 pub use someip_event_topic_capacity_mandatory::SomeIpEventTopicCapacityMandatory;
 
+mod someip_identifier_limits;
+pub use someip_identifier_limits::SomeIpIdentifierLimits;
+
 mod rpc_channel_unique_per_service;
 pub use rpc_channel_unique_per_service::RpcChannelUniquePerService;

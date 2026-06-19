@@ -221,3 +221,6 @@ pub use someip_identifier_limits::SomeIpIdentifierLimits;
 
 mod rpc_channel_unique_per_service;
 pub use rpc_channel_unique_per_service::RpcChannelUniquePerService;
+
+mod someip_service_instance_unique;
+pub use someip_service_instance_unique::SomeIpServiceInstanceUnique;

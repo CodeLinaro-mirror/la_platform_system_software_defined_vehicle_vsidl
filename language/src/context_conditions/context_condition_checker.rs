@@ -526,6 +526,10 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(SomeIpIdentifierLimits::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpServiceInstanceUnique::default()),
         );
 
         // Warnings - only add if print_warnings is true

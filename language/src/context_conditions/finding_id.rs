@@ -86,6 +86,10 @@ macro_rules! finding_ids {
             E116: (0x116, OrchestrationGroupEmpty),
             /// Orchestration condition state has a typo
             E117: (0x117, ConditionTypos),
+            /// SOME/IP service instance with minor version 0xFFFFFFFF (ANY) requires default sd_mode to be EXACT_OR_ANY_MINOR_VERSION.
+            E118: (0x118, SomeIpServiceInstanceDefaultSdModeMustBeExactForAnyMinor),
+            /// SOME/IP service instance conflict if default sd_mode is MINIMUM_MINOR_VERSION.
+            E119: (0x119, SomeIpServiceInstanceDefaultSdModeMustNotBeMinimum),
             // --- ERRORS ---
             // -- Naming Conventions --
             /// User-defined service unit names must be in kebap case. First character is not lowercase letter.
@@ -173,6 +177,10 @@ macro_rules! finding_ids {
             E319: (0x319, GroupNameUniquePerVm),
             /// QoS topic must be unique per instance
             E31A: (0x31A, QosTopicUniquePerInstance),
+            /// SOME/IP service instance definition is not unique.
+            E31B: (0x31B, SomeIpServiceInstanceDuplicate),
+            /// SOME/IP service instance minor version 0xFFFFFFFF is invalid under MINIMUM_MINOR_VERSION mode.
+            E31C: (0x31C, SomeIpServiceInstanceMinimumModeAnyMinorInvalid),
             // -- Structural Errors --
             /// SdvPublication annotation must include a positive message_count
             E401: (0x401, SdvPublicationMessageCountPositive),

@@ -18,19 +18,46 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+{{#if genrule}}
+genrule {
+    name: "vm_{{snake_case vm_name}}_orch_config.textproto_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["vm_{{snake_case vm_name}}_orch_config.textproto"],
+    cmd: "$(location extract_catalog_zip) $(in) --config vm/{{snake_case vm_name}}/vm_{{snake_case vm_name}}_orch_config.textproto",
+}
+
+genrule {
+    name: "vm_{{snake_case vm_name}}_vsidl_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["vsidl-config.binpb"],
+    cmd: "$(location extract_catalog_zip) $(in) --config vm/{{snake_case vm_name}}/vsidl-config.binpb",
+}
+{{/if}}
+
 // Global (SDV VM instance) orchestration configurations for VM {{vm_name}}.
 prebuilt_etc {
     name: "vm_{{snake_case vm_name}}_orchestration_configurations",
     srcs: [
         // Configuration to start service bundles on boot.
+        {{#if genrule}}
+        ":vm_{{snake_case vm_name}}_orch_config.textproto_gen",
+        {{else}}
         "vm_{{snake_case vm_name}}_orch_config.textproto",
+        {{/if}}
     ],
+    filename: "vm_{{snake_case vm_name}}_orch_config.textproto",
     relative_install_path: "orch",
 }
 
 // Global VSIDL configuration for VM {{vm_name}}.
 prebuilt_etc {
     name: "vm_{{snake_case vm_name}}_vsidl_config",
+    {{#if genrule}}
+    src: ":vm_{{snake_case vm_name}}_vsidl_config_gen",
+    {{else}}
     src: "vsidl-config.binpb",
+    {{/if}}
     filename: "vsidl-config.binpb",
 }

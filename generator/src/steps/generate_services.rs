@@ -33,6 +33,8 @@ struct ServicesTemplateData {
     package_name: String,
     dependencies: Vec<String>,
     proto_imports: Vec<String>,
+    genrule: bool,
+    catalog_module_name: String,
 }
 
 pub struct GenerateServices;
@@ -125,6 +127,8 @@ impl GeneratorStepExecution for GenerateServices {
                     symbol_table,
                 ),
                 proto_imports: proto_imports_set.into_iter().collect(),
+                genrule: state.cli.genrule(),
+                catalog_module_name: state.main_genrule_name.clone().unwrap_or_default(),
             };
 
             let service_dir =
@@ -139,41 +143,43 @@ impl GeneratorStepExecution for GenerateServices {
                 state.cli.textproto_formatter,
             )?;
 
-            let main_rs_content = handlebars.render("services_main_rs", &data)?;
-            let formatted_content = rust_formatter.format(&main_rs_content)?;
+            if !state.cli.genrule() {
+                let main_rs_content = handlebars.render("services_main_rs", &data)?;
+                let formatted_content = rust_formatter.format(&main_rs_content)?;
 
-            let main_rs_path = service_dir.join("src/main.rs");
-            if main_rs_path.exists() {
-                let existing_content = fs::read_to_string(&main_rs_path).unwrap_or_default();
-                if existing_content != formatted_content {
-                    let gen_path = service_dir.join("src/main.rs.new");
-                    state.finding_collector.warn(
-                        FindingId::ExistingMainRsDetected,
-                        format!(
-                            "Warning: {path} already exists. To prevent data loss, the new version was saved to: {gen_path}.\n    \
-                            ACTION REQUIRED:\n    \
-                            Review and merge the changes by running:\n    \
-                            diff -u -p --minimal --color {path} {gen_path}",
-                            path = main_rs_path.display(),
-                            gen_path = gen_path.display()
-                        ),
-                        None,
-                        vec![],
-                    );
+                let main_rs_path = service_dir.join("src/main.rs");
+                if main_rs_path.exists() {
+                    let existing_content = fs::read_to_string(&main_rs_path).unwrap_or_default();
+                    if existing_content != formatted_content {
+                        let gen_path = service_dir.join("src/main.rs.new");
+                        state.finding_collector.warn(
+                            FindingId::ExistingMainRsDetected,
+                            format!(
+                                "Warning: {path} already exists. To prevent data loss, the new version was saved to: {gen_path}.\n    \
+                                ACTION REQUIRED:\n    \
+                                Review and merge the changes by running:\n    \
+                                diff -u -p --minimal --color {path} {gen_path}",
+                                path = main_rs_path.display(),
+                                gen_path = gen_path.display()
+                            ),
+                            None,
+                            vec![],
+                        );
+                        write_bytes_to_file(
+                            &formatted_content,
+                            &gen_path,
+                            state.cli.android_bp_formatter,
+                            state.cli.textproto_formatter,
+                        )?;
+                    }
+                } else {
                     write_bytes_to_file(
                         &formatted_content,
-                        &gen_path,
+                        &main_rs_path,
                         state.cli.android_bp_formatter,
                         state.cli.textproto_formatter,
                     )?;
                 }
-            } else {
-                write_bytes_to_file(
-                    &formatted_content,
-                    &main_rs_path,
-                    state.cli.android_bp_formatter,
-                    state.cli.textproto_formatter,
-                )?;
             }
         }
 

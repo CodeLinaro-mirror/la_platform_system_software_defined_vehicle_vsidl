@@ -110,12 +110,14 @@ impl GenerateAuthzConfigs {
                 eprintln!("WARNING: Failed to parse generated {}: {}", file_path.display(), e);
             }
 
-            write_bytes_to_file(
-                &content,
-                &file_path,
-                state.cli.android_bp_formatter,
-                state.cli.textproto_formatter,
-            )?;
+            if !state.cli.genrule() {
+                write_bytes_to_file(
+                    &content,
+                    &file_path,
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
+            }
         }
 
         Ok(())

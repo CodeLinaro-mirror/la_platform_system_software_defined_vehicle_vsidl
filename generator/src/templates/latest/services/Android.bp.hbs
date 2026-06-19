@@ -20,9 +20,23 @@ package {
     default_team: "trendy_team_automotive",
 }
 
+{{#if genrule}}
+genrule {
+    name: "sdv_lm_{{snake_case context.full_name}}_main_rs_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["main.rs"],
+    cmd: "$(location extract_catalog_zip) $(in) --config services/{{context.service_bundle_name}}/src/main.rs",
+}
+{{/if}}
+
 rust_ffi_shared {
     name: "libsdv_lm_{{snake_case context.full_name}}",
+    {{#if genrule}}
+    srcs: [":sdv_lm_{{snake_case context.full_name}}_main_rs_gen"],
+    {{else}}
     srcs: ["src/main.rs"],
+    {{/if}}
     defaults: [
         "sdv_tracing@rust_defaults",
     ],

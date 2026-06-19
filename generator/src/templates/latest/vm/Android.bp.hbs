@@ -39,14 +39,12 @@ genrule {
 // Global (SDV VM instance) orchestration configurations for VM {{vm_name}}.
 prebuilt_etc {
     name: "vm_{{snake_case vm_name}}_orchestration_configurations",
-    srcs: [
-        // Configuration to start service bundles on boot.
-        {{#if genrule}}
-        ":vm_{{snake_case vm_name}}_orch_config.textproto_gen",
-        {{else}}
-        "vm_{{snake_case vm_name}}_orch_config.textproto",
-        {{/if}}
-    ],
+    // Configuration to start service bundles on boot.
+    {{#if genrule}}
+    src: ":vm_{{snake_case vm_name}}_orch_config.textproto_gen",
+    {{else}}
+    src: "vm_{{snake_case vm_name}}_orch_config.textproto",
+    {{/if}}
     filename: "vm_{{snake_case vm_name}}_orch_config.textproto",
     relative_install_path: "orch",
 }

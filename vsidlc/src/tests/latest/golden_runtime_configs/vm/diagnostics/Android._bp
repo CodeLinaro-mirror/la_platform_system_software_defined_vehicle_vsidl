@@ -19,10 +19,8 @@ package {
 // Global (SDV VM instance) orchestration configurations for VM diagnostics.
 prebuilt_etc {
     name: "vm_diagnostics_orchestration_configurations",
-    srcs: [
-        // Configuration to start service bundles on boot.
-        "vm_diagnostics_orch_config.textproto",
-    ],
+    // Configuration to start service bundles on boot.
+    src: "vm_diagnostics_orch_config.textproto",
     filename: "vm_diagnostics_orch_config.textproto",
     relative_install_path: "orch",
 }

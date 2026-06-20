@@ -19,10 +19,8 @@ package {
 // Global (SDV VM instance) orchestration configurations for VM MyVM.
 prebuilt_etc {
     name: "vm_my_vm_orchestration_configurations",
-    srcs: [
-        // Configuration to start service bundles on boot.
-        "vm_my_vm_orch_config.textproto",
-    ],
+    // Configuration to start service bundles on boot.
+    src: "vm_my_vm_orch_config.textproto",
     filename: "vm_my_vm_orch_config.textproto",
     relative_install_path: "orch",
 }

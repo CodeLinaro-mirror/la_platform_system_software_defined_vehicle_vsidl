@@ -112,6 +112,10 @@ pub fn offset_to_line_col<F: FileProvider>(
         line_number += 1;
     }
 
+    if offset == content.len() {
+        return Ok((line_number, 1));
+    }
+
     Err(anyhow::anyhow!("Offset out of bounds"))
 }
 
@@ -178,6 +182,10 @@ pub fn line_col_to_offset<F: FileProvider>(
         }
         current_offset += line_content.len() + 1; // +1 for newline
         current_line_number += 1;
+    }
+
+    if current_line_number == target_line && target_column == 1 {
+        return Ok(content.len());
     }
 
     Err(anyhow::anyhow!("Line out of bounds"))

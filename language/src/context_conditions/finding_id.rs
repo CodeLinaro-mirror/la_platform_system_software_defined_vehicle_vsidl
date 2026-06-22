@@ -76,6 +76,8 @@ macro_rules! finding_ids {
             E111: (0x111, MultipleRpcClientsForSameInterface),
             /// VSIDL extensions are deprecated.
             E112: (0x112, DeprecatedExtension),
+            /// Service bundle manifest config file failed to parse
+            E113: (0x113, ManifestConfigParseWarning),
             // --- ERRORS ---
             // -- Naming Conventions --
             /// User-defined service unit names must be in kebap case. First character is not lowercase letter.

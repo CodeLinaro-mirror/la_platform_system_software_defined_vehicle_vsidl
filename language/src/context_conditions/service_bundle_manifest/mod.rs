@@ -24,5 +24,7 @@ mod manifest_reference_valid;
 pub use manifest_reference_valid::ServiceBundleManifestReferenceValid;
 mod manifest_src_path_exists;
 pub use manifest_src_path_exists::ManifestSrcPathExists;
+mod manifest_config_valid_parse;
+pub use manifest_config_valid_parse::ManifestConfigValidParse;
 mod one_manifest_per_bundle;
 pub use one_manifest_per_bundle::OneManifestPerBundle;

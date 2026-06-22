@@ -325,6 +325,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(service_bundle_manifest::ManifestConfigValidParse::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(health::HealthPeriodPositive::default()),
         )
         .add_context_condition(SymbolTableState::NotCreated, Box::new(health::QosValid::default()))

@@ -19,7 +19,7 @@ use super::{
     symbol_table::{GLOBAL_SCOPE_ID, SymbolTable, SymbolTableState},
     symbol_table_creator::SymbolTableCreator,
 };
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use vsidl_v1_common::UNIQUE_ENUM;
 
 /// Responsible for establishing cross-tree relationships between symbols in a [SymbolTable].
@@ -64,16 +64,22 @@ impl SymbolTableLinker {
     /// the symbol table's state is set to [SymbolTableState::Linked].
     pub fn execute(&mut self) {
         self.link_servers_to_rpc_services();
+        self.link_someip_servers_to_rpc_services();
         if self.symbol_table.uses_pdk29() {
             self.link_publishers_to_publications();
             self.link_publications_to_channels_enum();
             self.link_subscribers_to_publications();
         }
         self.link_publishers_to_messages();
+        self.link_someip_publishers_to_messages();
         self.link_subscribers_to_messages();
+        self.link_someip_subscribers_to_messages();
         self.link_clients_to_rpc_services();
+        self.link_someip_clients_to_rpc_services();
         self.link_rpc_servers_to_channels();
+        self.link_someip_servers_to_channels();
         self.link_rpc_clients_to_channels();
+        self.link_someip_clients_to_channels();
 
         self.link_service_bundle_manifests_to_service_bundles();
         self.link_service_bundle_instances_to_service_bundle_manifests();
@@ -83,7 +89,9 @@ impl SymbolTableLinker {
 
         self.clear_topic_links();
         self.link_publishers_to_topics();
+        self.link_someip_publishers_to_topics();
         self.link_subscribers_to_topics();
+        self.link_someip_subscribers_to_topics();
         self.link_topics_to_proto_messages();
         self.symbol_table.set_state(SymbolTableState::Linked)
     }
@@ -210,6 +218,119 @@ impl SymbolTableLinker {
         }
     }
 
+    /// Links [SomeIpRpcClientSymbol]s to the corresponding [ProtoRpcServiceSymbol]s they consume.
+    ///
+    /// It iterates through all RPC client symbols, resolves the `service` name to a
+    /// Protobuf RPC service symbol, and establishes a bi-directional link between them.
+    ///
+    /// # Panics
+    ///
+    /// * If the service name cannot be resolved to exactly one [ProtoRpcServiceSymbol].
+    ///   (This case should ideally be caught by context conditions before linking).
+    fn link_someip_clients_to_rpc_services(&mut self) {
+        // Find links
+        let mut service_links = HashSet::new();
+        let mut method_links = HashMap::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for someip_client_symbol in self
+            .symbol_table
+            .get_all_someip_client_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let rpc_service_name = &someip_client_symbol.service;
+            let enclosing_scope_id = &someip_client_symbol.symbol.enclosing_scope;
+
+            // Resolve the consumed service name
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, rpc_service_name, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ProtoRpcService(_)))
+                .collect();
+            // Cases where resolved_symbols does not have length 1 are caught by a context condition
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                service_links
+                    .insert((someip_client_symbol.id().clone(), resolved_symbol.id().clone()));
+                let SymbolKind::ProtoRpcService(proto_service_symbol) = resolved_symbol else {
+                    // unreachable since we filtered out non-ProtoRpcService symbols
+                    unreachable!();
+                };
+                let mut method_map = HashMap::new();
+                for method in someip_client_symbol.ast_node.method.iter() {
+                    let Some(method_desc) =
+                        proto_service_symbol.ast_node.method.iter().find(|method_desc| {
+                            method_desc.name.clone().unwrap_or_default() == method.name
+                        })
+                    else {
+                        eprintln!(
+                            "Warning: Unresolved method name '{}' in service '{}'",
+                            method.name, rpc_service_name,
+                        );
+                        continue;
+                    };
+                    let mut input_type_name = method_desc.input_type.clone().unwrap_or_default();
+                    let mut output_type_name = method_desc.output_type.clone().unwrap_or_default();
+                    if let Some(service_arg_mapping) = method.service_arg_mapping.as_ref() {
+                        input_type_name = service_arg_mapping.to_string();
+                    }
+                    if let Some(service_return_mapping) = method.service_return_mapping.as_ref() {
+                        output_type_name = service_return_mapping.to_string();
+                    }
+                    let resolved_method_arg_symbols: Vec<_> = self
+                        .symbol_table
+                        .resolve(enclosing_scope_id, &input_type_name, false)
+                        .into_iter()
+                        .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                        .collect();
+                    let resolved_method_ret_symbols: Vec<_> = self
+                        .symbol_table
+                        .resolve(enclosing_scope_id, &output_type_name, false)
+                        .into_iter()
+                        .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                        .collect();
+                    if let (Some(resolved_input), Some(resolved_output)) =
+                        (resolved_method_arg_symbols.first(), resolved_method_ret_symbols.first())
+                    {
+                        method_map.insert(
+                            method.name.clone(),
+                            (resolved_input.id().clone(), resolved_output.id().clone()),
+                        );
+                    } else {
+                        eprintln!(
+                            "Warning: Unresolved RPC service method references: service '{}', method '{}'",
+                            rpc_service_name, method.name
+                        );
+                    }
+                }
+                method_links.insert(someip_client_symbol.id().clone(), method_map);
+            } else {
+                eprintln!("Warning: Unresolved RPC service reference '{}'", rpc_service_name);
+            }
+        }
+
+        // Create links
+        for (someip_client, proto_service) in service_links {
+            if let Some(SymbolKind::SomeIpRpcClient(someip_client_symbol)) =
+                self.symbol_table.get_symbol_mut(&someip_client)
+            {
+                someip_client_symbol.requested_service = Some(proto_service.clone());
+                for (method_name, resolved_symbols) in
+                    method_links.remove(&someip_client).unwrap_or_else(HashMap::new)
+                {
+                    someip_client_symbol
+                        .method_message_mappings
+                        .insert(method_name, resolved_symbols);
+                }
+                if let Some(SymbolKind::ProtoRpcService(proto_service_symbol)) =
+                    self.symbol_table.get_symbol_mut(&proto_service)
+                {
+                    proto_service_symbol.someip_clients.push(someip_client);
+                }
+            }
+        }
+    }
+
     /// Links [RpcServerSymbol]s to the [RpcChannelSymbol] they use.
     fn link_rpc_servers_to_channels(&mut self) {
         let mut server_links = HashSet::new();
@@ -245,6 +366,88 @@ impl SymbolTableLinker {
             {
                 if !channel_symbol.servers.contains(&server_id) {
                     channel_symbol.servers.push(server_id);
+                }
+            }
+        }
+    }
+
+    /// Links [SomeIpRpcServerSymbol]s to the [RpcChannelSymbol] they use.
+    fn link_someip_servers_to_channels(&mut self) {
+        let mut server_links = HashSet::new();
+
+        // 1. Collect links for Servers
+        for someip_server_symbol in self.symbol_table.get_all_someip_server_symbols() {
+            let channel_name = someip_server_symbol.ast_node.channel.clone();
+
+            if channel_name.is_empty() {
+                continue;
+            }
+
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(&GLOBAL_SCOPE_ID, &channel_name, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::RpcChannel(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                server_links
+                    .insert((someip_server_symbol.id().clone(), resolved_symbol.id().clone()));
+            }
+        }
+
+        // 2. Apply links for Servers
+        for (server_id, channel_id) in server_links {
+            if let Some(SymbolKind::SomeIpRpcServer(someip_server_symbol)) =
+                self.symbol_table.get_symbol_mut(&server_id)
+            {
+                someip_server_symbol.channel = Some(channel_id.clone());
+            }
+            if let Some(channel_symbol) = self.symbol_table.get_rpc_channel_symbol_mut(&channel_id)
+            {
+                if !channel_symbol.someip_servers.contains(&server_id) {
+                    channel_symbol.someip_servers.push(server_id);
+                }
+            }
+        }
+    }
+
+    /// Links [SomeIpRpcClientSymbol]s to the [RpcChannelSymbol] they use.
+    fn link_someip_clients_to_channels(&mut self) {
+        let mut client_links = HashSet::new();
+
+        // 1. Collect links for Clients
+        for someip_client_symbol in self.symbol_table.get_all_someip_client_symbols() {
+            let channel_name = someip_client_symbol.ast_node.channel.clone();
+
+            if channel_name.is_empty() {
+                continue;
+            }
+
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(&GLOBAL_SCOPE_ID, &channel_name, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::RpcChannel(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                client_links
+                    .insert((someip_client_symbol.id().clone(), resolved_symbol.id().clone()));
+            }
+        }
+
+        // 2. Apply links for Clients
+        for (client_id, channel_id) in client_links {
+            if let Some(SymbolKind::SomeIpRpcClient(client_symbol)) =
+                self.symbol_table.get_symbol_mut(&client_id)
+            {
+                client_symbol.channel = Some(channel_id.clone());
+            }
+            if let Some(channel_symbol) = self.symbol_table.get_rpc_channel_symbol_mut(&channel_id)
+            {
+                if !channel_symbol.someip_clients.contains(&client_id) {
+                    channel_symbol.someip_clients.push(client_id);
                 }
             }
         }
@@ -716,6 +919,244 @@ impl SymbolTableLinker {
         }
     }
 
+    fn link_someip_publishers_to_messages(&mut self) {
+        // Find links
+        let mut message_links = HashSet::new();
+        let mut message_mapping_links = HashSet::new();
+
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for someip_publisher in self
+            .symbol_table
+            .get_all_someip_publisher_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let message_type = &someip_publisher.ast_node.message;
+            let enclosing_scope_id = &someip_publisher.symbol.enclosing_scope;
+
+            // Resolve the message name
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, message_type, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                message_links.insert((someip_publisher.id().clone(), resolved_symbol.id().clone()));
+            } else {
+                eprintln!("Warning: Unresolved message reference '{}'", message_type);
+            }
+
+            let Some(message_mapping_type) = &someip_publisher.ast_node.message_mapping else {
+                continue;
+            };
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, message_mapping_type, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                message_mapping_links
+                    .insert((someip_publisher.id().clone(), resolved_symbol.id().clone()));
+            } else {
+                eprintln!("Warning: Unresolved message reference '{}'", message_mapping_type);
+            }
+        }
+
+        // Create links
+        for (someip_publisher_id, proto_message) in message_links {
+            if let Some(SymbolKind::SomeIpPublisher(someip_publisher_symbol)) =
+                self.symbol_table.get_symbol_mut(&someip_publisher_id)
+            {
+                someip_publisher_symbol.message = Some(proto_message.clone());
+                // the default message mapping is the message itself
+                someip_publisher_symbol.message_mapping = Some(proto_message.clone());
+            }
+        }
+        for (someip_publisher_id, proto_message) in message_mapping_links {
+            if let Some(SymbolKind::SomeIpPublisher(someip_publisher_symbol)) =
+                self.symbol_table.get_symbol_mut(&someip_publisher_id)
+            {
+                someip_publisher_symbol.message_mapping = Some(proto_message.clone());
+            }
+        }
+    }
+
+    fn link_someip_subscribers_to_messages(&mut self) {
+        // Find links
+        let mut message_links = HashSet::new();
+        let mut message_mapping_links = HashSet::new();
+
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for someip_subscriber in self
+            .symbol_table
+            .get_all_someip_subscriber_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let message_type = &someip_subscriber.ast_node.message;
+            let enclosing_scope_id = &someip_subscriber.symbol.enclosing_scope;
+
+            // Resolve the message name
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, message_type, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                message_links
+                    .insert((someip_subscriber.id().clone(), resolved_symbol.id().clone()));
+            } else {
+                eprintln!("Warning: Unresolved message reference '{}'", message_type);
+            }
+
+            let Some(message_mapping_type) = &someip_subscriber.ast_node.message_mapping else {
+                continue;
+            };
+
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, message_mapping_type, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                message_mapping_links
+                    .insert((someip_subscriber.id().clone(), resolved_symbol.id().clone()));
+            } else {
+                eprintln!("Warning: Unresolved message reference '{}'", message_mapping_type);
+            }
+        }
+
+        // Create links
+        for (someip_subscriber, proto_message) in message_links {
+            if let Some(SymbolKind::SomeIpSubscriber(someip_subscriber_symbol)) =
+                self.symbol_table.get_symbol_mut(&someip_subscriber)
+            {
+                someip_subscriber_symbol.message = Some(proto_message.clone());
+                // the default message mapping is the message itself
+                someip_subscriber_symbol.message_mapping = Some(proto_message.clone());
+            }
+        }
+
+        for (someip_subscriber, proto_message) in message_mapping_links {
+            if let Some(SymbolKind::SomeIpSubscriber(someip_subscriber_symbol)) =
+                self.symbol_table.get_symbol_mut(&someip_subscriber)
+            {
+                someip_subscriber_symbol.message_mapping = Some(proto_message.clone());
+            }
+        }
+    }
+
+    fn link_someip_servers_to_rpc_services(&mut self) {
+        // Find links
+        let mut service_links = HashSet::new();
+        let mut method_links = HashMap::new();
+        let unlinked = self.symbol_table.get_unlinked_symbols();
+        for someip_server_symbol in self
+            .symbol_table
+            .get_all_someip_server_symbols()
+            .into_iter()
+            .filter(|s| unlinked.contains(&s.id()))
+        {
+            let service = &someip_server_symbol.ast_node.service;
+            let enclosing_scope_id = &someip_server_symbol.symbol.enclosing_scope;
+
+            // Resolve the service name
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(enclosing_scope_id, service, false)
+                .into_iter()
+                .filter(|symbol| matches!(symbol, SymbolKind::ProtoRpcService(_)))
+                .collect();
+
+            if let Some(resolved_symbol) = resolved_symbols.first() {
+                service_links
+                    .insert((someip_server_symbol.id().clone(), resolved_symbol.id().clone()));
+                let SymbolKind::ProtoRpcService(proto_service_symbol) = resolved_symbol else {
+                    panic!();
+                };
+                let mut method_map = HashMap::new();
+                for method in someip_server_symbol.ast_node.method.iter() {
+                    let Some(method_desc) =
+                        proto_service_symbol.ast_node.method.iter().find(|method_desc| {
+                            method_desc.name.clone().unwrap_or_default() == method.name
+                        })
+                    else {
+                        eprintln!(
+                            "Warning: Unresolved method name '{}' in service '{}'",
+                            method.name, service,
+                        );
+                        continue;
+                    };
+                    let mut input_type_name = method_desc.input_type.clone().unwrap_or_default();
+                    let mut output_type_name = method_desc.output_type.clone().unwrap_or_default();
+                    if let Some(service_arg_mapping) = method.service_arg_mapping.as_ref() {
+                        input_type_name = service_arg_mapping.to_string();
+                    }
+                    if let Some(service_return_mapping) = method.service_return_mapping.as_ref() {
+                        output_type_name = service_return_mapping.to_string();
+                    }
+                    let resolved_method_arg_symbols: Vec<_> = self
+                        .symbol_table
+                        .resolve(enclosing_scope_id, &input_type_name, false)
+                        .into_iter()
+                        .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                        .collect();
+                    let resolved_method_ret_symbols: Vec<_> = self
+                        .symbol_table
+                        .resolve(enclosing_scope_id, &output_type_name, false)
+                        .into_iter()
+                        .filter(|symbol| matches!(symbol, SymbolKind::ProtoMessage(_)))
+                        .collect();
+                    if let (Some(resolved_input), Some(resolved_output)) =
+                        (resolved_method_arg_symbols.first(), resolved_method_ret_symbols.first())
+                    {
+                        method_map.insert(
+                            method.name.clone(),
+                            (resolved_input.id().clone(), resolved_output.id().clone()),
+                        );
+                    } else {
+                        eprintln!(
+                            "Warning: Unresolved RPC service method references: service '{}', method '{}'",
+                            service, method.name
+                        );
+                    }
+                }
+                method_links.insert(someip_server_symbol.id().clone(), method_map);
+            } else {
+                eprintln!("Warning: Unresolved RPC service reference '{}'", service);
+            }
+        }
+
+        // Create links
+        for (someip_server, proto_service) in service_links {
+            if let Some(SymbolKind::SomeIpRpcServer(someip_server_symbol)) =
+                self.symbol_table.get_symbol_mut(&someip_server)
+            {
+                someip_server_symbol.provided_service = Some(proto_service.clone());
+                for (method_name, resolved_symbols) in
+                    method_links.remove(&someip_server).unwrap_or_else(HashMap::new)
+                {
+                    someip_server_symbol
+                        .method_message_mappings
+                        .insert(method_name, resolved_symbols);
+                }
+                if let Some(SymbolKind::ProtoRpcService(proto_service_symbol)) =
+                    self.symbol_table.get_symbol_mut(&proto_service)
+                {
+                    proto_service_symbol.someip_servers.push(someip_server);
+                }
+            }
+        }
+    }
+
     /// Links [SubscriberSymbol]s to the corresponding [ProtoMessageSymbol]s they subscribe to.
     ///
     /// It iterates through all subscriber symbols, resolves the `message` name to a
@@ -759,6 +1200,112 @@ impl SymbolTableLinker {
                 self.symbol_table.get_subscriber_symbol_mut(&vsidl_subscriber)
             {
                 vsidl_subscriber_symbol.message = Some(proto_message.clone());
+            }
+        }
+    }
+
+    /// Links [SomeIpPublisherSymbol]s to the [TopicSymbol]s they publish to.
+    fn link_someip_publishers_to_topics(&mut self) {
+        let mut links = Vec::new();
+        for someip_publisher in self.symbol_table.get_all_someip_publisher_symbols() {
+            let message_id = match &someip_publisher.message {
+                Some(id) => id.clone(),
+                None => continue,
+            };
+
+            let topic_name = &someip_publisher.ast_node.topic;
+            // Resolve the topic name in global scope
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(&GLOBAL_SCOPE_ID, topic_name, false)
+                .into_iter()
+                .filter_map(|symbol| match symbol {
+                    SymbolKind::Topic(topic_symbol) => Some((symbol.id(), topic_symbol)),
+                    _ => None,
+                })
+                .collect();
+
+            // Find the topic that matches the publisher's message.
+            // We resolve the topic's own message name to compare against the linked message ID.
+            for (topic_id, topic_symbol) in resolved_symbols {
+                let topic_message_name = &topic_symbol.message_fqn;
+                let enclosing_scope_id = &topic_symbol.symbol.enclosing_scope;
+                let resolved_topic_messages =
+                    self.symbol_table.resolve(enclosing_scope_id, topic_message_name, false);
+
+                if resolved_topic_messages.iter().any(|m| m.id() == message_id) {
+                    links.push((someip_publisher.id().clone(), topic_id));
+                    break;
+                }
+            }
+        }
+
+        // Create links
+        for (publisher_id, topic_id) in links {
+            if let Some(SymbolKind::SomeIpPublisher(someip_publisher_symbol)) =
+                self.symbol_table.get_symbol_mut(&publisher_id)
+            {
+                if someip_publisher_symbol.topic.is_none() {
+                    someip_publisher_symbol.topic = Some(topic_id.clone());
+                }
+            }
+            if let Some(topic_symbol) = self.symbol_table.get_topic_symbol_mut(&topic_id) {
+                if !topic_symbol.someip_publishers.contains(&publisher_id) {
+                    topic_symbol.someip_publishers.push(publisher_id.clone());
+                }
+            }
+        }
+    }
+
+    /// Links [SomeIpSubscriberSymbol]s to the [TopicSymbol]s they subscribe to.
+    fn link_someip_subscribers_to_topics(&mut self) {
+        let mut links = Vec::new();
+        for someip_subscriber in self.symbol_table.get_all_someip_subscriber_symbols() {
+            let message_id = match &someip_subscriber.message {
+                Some(id) => id.clone(),
+                None => continue,
+            };
+
+            let topic_name = &someip_subscriber.ast_node.topic;
+            // Resolve the topic name in global scope
+            let resolved_symbols: Vec<_> = self
+                .symbol_table
+                .resolve(&GLOBAL_SCOPE_ID, topic_name, false)
+                .into_iter()
+                .filter_map(|symbol| match symbol {
+                    SymbolKind::Topic(topic_symbol) => Some((symbol.id(), topic_symbol)),
+                    _ => None,
+                })
+                .collect();
+
+            // Find the topic that matches the subscriber's message.
+            // We resolve the topic's own message name to compare against the linked message ID.
+            for (topic_id, topic_symbol) in resolved_symbols {
+                let topic_message_name = &topic_symbol.message_fqn;
+                let enclosing_scope_id = &topic_symbol.symbol.enclosing_scope;
+                let resolved_topic_messages =
+                    self.symbol_table.resolve(enclosing_scope_id, topic_message_name, false);
+
+                if resolved_topic_messages.iter().any(|m| m.id() == message_id) {
+                    links.push((someip_subscriber.id().clone(), topic_id));
+                    break;
+                }
+            }
+        }
+
+        // Create links
+        for (subscriber_id, topic_id) in links {
+            if let Some(SymbolKind::SomeIpSubscriber(someip_subscriber_symbol)) =
+                self.symbol_table.get_symbol_mut(&subscriber_id)
+            {
+                if someip_subscriber_symbol.topic.is_none() {
+                    someip_subscriber_symbol.topic = Some(topic_id.clone());
+                }
+            }
+            if let Some(topic_symbol) = self.symbol_table.get_topic_symbol_mut(&topic_id) {
+                if !topic_symbol.someip_subscribers.contains(&subscriber_id) {
+                    topic_symbol.someip_subscribers.push(subscriber_id.clone());
+                }
             }
         }
     }
@@ -830,11 +1377,29 @@ impl SymbolTableLinker {
             }
         }
 
+        // Iterate through all SOME/IP publishers
+        for someip_publisher in self.symbol_table.get_all_someip_publisher_symbols() {
+            if let Some(message_id) = &someip_publisher.message {
+                if let Some(topic_id) = &someip_publisher.topic {
+                    message_to_topics.insert((message_id.clone(), topic_id.clone()));
+                }
+            }
+        }
+
         // Also iterate through all subscribers to find message-topic associations
         // (Necessary for topics that only have subscribers)
         for subscriber in self.symbol_table.get_all_subscriber_symbols() {
             if let Some(message_id) = &subscriber.message {
                 for topic_id in &subscriber.topics {
+                    message_to_topics.insert((message_id.clone(), topic_id.clone()));
+                }
+            }
+        }
+
+        // Iterate through all SOME/IP subscribers
+        for someip_subscriber in self.symbol_table.get_all_someip_subscriber_symbols() {
+            if let Some(message_id) = &someip_subscriber.message {
+                if let Some(topic_id) = &someip_subscriber.topic {
                     message_to_topics.insert((message_id.clone(), topic_id.clone()));
                 }
             }
@@ -1438,5 +2003,92 @@ mod tests {
         // THEN Check Instance to Service Bundle link
         let inst_bundle_symbol = instance_symbol.service_bundle(symbol_table).unwrap();
         assert_eq!(inst_bundle_symbol.full_name(symbol_table), "sdv.test.ServiceBundleOne");
+    }
+
+    #[test]
+    fn test_link_someip_symbols() {
+        use vsidl_v1::id_mapping::sdv_to_some_ip::{ChannelToSomeIpMapping, TopicToSomeIpMapping};
+        use vsidl_v1::id_mapping::some_ip_to_sdv::{EventMapping, Publisher, RpcMapping};
+        use vsidl_v1::id_mapping::{SdvToSomeIp, SomeIpToSdv};
+
+        // GIVEN a catalog with SOME/IP mappings and proto definitions
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+        ]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        // 1. SOME/IP Publisher
+        let mut publisher = Publisher::new();
+        publisher.message = "Pressure".to_string();
+        publisher.topic = "pressure_topic".to_string();
+        publisher.capacity = 10;
+
+        let mut event_mapping = EventMapping::new();
+        event_mapping.publisher = protobuf::MessageField::some(publisher);
+
+        let mut someip_to_sdv = SomeIpToSdv::new();
+        someip_to_sdv.service_id = 0x1000;
+        someip_to_sdv.instance_id = 1;
+        someip_to_sdv.event.push(event_mapping);
+
+        // 2. SOME/IP Server (RPC mapping)
+        let mut rpc_mapping = RpcMapping::new();
+        rpc_mapping.service = "sdv.test.PlaceholderRpc".to_string();
+        rpc_mapping.channel = "someip_channel".to_string();
+        someip_to_sdv.server.push(rpc_mapping);
+
+        vsidl_entry.1.someip_to_sdv.push(someip_to_sdv);
+
+        // 3. SOME/IP Subscriber & Client
+        let mut topic_mapping = TopicToSomeIpMapping::new();
+        topic_mapping.message = "Pressure".to_string();
+        topic_mapping.topic = "pressure_topic".to_string();
+
+        let mut channel_mapping = ChannelToSomeIpMapping::new();
+        channel_mapping.service = "sdv.test.PlaceholderRpc".to_string();
+        channel_mapping.channel = "someip_channel".to_string();
+
+        let mut sdv_to_someip = SdvToSomeIp::new();
+        sdv_to_someip.subscriber.push(topic_mapping);
+        sdv_to_someip.client.push(channel_mapping);
+
+        vsidl_entry.1.sdv_to_someip.push(sdv_to_someip);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        // WHEN creating and linking symbol table
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        let symbol_table = linker.symbol_table();
+
+        // THEN SOME/IP publisher should be linked to proto message and topic
+        let publishers = symbol_table.get_all_someip_publisher_symbols();
+        assert_eq!(publishers.len(), 1);
+        assert!(publishers[0].message.is_some());
+        assert!(publishers[0].topic.is_some());
+
+        // THEN SOME/IP subscriber should be linked to proto message and topic
+        let subscribers = symbol_table.get_all_someip_subscriber_symbols();
+        assert_eq!(subscribers.len(), 1);
+        assert!(subscribers[0].message.is_some());
+        assert!(subscribers[0].topic.is_some());
+
+        // THEN SOME/IP server should be linked to provided service and channel
+        let servers = symbol_table.get_all_someip_server_symbols();
+        assert_eq!(servers.len(), 1);
+        assert!(servers[0].provided_service.is_some());
+        assert!(servers[0].channel.is_some());
+
+        // THEN SOME/IP client should be linked to requested service and channel
+        let clients = symbol_table.get_all_someip_client_symbols();
+        assert_eq!(clients.len(), 1);
+        assert!(clients[0].requested_service.is_some());
+        assert!(clients[0].channel.is_some());
     }
 }

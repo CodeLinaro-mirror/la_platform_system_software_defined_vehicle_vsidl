@@ -98,7 +98,7 @@ host {
   vm {
     name: "vm1"
     instance {
-      service_bundle_manifest: "com.sdv.system.myapex.Manager"
+      service_bundle_manifest: "com.sdv.tm.Manager"
       name: "manager-inst"
       qos {
         topic: "front-right"

@@ -1435,7 +1435,10 @@ impl<'a> CompletionSession<'a> {
             (vec![], self.extract_package_name_fallback(&content))
         };
 
-        let hierarchy: Vec<Rule> = hierarchy_pairs.iter().map(|p| p.as_rule()).collect();
+        let mut hierarchy: Vec<Rule> = hierarchy_pairs.iter().map(|p| p.as_rule()).collect();
+        if hierarchy.last() == Some(&Rule::EOI) {
+            hierarchy.pop();
+        }
         let parent_rule = *hierarchy.last().unwrap_or(&Rule::vsidl_file);
 
         // 1. Keyword Completion

@@ -28,6 +28,10 @@ rust_library_host {
         "libvsidl_v1_pest_parser",
         "librayon",
         "liblsp_types",
+        "libprotobuf",
+        "libsdv_orch_dist_config_proto",
+        "libsdv_authz_policy_proto_rust",
+        "libhealth_api",
     ],
     defaults: [
         "vsidl_v1_parser_defaults@rust_defaults",
@@ -51,6 +55,10 @@ rust_test_host {
         "libvsidl_v1_pest_parser",
         "librayon",
         "liblsp_types",
+        "libprotobuf",
+        "libsdv_orch_dist_config_proto",
+        "libsdv_authz_policy_proto_rust",
+        "libhealth_api",
     ],
     defaults: [
         "vsidl_v1_test_defaults@rust_defaults",

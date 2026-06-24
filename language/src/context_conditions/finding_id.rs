@@ -82,6 +82,8 @@ macro_rules! finding_ids {
             E114: (0x114, OrchestrationInstanceNoGroupNoOrch),
             /// Service Bundle instance has orchestration configured but is never started
             E115: (0x115, OrchestrationInstanceNeverStarted),
+            /// Orchestration group has no service bundle instances and no subgroups
+            E116: (0x116, OrchestrationGroupEmpty),
             // --- ERRORS ---
             // -- Naming Conventions --
             /// User-defined service unit names must be in kebap case. First character is not lowercase letter.

@@ -298,6 +298,8 @@ macro_rules! finding_ids {
             E613: (0x613, ServiceBundleManifestReferenceValid),
             /// Orchestrator group referenced in an instance does not exist
             E614: (0x614, OrchestratorGroupDoesNotExist),
+            /// Service bundle manifest referenced in an instance does not exist
+            E615: (0x615, InstanceServiceBundleManifestReferenceValid),
 
             /// File is not parsable
             E700: (0x700, ParserError)

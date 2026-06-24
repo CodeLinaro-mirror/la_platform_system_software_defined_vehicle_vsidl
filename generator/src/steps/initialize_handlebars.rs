@@ -137,10 +137,6 @@ macro_rules! define_common_templates {
                 "sdv_service_bundles_manifest",
                 include_str!(concat!($prefix, "/apex/sdv_service_bundles_manifest.textproto.hbs")),
             ),
-            (
-                "service_bundle_configs_android_bp",
-                include_str!(concat!($prefix, "/apex/service_bundle_configs_android_bp.hbs")),
-            ),
             ("vm_configs_android_bp", include_str!(concat!($prefix, "/vm/Android.bp.hbs"))),
             /* Services Templates */
             ("services_android_bp", include_str!(concat!($prefix, "/services/Android.bp.hbs"))),
@@ -215,6 +211,10 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
         include_str!(
             "../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor/impl.hbs"
         ),
+    ),
+    (
+        "service_bundle_configs_android_bp",
+        include_str!("../templates/latest/apex/service_bundle/Android.bp.hbs"),
     ),
     (
         "service_bundle_permissions",
@@ -336,6 +336,10 @@ const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
         include_str!(
             "../templates/pdk29//generated_rs/service_bundles/subscriber/impl_metadata/impl.hbs"
         ),
+    ),
+    (
+        "service_bundle_configs_android_bp",
+        include_str!("../templates/pdk29/apex/service_bundle_configs_android_bp.hbs"),
     ),
     ("acls_android_bp", include_str!("../templates/pdk29/configs/acls/Android.bp.hbs")),
     (

@@ -78,6 +78,8 @@ macro_rules! finding_ids {
             E112: (0x112, DeprecatedExtension),
             /// Service bundle manifest config file failed to parse
             E113: (0x113, ManifestConfigParseWarning),
+            /// Service Bundle instance is in no group and has no explicit orchestration configuration
+            E114: (0x114, OrchestrationInstanceNoGroupNoOrch),
             // --- ERRORS ---
             // -- Naming Conventions --
             /// User-defined service unit names must be in kebap case. First character is not lowercase letter.

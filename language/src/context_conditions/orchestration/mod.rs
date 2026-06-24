@@ -36,3 +36,5 @@ mod orchestration_retries_positive;
 pub use orchestration_retries_positive::OrchestrationRetriesPositive;
 mod instance_no_group_no_orch;
 pub use instance_no_group_no_orch::OrchestrationInstanceNoGroupNoOrch;
+mod instance_never_started;
+pub use instance_never_started::OrchestrationInstanceNeverStarted;

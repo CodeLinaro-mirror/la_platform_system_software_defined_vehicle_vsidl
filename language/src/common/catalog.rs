@@ -248,7 +248,7 @@ fn read_protobuf_files<F: FileProvider>(
 
     let descriptor_set = proto_parser.file_descriptor_set().map_err(|e| {
         anyhow::anyhow!(DetailedError {
-            message: format!("Protobuf parser error: {}", e),
+            message: format!("Protobuf parser error: {:#}", e),
             file_path: first_proto_file,
             span: None,
         })

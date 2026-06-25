@@ -401,34 +401,12 @@ fn get_catalog_config(path: &Path) -> anyhow::Result<CatalogUpdate> {
 }
 
 fn apply_vsidlc_gen_args(cli: &mut Cli, args_str: &str) -> anyhow::Result<()> {
-    use clap::{CommandFactory, FromArgMatches, builder::Resettable};
+    use clap::Parser;
+    use vsidlc_cli::CatalogCli;
 
     let args = args_str.split_whitespace();
-
-    // To parse a partial argument string from CATALOG_UPDATE (e.g., just "--apex"),
-    // we take the full Cli command definition and strip all constraints.
-    //
-    // 1. We remove 'required' and 'required_unless' to allow parsing a subset of flags.
-    // 2. We clear 'default_value' so that fields NOT present in args_str aren't
-    //    reset to their defaults during the update.
-    // 3. We clear 'requires', 'conflicts_with', and 'overrides_with' to avoid validation
-    //    errors against the existing (potentially incomplete) Cli state.
-    // 4. We do not use 'ignore_errors(true)' so that typos (e.g., --apexx) are caught.
-    let matches = Cli::command()
-        .no_binary_name(true)
-        .mut_args(|arg| {
-            arg.required(false)
-                .default_value(None)
-                .default_missing_value(None)
-                .required_unless_present(Resettable::Reset)
-                .requires(Resettable::Reset)
-                .conflicts_with(Resettable::Reset)
-                .overrides_with(Resettable::Reset)
-        })
-        .try_get_matches_from(args)?;
-
-    // Apply only the explicitly provided arguments to the existing Cli instance.
-    cli.update_from_arg_matches(&matches)?;
+    let catalog_cli = CatalogCli::try_parse_from(args)?;
+    catalog_cli.apply_to(cli);
     Ok(())
 }
 
@@ -746,7 +724,7 @@ mod tests {
         assert!(cli.apex);
         assert!(cli.services);
         assert_eq!(cli.target_api, "pdk29");
-        assert_eq!(cli.ignore, vec!["E101".to_string()]);
+        assert_eq!(cli.ignore, vec!["E100".to_string(), "E101".to_string()]);
         assert_eq!(format!("{:?}", cli.rust_formatter), "PrettyPlease");
         Ok(())
     }
@@ -762,6 +740,16 @@ mod tests {
         // THEN it fails with an error message about the unknown argument
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("unexpected argument '--apexx'"));
+        Ok(())
+    }
+
+    #[test]
+    fn test_apply_vsidlc_gen_args_preserves_purge() -> anyhow::Result<()> {
+        let mut cli =
+            Cli::parse_from(["vsidlc", "--catalog-path", ".", "--output-path", ".", "--purge"]);
+        assert!(cli.purge);
+        apply_vsidlc_gen_args(&mut cli, "--apex")?;
+        assert!(cli.purge, "Purge should remain true");
         Ok(())
     }
 

@@ -144,6 +144,141 @@ pub struct Cli {
     pub load_symbol_table: Option<PathBuf>,
 }
 
+/// A mirror of `Cli` where every field is optional. Used exclusively for
+/// cleanly parsing and overriding arguments from `CATALOG_UPDATE` files
+/// without erroneously resetting un-mentioned boolean flags to false.
+#[derive(Parser, Clone, Debug)]
+#[command(no_binary_name = true)]
+#[allow(missing_docs)]
+pub struct CatalogCli {
+    #[arg(short, long)]
+    pub catalog_path: Option<PathBuf>,
+
+    #[arg(short, long)]
+    pub output_path: Option<PathBuf>,
+
+    #[arg(short, long, num_args(0..=1))]
+    pub recursive: Option<PathBuf>,
+
+    #[arg(short, long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set)]
+    pub purge: Option<bool>,
+
+    #[arg(short, long)]
+    pub ignore: Option<Vec<String>>,
+
+    #[arg(long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set)]
+    pub no_pest: Option<bool>,
+
+    #[arg(short, long, num_args(1..), value_delimiter = ',')]
+    pub dependency_catalog_path: Option<Vec<PathBuf>>,
+
+    #[arg(long, value_enum)]
+    pub rust_formatter: Option<Format>,
+
+    #[arg(long, value_enum)]
+    pub android_bp_formatter: Option<AndroidBpFormat>,
+
+    #[arg(long, value_enum)]
+    pub textproto_formatter: Option<TextprotoFormat>,
+
+    #[arg(long)]
+    pub explain: Option<String>,
+
+    #[arg(long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set)]
+    pub genrule: Option<bool>,
+
+    #[arg(long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set)]
+    pub no_genrule: Option<bool>,
+
+    #[arg(long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set)]
+    pub apex: Option<bool>,
+
+    #[arg(long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set)]
+    pub services: Option<bool>,
+
+    #[arg(long)]
+    pub target_api: Option<String>,
+
+    #[arg(short = 'w', long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set)]
+    pub no_warn: Option<bool>,
+
+    #[arg(long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set)]
+    pub lsp: Option<bool>,
+
+    #[arg(long, num_args=0, default_missing_value="true", action=clap::ArgAction::Set, hide = true)]
+    pub save_symbol_table: Option<bool>,
+
+    #[arg(long, hide = true)]
+    pub load_symbol_table: Option<PathBuf>,
+}
+
+impl CatalogCli {
+    /// Applies any populated overrides to the target `Cli` struct.
+    pub fn apply_to(self, cli: &mut Cli) {
+        if let Some(v) = self.catalog_path {
+            cli.catalog_path = Some(v);
+        }
+        if let Some(v) = self.output_path {
+            cli.output_path = Some(v);
+        }
+        // The recursive flag is explicitly not forwarded. This is to prevent
+        // unintended behavior when a developer calls `vsidlc -r .` and then
+        // a CATALOG_UPDATE sets `-r /` (or anything similar allowing vsidlc to
+        // break out of the directory given by the original caller).
+        if let Some(v) = self.purge {
+            cli.purge = v;
+        }
+        if let Some(v) = self.ignore {
+            cli.ignore.extend(v);
+        }
+        if let Some(v) = self.no_pest {
+            cli.no_pest = v;
+        }
+        if let Some(v) = self.dependency_catalog_path {
+            cli.dependency_catalog_path.extend(v);
+        }
+        if let Some(v) = self.rust_formatter {
+            cli.rust_formatter = v;
+        }
+        if let Some(v) = self.android_bp_formatter {
+            cli.android_bp_formatter = v;
+        }
+        if let Some(v) = self.textproto_formatter {
+            cli.textproto_formatter = v;
+        }
+        if let Some(v) = self.explain {
+            cli.explain = Some(v);
+        }
+        if let Some(v) = self.genrule {
+            cli.genrule = v;
+        }
+        if let Some(v) = self.no_genrule {
+            cli.no_genrule = v;
+        }
+        if let Some(v) = self.apex {
+            cli.apex = v;
+        }
+        if let Some(v) = self.services {
+            cli.services = v;
+        }
+        if let Some(v) = self.target_api {
+            cli.target_api = v;
+        }
+        if let Some(v) = self.no_warn {
+            cli.no_warn = v;
+        }
+        if let Some(v) = self.lsp {
+            cli.lsp = v;
+        }
+        if let Some(v) = self.save_symbol_table {
+            cli.save_symbol_table = v;
+        }
+        if let Some(v) = self.load_symbol_table {
+            cli.load_symbol_table = Some(v);
+        }
+    }
+}
+
 impl Cli {
     /// Returns true if genrule mode is active (default).
     pub fn genrule(&self) -> bool {

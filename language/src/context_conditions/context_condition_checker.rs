@@ -313,6 +313,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(apex::PrebuiltEtcNaming::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(host::InstanceNameKebabCase::default()),
         )
         .add_context_condition(

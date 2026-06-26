@@ -219,14 +219,10 @@ impl GenerateOrchestrationConfigs {
                 }
 
                 for vm in &state.vms_data {
-                    let instance = vm.instances.iter().find(|i| {
-                        let sb_name = i
-                            .service_bundle_full_name
-                            .rsplit_once('.')
-                            .map(|(_, s)| s)
-                            .unwrap_or(&i.service_bundle);
-                        *sb_name == sb.name
-                    });
+                    let instance = vm
+                        .instances
+                        .iter()
+                        .find(|i| i.service_bundle == sb.name && i.package_name == apex.name);
 
                     if let Some(instance) = instance {
                         let sb_dir = output_path.join(APEX_DIR).join(&apex.name).join(&sb.name);
@@ -237,6 +233,7 @@ impl GenerateOrchestrationConfigs {
                             "instance": instance,
                             "vm_name": vm.name,
                             "package_name": apex.name,
+                            "service_bundle_name": sb.name,
                         });
 
                         let content = state
@@ -255,12 +252,14 @@ impl GenerateOrchestrationConfigs {
                             );
                         }
 
-                        write_bytes_to_file(
-                            &content,
-                            &sb_dir.join(&orch_res.filename),
-                            state.cli.android_bp_formatter,
-                            state.cli.textproto_formatter,
-                        )?;
+                        if !state.cli.genrule() {
+                            write_bytes_to_file(
+                                &content,
+                                &sb_dir.join(&orch_res.filename),
+                                state.cli.android_bp_formatter,
+                                state.cli.textproto_formatter,
+                            )?;
+                        }
                     }
                 }
             }

@@ -309,6 +309,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(apex::ManifestNativeLibraryExclusive::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(host::InstanceNameKebabCase::default()),
         )
         .add_context_condition(

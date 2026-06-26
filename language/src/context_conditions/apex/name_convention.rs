@@ -30,11 +30,14 @@ impl VsidlVisitor for ApexNameConvention {
         let name = &node.name;
         let span = node.name_span.clone().into_option();
 
-        // 1. Must be lowercase letters, dots, and numbers only.
-        if !name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.') {
+        // 1. Must be lowercase letters, dots, underscores, and numbers only.
+        if !name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '_')
+        {
             self.finding_collector.error(
                 FindingId::ApexNameConvention,
-                format!("APEX name '{}' contains invalid characters. Must consist of lowercase letters, dots, and numbers only.", name),
+                format!("APEX name '{}' contains invalid characters. Must consist of lowercase letters, dots, underscores, and numbers only.", name),
                 None,
                 vec![span.clone()],
             );
@@ -101,7 +104,7 @@ mod tests {
         let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         let mut apex = Apex::new();
-        apex.name = "com.google.sdv.sample".to_string();
+        apex.name = "com.google.sdv.my_sample".to_string();
         vsidl_entry.apex.push(apex);
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
 

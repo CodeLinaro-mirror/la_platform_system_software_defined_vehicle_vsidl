@@ -78,6 +78,7 @@ impl ApexCollector {
             use_permissions,
             has_vsidl_config,
             default_vm_name,
+            prebuilt_etc: apex_symbol.prebuilt_etc.clone(),
         })
     }
 
@@ -103,6 +104,16 @@ impl ApexCollector {
             }
         };
 
+        let native_library = manifest
+            .and_then(|m| m.native_library.as_ref())
+            .cloned()
+            .unwrap_or_else(|| format!("libsdv_lm_{}", full_name.to_snake_case()));
+
+        let native_library_path = manifest
+            .and_then(|m| m.native_library_path.as_ref())
+            .cloned()
+            .unwrap_or_else(|| format!("lib64/{}.so", native_library));
+
         let mut apex = ServiceBundleApexData {
             name: name.clone(),
             full_name: full_name.clone(),
@@ -113,12 +124,8 @@ impl ApexCollector {
                 .cloned()
                 .unwrap_or_else(|| "0.1 Alpha".to_string()),
             log_tag: manifest.and_then(|m| m.log_tag.clone()),
-            native_library_path: manifest
-                .and_then(|m| m.native_library_path.as_ref())
-                .cloned()
-                .unwrap_or_else(|| {
-                    format!("lib64/libsdv_lm_{}.so", full_name.clone().to_snake_case())
-                }),
+            native_library,
+            native_library_path,
             metadata: manifest
                 .map(|m| {
                     m.metadata

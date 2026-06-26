@@ -517,6 +517,14 @@ impl ContextConditionChecker {
             self.add_context_condition(
                 SymbolTableState::Linked,
                 Box::new(RpcClientChannelRequiresServerChannel::default()),
+            )
+            .add_context_condition(
+                SymbolTableState::Linked,
+                Box::new(orchestration::OrchestrationInstanceNoGroupNoOrch::default()),
+            )
+            .add_context_condition(
+                SymbolTableState::Linked,
+                Box::new(orchestration::OrchestrationInstanceNeverStarted::default()),
             );
         }
     }

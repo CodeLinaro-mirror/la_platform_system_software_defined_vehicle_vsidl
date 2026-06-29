@@ -439,12 +439,14 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
         | Rule::some_ip_struct_field_data_tag
         | Rule::some_ip_struct_field_field_name
         | Rule::apex_name_prop
+        | Rule::apex_prebuilt_etc
         | Rule::host_name_prop
         | Rule::apex_service_bundle_manifest_name
         | Rule::apex_service_bundle_manifest_service_bundle
         | Rule::apex_service_bundle_manifest_version_number
         | Rule::apex_service_bundle_manifest_version_name
         | Rule::apex_service_bundle_manifest_log_tag
+        | Rule::apex_service_bundle_manifest_native_library
         | Rule::apex_service_bundle_manifest_native_library_path
         | Rule::resource_src
         | Rule::resource_dst

@@ -67,6 +67,7 @@ impl DefaultSynthesizer {
             use_permissions,
             has_vsidl_config,
             default_vm_name,
+            prebuilt_etc: Vec::new(),
         })
     }
 }

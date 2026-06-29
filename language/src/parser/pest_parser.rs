@@ -154,11 +154,13 @@ build_configuration_skip_codegen = { "skip_codegen" ~ ":" ~ skip_codegen }
 apex_body = {
     (
         apex_name_prop |
-        apex_service_bundle_manifest
+        apex_service_bundle_manifest |
+        apex_prebuilt_etc
     )*
 }
 apex_name_prop = { "name" ~ ":" ~ string }
 apex_service_bundle_manifest = { "service_bundle_manifest" ~ "{" ~ apex_service_bundle_manifest_body ~ "}" }
+apex_prebuilt_etc = { "prebuilt_etc" ~ ":" ~ string }
 
 apex_service_bundle_manifest_body = {
     (
@@ -167,6 +169,7 @@ apex_service_bundle_manifest_body = {
         apex_service_bundle_manifest_version_number |
         apex_service_bundle_manifest_version_name |
         apex_service_bundle_manifest_log_tag |
+        apex_service_bundle_manifest_native_library |
         apex_service_bundle_manifest_native_library_path |
         apex_service_bundle_manifest_orchestration |
         apex_service_bundle_manifest_authz |
@@ -186,6 +189,7 @@ apex_service_bundle_manifest_service_bundle = { "service_bundle" ~ ":" ~ string 
 apex_service_bundle_manifest_version_number = { "version_number" ~ ":" ~ integer }
 apex_service_bundle_manifest_version_name = { "version_name" ~ ":" ~ string }
 apex_service_bundle_manifest_log_tag = { "log_tag" ~ ":" ~ string }
+apex_service_bundle_manifest_native_library = { "native_library" ~ ":" ~ string }
 apex_service_bundle_manifest_native_library_path = { "native_library_path" ~ ":" ~ string }
 apex_service_bundle_manifest_orchestration = { "orchestration" ~ "{" ~ resource_body ~ "}" }
 apex_service_bundle_manifest_authz = { "authz" ~ "{" ~ resource_body ~ "}" }
@@ -1025,7 +1029,7 @@ impl Rule {
             ],
             Rule::publisher_body => &[Rule::publisher_channel, Rule::publisher_topic],
             Rule::subscriber_body => &[Rule::subscriber_channel, Rule::subscriber_topic],
-            Rule::apex_body => &[Rule::apex_service_bundle_manifest],
+            Rule::apex_body => &[Rule::apex_service_bundle_manifest, Rule::apex_prebuilt_etc],
             Rule::apex_service_bundle_manifest_body => {
                 &[Rule::apex_service_bundle_manifest_metadata]
             }

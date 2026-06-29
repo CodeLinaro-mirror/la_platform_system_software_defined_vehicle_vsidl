@@ -16,6 +16,7 @@ package: "sdv.system_graph"
 
 apex {
     name: "myapex"
+    prebuilt_etc: "myprebuilt"
     service_bundle_manifest {
         name: "Manager"
         service_bundle: "sdv.system_graph.myapex.Manager"

@@ -234,11 +234,13 @@ fn get_token_type_index(pair: &pest::iterators::Pair<Rule>) -> Option<u32> {
 
         // --- System Graph Properties ---
         | Rule::apex_name_prop
+        | Rule::apex_prebuilt_etc
         | Rule::apex_service_bundle_manifest_name
         | Rule::apex_service_bundle_manifest_service_bundle
         | Rule::apex_service_bundle_manifest_version_number
         | Rule::apex_service_bundle_manifest_version_name
         | Rule::apex_service_bundle_manifest_log_tag
+        | Rule::apex_service_bundle_manifest_native_library
         | Rule::apex_service_bundle_manifest_native_library_path
         | Rule::host_name_prop
         | Rule::host_vm_name

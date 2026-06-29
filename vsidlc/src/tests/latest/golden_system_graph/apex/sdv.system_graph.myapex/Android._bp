@@ -44,6 +44,7 @@ apex {
         // APEX-level VSIDL configuration.
         "sdv.system_graph.myapex.vsidl_config",
 "sdv.system_graph.myapex.Manager.vsidl_schema",
+        "myprebuilt",
     ],
     // Name of the apex_key module that provides the private key to sign the APEX bundle.
     key: "sdv.system_graph.myapex.apex_key",

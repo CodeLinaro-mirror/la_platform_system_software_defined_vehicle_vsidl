@@ -27,6 +27,7 @@ pub struct ApexData {
     pub use_permissions: bool,
     pub has_vsidl_config: bool,
     pub default_vm_name: String,
+    pub prebuilt_etc: Vec<String>,
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -45,6 +46,7 @@ pub struct ServiceBundleApexData {
     pub version_number: i32,
     pub version_name: String,
     pub log_tag: Option<String>,
+    pub native_library: String,
     pub native_library_path: String,
     pub metadata: Vec<MetadataData>,
     pub all_instances: Vec<String>,

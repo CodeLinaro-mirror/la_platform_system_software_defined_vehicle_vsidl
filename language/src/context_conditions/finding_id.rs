@@ -230,6 +230,10 @@ macro_rules! finding_ids {
             E41E: (0x41E, QosTopicPublisherMissing),
             /// If a health block exists for a service bundle, the service bundle must contain a publisher that references the message with the fully-qualified name com.android.sdv.health.ServiceHeartbeat
             E41F: (0x41F, HealthPublisherMissing),
+            /// Service bundle manifest defines both 'native_library' and 'native_library_path'
+            E420: (0x420, ManifestNativeLibraryExclusive),
+            /// prebuilt_etc names must follow Soong naming rules
+            E421: (0x421, PrebuiltEtcNaming),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

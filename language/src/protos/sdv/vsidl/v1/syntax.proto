@@ -279,6 +279,8 @@ message Apex {
     optional Resource scheduling = 15;
     // Optional. Custom metadata.
     repeated Metadata metadata = 16;
+    // Optional. Soong module of the native library.
+    optional string native_library = 17;
 
     // Parsing metadata that describes where the syntax element was found in the
     // input. Do not fill fields of this type manually.
@@ -289,17 +291,22 @@ message Apex {
     Span version_name_span = 10004;
     Span log_tag_span = 10005;
     Span native_library_path_span = 10006;
+    Span native_library_span = 10017;
   }
 
   // Required. Name of the APEX.
   string name = 1;
   // List of service bundles included in the APEX.
   repeated ServiceBundleManifest service_bundle_manifest = 2;
+  // Optional. List of additional 'prebuilt_etc' Soong modules to add to the
+  // APEX.
+  repeated string prebuilt_etc = 3;
 
   // Parsing metadata that describes where the syntax element was found in the
   // input. Do not fill fields of this type manually.
   Span span = 10000;
   Span name_span = 10001;
+  repeated Span prebuilt_etc_span = 10003;
 }
 
 // Defines a host (runtime architecture)

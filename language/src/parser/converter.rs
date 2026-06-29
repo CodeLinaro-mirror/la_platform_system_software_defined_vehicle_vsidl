@@ -458,6 +458,11 @@ pub fn convert_to_apex(pair: Pair<Rule>, file_path: &str) -> Result<Apex> {
                 apex.name = unquote(inner.as_str());
                 apex.name_span = proto_span(inner, file_path);
             }
+            Rule::apex_prebuilt_etc => {
+                let inner = get_inner_pair(&item)?;
+                apex.prebuilt_etc.push(unquote(inner.as_str()));
+                apex.prebuilt_etc_span.push(proto_span(inner, file_path).unwrap());
+            }
             Rule::apex_service_bundle_manifest => {
                 apex.service_bundle_manifest
                     .push(convert_to_apex_service_bundle_manifest(item, file_path)?);
@@ -515,6 +520,11 @@ pub fn convert_to_apex_service_bundle_manifest(
                 let inner = get_inner_pair(&item)?;
                 manifest.log_tag = Some(unquote(inner.as_str()));
                 manifest.log_tag_span = proto_span(inner, file_path);
+            }
+            Rule::apex_service_bundle_manifest_native_library => {
+                let inner = get_inner_pair(&item)?;
+                manifest.native_library = Some(unquote(inner.as_str()));
+                manifest.native_library_span = proto_span(inner, file_path);
             }
             Rule::apex_service_bundle_manifest_native_library_path => {
                 let inner = get_inner_pair(&item)?;

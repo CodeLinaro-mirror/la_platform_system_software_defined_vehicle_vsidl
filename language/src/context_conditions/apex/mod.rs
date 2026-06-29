@@ -20,3 +20,7 @@ mod name_unique;
 pub use name_unique::ApexNameUnique;
 mod service_bundle_in_apex;
 pub use service_bundle_in_apex::ServiceBundleInApex;
+mod manifest_native_library_exclusive;
+pub use manifest_native_library_exclusive::ManifestNativeLibraryExclusive;
+mod prebuilt_etc_naming;
+pub use prebuilt_etc_naming::PrebuiltEtcNaming;

@@ -606,6 +606,7 @@ vhal_mapping {
 
 apex {
   name: "com.android.sdv.example"
+  prebuilt_etc: "my.custom.soong.prebuilt_etc"
   service_bundle_manifest {
     name: "TireZoneController"
     service_bundle: "TireZoneController"
@@ -616,6 +617,7 @@ apex {
     version_number: 2
     version_name: "2.7.0-beta"
     log_tag: "ta-bundle"
+    native_library: "libtpms_service"
     native_library_path: "lib/libtpms_service.so"
     orchestration {
       src: "configs/orch.textproto"

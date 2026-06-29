@@ -184,6 +184,7 @@ impl VsidlVisitorMut for SpanClearVisitor {
     fn start_visit_apex(&mut self, node: &mut Apex) {
         node.span.clear();
         node.name_span.clear();
+        node.prebuilt_etc_span.clear();
         node.special_fields.clear();
     }
 
@@ -194,6 +195,7 @@ impl VsidlVisitorMut for SpanClearVisitor {
         node.version_number_span.clear();
         node.version_name_span.clear();
         node.log_tag_span.clear();
+        node.native_library_span.clear();
         node.native_library_path_span.clear();
         node.special_fields.clear();
     }

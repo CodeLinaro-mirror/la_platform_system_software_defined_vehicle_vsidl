@@ -845,6 +845,13 @@ impl LanguageConfig {
                     Some("Service bundle to include in the APEX"),
                     false,
                 ),
+                (
+                    "prebuilt_etc",
+                    false,
+                    &[],
+                    Some("'prebuilt_etc' Soong module to add to the APEX"),
+                    false,
+                ),
             ],
             Rule::apex_service_bundle_manifest_body | Rule::apex_service_bundle_manifest => vec![
                 ("name", false, &[], Some("Name of the service bundle"), false),
@@ -858,6 +865,7 @@ impl LanguageConfig {
                 ("version_number", false, &[], Some("Optional version number"), false),
                 ("version_name", false, &[], Some("Optional version name"), false),
                 ("log_tag", false, &[], Some("Optional log tag"), false),
+                ("native_library", false, &[], Some("Soong module of the native library"), false),
                 ("native_library_path", false, &[], Some("Path to the native library"), false),
                 ("orchestration", true, &[], Some("Orchestration configuration"), false),
                 ("authz", true, &[], Some("Access control policy configuration"), false),
@@ -1148,7 +1156,12 @@ impl LanguageConfig {
                 parent,
                 Rule::service_bundle_instance_body | Rule::host_vm_service_bundle_instance
             ),
-            "version_number" | "version_name" | "log_tag" | "native_library_path" => {
+            "prebuilt_etc" => matches!(parent, Rule::apex_body),
+            "version_number"
+            | "version_name"
+            | "log_tag"
+            | "native_library_path"
+            | "native_library" => {
                 matches!(
                     parent,
                     Rule::apex_service_bundle_manifest_body | Rule::apex_service_bundle_manifest

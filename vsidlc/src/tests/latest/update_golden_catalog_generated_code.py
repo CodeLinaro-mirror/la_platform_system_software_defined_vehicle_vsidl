@@ -136,7 +136,7 @@ if __name__ == "__main__":
             output_rs_dir = os.path.join(VSIDLC_GOLDEN_DIR, f"golden_{item}_rs")
             if os.path.exists(output_rs_dir):
                 shutil.rmtree(output_rs_dir)
-            shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated_rs"), output_rs_dir)
+            shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated", "rust"), output_rs_dir)
             shutil.rmtree(VSIDLC_OUTPUT_DIR)
 
             if item == "catalog":
@@ -147,7 +147,7 @@ if __name__ == "__main__":
                 output_rs_dir = os.path.join(VSIDLC_GOLDEN_DIR, f"genrule_golden/{item}")
                 if os.path.exists(output_rs_dir):
                     shutil.rmtree(output_rs_dir)
-                shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated_rs"), output_rs_dir)
+                shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated", "rust"), output_rs_dir)
                 shutil.rmtree(VSIDLC_OUTPUT_DIR)
 
         elif item == "system_graph":

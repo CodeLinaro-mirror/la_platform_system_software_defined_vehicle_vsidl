@@ -37,7 +37,7 @@ use vsidl_v1_parser::SymbolTable;
 use vsidlc_cli::{AndroidBpFileGroups, Cli};
 
 /// Directory name for generated Rust source files.
-pub const GENERATED_RS_SOURCES_DIR: &str = "generated_rs/";
+pub const GENERATED_RS_SOURCES_DIR: &str = "rust";
 /// Directory name for generated service bundle code.
 pub const SERVICE_BUNDLES_DIR: &str = "service_bundles";
 /// Directory name for generated RPC code.

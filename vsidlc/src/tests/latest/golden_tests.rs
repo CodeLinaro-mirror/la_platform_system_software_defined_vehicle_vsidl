@@ -112,8 +112,12 @@ fn run_golden_test(
     rename_generated_files(&output_dir.to_path_buf())?;
 
     // Compare generated files with golden files
-    let actual_output_dir =
-        if let Some(sub_dir) = compare_sub_dir { output_dir.join(sub_dir) } else { output_dir };
+    let actual_output_dir = output_dir.join("generated");
+    let actual_output_dir = if let Some(sub_dir) = compare_sub_dir {
+        actual_output_dir.join(sub_dir)
+    } else {
+        actual_output_dir
+    };
     compare_directories(&golden_dir, &actual_output_dir)?;
 
     Ok(())
@@ -514,7 +518,7 @@ mod test {
                 dep,
                 golden_dir,
                 GOLDEN_TEST_RUST_OUTPUT_DIR,
-                Some("generated_rs"),
+                Some("rust"),
                 &["--no-genrule"],
             );
             assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
@@ -533,7 +537,7 @@ mod test {
                 dep,
                 golden_dir,
                 GOLDEN_TEST_GENRULE_OUTPUT_DIR,
-                Some("generated_rs"),
+                Some("rust"),
                 &[],
             );
             assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
@@ -570,13 +574,13 @@ mod test {
             "",
             golden_dir,
             output_dir,
-            Some("generated_rs"),
+            Some("rust"),
             &["--no-genrule", "--save-symbol-table"],
         );
         assert!(result.is_ok(), "{}: {:?}", GOLDEN_TEST_UPDATE_MESSAGE, result.err());
 
         // 2. Verify symbol_table.json was created
-        let symbol_table_path = Path::new(output_dir).join("symbol_table.json");
+        let symbol_table_path = Path::new(output_dir).join("generated").join("symbol_table.json");
         assert!(symbol_table_path.exists(), "symbol_table.json not found");
 
         // 3. Run with --load-symbol-table
@@ -586,7 +590,7 @@ mod test {
             "",
             golden_dir,
             output_dir_2,
-            Some("generated_rs"),
+            Some("rust"),
             &["--no-genrule", "--load-symbol-table", symbol_table_path.to_str().unwrap()],
         );
         assert!(result.is_ok(), "{}: {:?}", GOLDEN_TEST_UPDATE_MESSAGE, result.err());
@@ -632,16 +636,16 @@ mod test {
 
         // THEN files are written with current timestamp
         let generated_android_bp = Path::new(
-            "./duplicate_write_test/generated_rs/service_bundles/sdv/golden/golden_tire_alert/Android.bp",
+            "./duplicate_write_test/generated/rust/service_bundles/sdv/golden/golden_tire_alert/Android.bp",
         );
-        let generated_rs = Path::new(
-            "./duplicate_write_test/generated_rs/service_bundles/sdv/golden/golden_tire_alert/service_bundle.rs",
+        let rust = Path::new(
+            "./duplicate_write_test/generated/rust/service_bundles/sdv/golden/golden_tire_alert/service_bundle.rs",
         );
         let initial_timestamp_android_bp = fs::metadata(generated_android_bp)
             .expect("Failed to get metadata")
             .modified()
             .expect("Failed to get modified time");
-        let initial_timestamp_rs = fs::metadata(generated_rs)
+        let initial_timestamp_rs = fs::metadata(rust)
             .expect("Failed to get metadata")
             .modified()
             .expect("Failed to get modified time");
@@ -657,7 +661,7 @@ mod test {
             .expect("Failed to get metadata")
             .modified()
             .expect("Failed to get modified time");
-        let final_timestamp_rs = fs::metadata(generated_rs)
+        let final_timestamp_rs = fs::metadata(rust)
             .expect("Failed to get metadata")
             .modified()
             .expect("Failed to get modified time");

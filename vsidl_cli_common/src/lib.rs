@@ -56,7 +56,7 @@ pub struct Cli {
     #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"])]
     pub catalog_path: Option<PathBuf>,
 
-    /// Path to parent directory of `generated_rs` folder in which generated files are placed.
+    /// Path to parent directory of `generated` folder in which generated files are placed.
     #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"])]
     pub output_path: Option<PathBuf>,
 
@@ -66,7 +66,7 @@ pub struct Cli {
     #[arg(short, long, num_args(0..=1), default_missing_value = ".")]
     pub recursive: Option<PathBuf>,
 
-    /// Remove the `output_path/generated_rs` directory before generating new files.
+    /// Remove the `<OUTPUT_PATH>/generated` directory before generating new files.
     #[arg(short, long)]
     pub purge: bool,
 
@@ -380,10 +380,10 @@ pub struct VsidlcCommonCli {
     /// Path to catalog directory, i.e., the directory that contains .vsidl files
     pub catalog_path: PathBuf,
 
-    /// Path to parent directory of `generated_rs` folder in which generated files are placed.
+    /// Path to parent directory of `generated` folder in which generated files are placed.
     pub output_path: PathBuf,
 
-    /// Remove the `output_path/generated_rs` directory before generating new files.
+    /// Remove the `<OUTPUT_PATH>/generated` directory before generating new files.
     pub purge: bool,
 
     /// Ignore context condition findings with the given IDs

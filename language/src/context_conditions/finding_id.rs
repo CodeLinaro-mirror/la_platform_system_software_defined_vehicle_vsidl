@@ -248,6 +248,8 @@ macro_rules! finding_ids {
             E421: (0x421, PrebuiltEtcNaming),
             /// SOME/IP identifier exceeds its bit limit.
             E422: (0x422, SomeIpIdentifierLimit),
+            /// SOME/IP invalid message mapping option or field configuration.
+            E423: (0x423, SomeIpInvalidMessageMapping),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),

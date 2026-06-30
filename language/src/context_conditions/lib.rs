@@ -224,3 +224,6 @@ pub use rpc_channel_unique_per_service::RpcChannelUniquePerService;
 
 mod someip_service_instance_unique;
 pub use someip_service_instance_unique::SomeIpServiceInstanceUnique;
+
+mod someip_message_mapping_invalid;
+pub use someip_message_mapping_invalid::SomeIpInvalidMessageMapping;

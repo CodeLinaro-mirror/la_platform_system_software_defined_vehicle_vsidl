@@ -533,6 +533,10 @@ impl ContextConditionChecker {
             .add_context_condition(
                 SymbolTableState::Linked,
                 Box::new(orchestration::OrchestrationInstanceNeverStarted::default()),
+            )
+            .add_context_condition(
+                SymbolTableState::Linked,
+                Box::new(orchestration::OrchestrationGroupEmpty::default()),
             );
         }
     }

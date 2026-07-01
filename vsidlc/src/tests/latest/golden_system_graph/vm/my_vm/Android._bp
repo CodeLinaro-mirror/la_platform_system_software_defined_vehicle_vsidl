@@ -29,5 +29,8 @@ prebuilt_etc {
 prebuilt_etc {
     name: "vm_my_vm_vsidl_config",
     src: "vsidl-config.binpb",
-    filename: "vsidl-config.binpb",
+    filename: "vm_my_vm_vsidl_config.binpb",
+    // taken from const VSIDL_CONFIG_DIR
+    // in vsidl/provider/clientlib/src/vsidl_provider.rs
+    relative_install_path: "vsidl_v1/vsidl_config",
 }

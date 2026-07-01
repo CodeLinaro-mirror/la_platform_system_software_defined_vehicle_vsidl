@@ -85,46 +85,6 @@ impl ServiceBundle for {{service_bundle_name}}ServiceBundle {
     }
 }
 
-{{#if subscriptions}}
-/// Waits until a publisher for the given `descriptor` becomes available.
-///
-/// This function creates a registration event stream and waits for the first
-/// `Availability::Available` event, indicating that a publisher is ready.
-/// It can be used to synchronize a subscriber with a publisher, ensuring
-/// the publisher is active before attempting to subscribe.
-///
-/// # Arguments
-/// * `comms` - A reference to the `Communicate` trait object for middleware communication.
-/// * `descriptor` - The subscription descriptor to wait for.
-pub async fn wait_for_publisher_to_be_available<Proto: protobuf::Message + Debug>(
-    comms: &dyn Communicate,
-    descriptor: &clientlib::SubscriberDescriptor<Proto>,
-) -> SdvResult<()> {
-    debug!("Waiting for publisher {descriptor:#?}");
-    let mut event_stream = clientlib::create_registration_event_stream(comms, descriptor)
-        .await
-        .map_err(|e| {
-            error!("unable to generate a registration event: {e:?}");
-            e
-        })?;
-
-    loop {
-        debug!("Waiting for publisher loop.");
-        match event_stream.next().await {
-            Some(Availability::Available) => break, // Subscription topic registered.
-            Some(Availability::Unavailable) => {
-                debug!("Still waiting for publisher...");
-            } // Topic unregistered (ignore for now).
-            None => {
-                debug!("Stream terminated.");
-                break;
-            } // Stream termination.
-        }
-    }
-    debug!("Publisher found");
-    Ok(())
-}
-{{/if}}
 
 async fn sdv_main(
     comms: Arc<dyn Communicate>,
@@ -168,12 +128,10 @@ async fn sdv_main(
     {{#each subscriptions}}
     {{#each this.1}}
     let variant = sdv_mw_rs_{{snake_case @root.package_name}}_{{snake_case ../../service_bundle_name}}::SubscriberDescriptors::<{{../this.0.unit_type.proto_type_name}}>::{{upper_snake_case this.channel_name}};
-    if wait_for_publisher_to_be_available(comms.as_ref(), variant).await.is_ok() {
-        if let Ok(observer) = clientlib::create_observer(comms.as_ref(), variant, &sdv::mw::SubscribeOptions::default()).await {
-            futures_join_set.spawn(handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case this.channel_name}}_observer(observer));
-        } else {
-            error!("Failed to create observer {{../this.0.unit_type.proto_type_name}}#{{upper_snake_case this.channel_name}}");
-        }
+    if let Ok(observer) = clientlib::create_observer(comms.as_ref(), variant, &sdv::mw::SubscribeOptions::default()).await {
+        futures_join_set.spawn(handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case this.channel_name}}_observer(observer));
+    } else {
+        error!("Failed to create observer {{../this.0.unit_type.proto_type_name}}#{{upper_snake_case this.channel_name}}");
     }
     {{/each}}
     {{/each}}

@@ -38,3 +38,5 @@ mod instance_no_group_no_orch;
 pub use instance_no_group_no_orch::OrchestrationInstanceNoGroupNoOrch;
 mod instance_never_started;
 pub use instance_never_started::OrchestrationInstanceNeverStarted;
+mod group_empty;
+pub use group_empty::OrchestrationGroupEmpty;

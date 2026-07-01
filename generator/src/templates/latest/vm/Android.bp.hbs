@@ -57,5 +57,8 @@ prebuilt_etc {
     {{else}}
     src: "vsidl-config.binpb",
     {{/if}}
-    filename: "vsidl-config.binpb",
+    filename: "vm_{{snake_case vm_name}}_vsidl_config.binpb",
+    // taken from const VSIDL_CONFIG_DIR
+    // in vsidl/provider/clientlib/src/vsidl_provider.rs
+    relative_install_path: "vsidl_v1/vsidl_config",
 }

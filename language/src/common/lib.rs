@@ -46,6 +46,7 @@ pub use vsidl_v1_visitors::convert_pdk29_to_soa::ConvertPdk29ToSOA;
 pub use vsidl_v1_visitors::detect_input_version::DetectInputVersion;
 pub use vsidl_v1_visitors::hide_channel_syntax::HideChannelSyntax;
 pub use vsidl_v1_visitors::hide_pdk29_syntax::HidePdk29Syntax;
+pub use vsidl_v1_visitors::hide_someip_v2_syntax::HideSomeIpV2Syntax;
 pub use vsidl_v1_visitors::implicit_service_bundle_manifest_name::ImplicitServiceBundleManifestName;
 pub use vsidl_v1_visitors::remove_non_google_options;
 pub use vsidl_v1_visitors::visitor::{AstNode, VsidlVisitor};

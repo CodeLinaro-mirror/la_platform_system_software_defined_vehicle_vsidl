@@ -53,6 +53,7 @@ rust_test_host {
         "libvsidl_v1_pest_parser",
         "libvsidl_v1_test_data",
         "libvsidl_v1_common",
+        "libsdv_vsidl_flags",
     ],
     data: [
         ":vsidl_v1_test_all_files",

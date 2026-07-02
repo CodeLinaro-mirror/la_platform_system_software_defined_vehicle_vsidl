@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use vsidl_v1::syntax::VsidlEntry;
 use vsidl_v1_pest_parser::{
     converter,
-    pest_parser::{Rule, VsidlParser},
+    vsidl_parser::{Rule, VsidlParser},
 };
 
 use vsidl_v1_common::android_bp::{extract_android_bp_filegroup, extract_android_bp_info};

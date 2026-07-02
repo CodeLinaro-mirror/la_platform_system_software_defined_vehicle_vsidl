@@ -25,7 +25,7 @@ use vsidl_v1_parser::converter::{
     convert_to_subscriber,
 };
 use vsidl_v1_parser::file_provider::FileProvider;
-use vsidl_v1_parser::pest_parser::Rule;
+use vsidl_v1_parser::vsidl_parser::Rule;
 
 pub(crate) fn folding_ranges(
     params: FoldingRangeParams,

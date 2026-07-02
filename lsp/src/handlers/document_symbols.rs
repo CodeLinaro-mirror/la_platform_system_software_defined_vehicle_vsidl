@@ -20,7 +20,7 @@ use crate::utils::convert_line_col_1_based_to_0_based_index;
 use anyhow::anyhow;
 use lsp_types::{DocumentSymbol, DocumentSymbolParams, Position, Range, SymbolKind, Url};
 use vsidl_v1_parser::file_provider::FileProvider;
-use vsidl_v1_parser::pest_parser::Rule;
+use vsidl_v1_parser::vsidl_parser::Rule;
 
 pub(crate) fn handle_document_symbols(
     params: DocumentSymbolParams,

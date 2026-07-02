@@ -19,7 +19,7 @@
 
 use crate::DetailedError;
 use crate::parse_number::parse_string;
-use crate::pest_parser::Rule;
+use crate::vsidl_parser::Rule;
 use anyhow::{Result, anyhow};
 use pest::iterators::Pair;
 use protobuf::MessageField;
@@ -2873,7 +2873,7 @@ pub fn convert_to_vhal_vehicle_area_config(
 #[cfg(test)]
 mod test {
     use crate::converter;
-    use crate::pest_parser::{Rule, VsidlParser};
+    use crate::vsidl_parser::{Rule, VsidlParser};
     use pest::Parser;
     use vsidl_v1_common::visitors::span_clear_visitor::SpanClearVisitor;
     use vsidl_v1_common::visitors::visitor_mut::AstNodeMut;

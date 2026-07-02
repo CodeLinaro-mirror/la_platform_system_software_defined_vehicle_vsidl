@@ -18,8 +18,8 @@ pub mod converter;
 pub mod converter_proto;
 pub mod formatter;
 pub mod parse_number;
-pub mod pest_parser;
 pub mod proto_parser;
+pub mod vsidl_parser;
 
 use std::path::PathBuf;
 

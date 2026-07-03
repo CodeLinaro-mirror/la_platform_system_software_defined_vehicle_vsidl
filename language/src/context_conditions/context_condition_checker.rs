@@ -393,6 +393,10 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(orchestration::ConditionTypos::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(ServiceUnitNameTooLong::default()),
         )
         .add_context_condition(

@@ -26,6 +26,7 @@ package sdv.runtime.v1;
 
 import "google/protobuf/descriptor.proto";
 import "sdv/someip/v1/someip.proto";
+import "sdv/someip/v2/id_mapping.proto";
 
 // Runtime configuration that provides metadata about the included SDV Unit
 // Types
@@ -109,4 +110,6 @@ message VsidlRuntimeConfig {
 // subscribe and publish to DT topics.
 message SomeipRuntimeConfig {
   repeated sdv.someip.v1.SomeIpMapping some_ip_mapping = 1;
+  repeated sdv.someip.v2.SomeIpToSdv someip_to_sdv = 2;
+  repeated sdv.someip.v2.SdvToSomeIp sdv_to_someip = 3;
 }

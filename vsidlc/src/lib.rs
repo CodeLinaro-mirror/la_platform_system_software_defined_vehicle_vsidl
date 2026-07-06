@@ -183,7 +183,10 @@ pub fn execute(cli: Cli) -> anyhow::Result<()> {
     run_compiler(cli)
 }
 
-fn run_compiler(cli: Cli) -> anyhow::Result<()> {
+fn run_compiler(mut cli: Cli) -> anyhow::Result<()> {
+    if let Some(ref mut out) = cli.output_path {
+        *out = out.join("generated");
+    }
     let catalog_path: PathBuf = cli.catalog_path.clone().unwrap_or_default();
     eprintln!("Parsing catalog from folder '{}'.", &catalog_path.display());
 

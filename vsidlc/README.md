@@ -25,7 +25,7 @@ APIs. `vsidlc` recursively goes through the catalog folder and parses both
 *   From `.vsidl` files it reads service bundle definitions.
 
 Based on the found files, Rust middleware code is generated into the specified
-`output` folder with the path `output/generated_rs`.
+`--output-path` folder with the path `<OUTPUT_PATH>/generated`.
 
 ## Building VSIDLC
 
@@ -46,7 +46,7 @@ Options:
       .vsidl files
 
   -o, --output-path <OUTPUT_PATH>
-      Path to parent directory of `generated_rs` folder in which
+      Path to parent directory of `generated` folder in which
       generated files are placed
 
   -r, --recursive [<RECURSIVE>]
@@ -55,7 +55,7 @@ Options:
       If no path is provided, the current working directory is used.
 
   -p, --purge
-      Remove the `output_path/generated_rs` directory before
+      Remove the `<OUTPUT_PATH>/generated` directory before
       generating new files
 
   -d, --dependency-catalog-path <DEPENDENCY_CATALOG_PATH>...
@@ -106,9 +106,9 @@ The following commands will:
 
 1.  Navigate to the directory of the `stable` example VSIDL project.
 1.  Use `./catalog/` as the input directory for `.vsidl` and `.proto` files.
-1.  If the `./generated_rs` directory exists, it will be deleted before
-    generating code.
-1.  Generate Rust code in the `./generated_rs` directory.
+1.  If the `./generated` directory exists, it will be deleted before generating
+    code.
+1.  Generate Rust code and configurations in the `./generated` directory.
 
 ```bash
 cd $ANDROID_BUILD_TOP/system/software_defined_vehicle/samples/vsidl/stable/

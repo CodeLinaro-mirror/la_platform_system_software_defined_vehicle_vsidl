@@ -32,86 +32,65 @@ macro_rules! define_common_templates {
             ("main_android_bp", include_str!(concat!($prefix, "/main_android_bp.hbs"))),
             (
                 "service_bundle",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/service_bundle.hbs")),
+                include_str!(concat!($prefix, "/rust/service_bundles/service_bundle.hbs")),
             ),
-            (
-                "android_bp",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/android_bp.hbs")),
-            ),
-            ("rpc_service", include_str!(concat!($prefix, "/generated_rs/rpc/rpc_service.hbs"))),
-            ("rpc/android_bp", include_str!(concat!($prefix, "/generated_rs/rpc/android_bp.hbs"))),
+            ("android_bp", include_str!(concat!($prefix, "/rust/service_bundles/android_bp.hbs"))),
+            ("rpc_service", include_str!(concat!($prefix, "/rust/rpc/rpc_service.hbs"))),
+            ("rpc/android_bp", include_str!(concat!($prefix, "/rust/rpc/android_bp.hbs"))),
             /* RPC Service Partials */
-            (
-                "rpc/internal/mod",
-                include_str!(concat!($prefix, "/generated_rs/rpc/internal/mod.hbs")),
-            ),
+            ("rpc/internal/mod", include_str!(concat!($prefix, "/rust/rpc/internal/mod.hbs"))),
             (
                 "rpc/internal/functions/get_method_map",
-                include_str!(concat!(
-                    $prefix,
-                    "/generated_rs/rpc/internal/functions/get_method_map.hbs"
-                )),
+                include_str!(concat!($prefix, "/rust/rpc/internal/functions/get_method_map.hbs")),
             ),
             (
                 "rpc/internal/functions/get_rpc_method_map",
                 include_str!(concat!(
                     $prefix,
-                    "/generated_rs/rpc/internal/functions/get_rpc_method_map.hbs"
+                    "/rust/rpc/internal/functions/get_rpc_method_map.hbs"
                 )),
             ),
             (
                 "rpc/interface/functions/method",
-                include_str!(concat!($prefix, "/generated_rs/rpc/interface/functions/method.hbs")),
+                include_str!(concat!($prefix, "/rust/rpc/interface/functions/method.hbs")),
             ),
             (
                 "rpc/interface/functions/init_server_options",
                 include_str!(concat!(
                     $prefix,
-                    "/generated_rs/rpc/interface/functions/init_server_options.hbs"
+                    "/rust/rpc/interface/functions/init_server_options.hbs"
                 )),
             ),
             (
                 "rpc/client/functions/method",
-                include_str!(concat!($prefix, "/generated_rs/rpc/client/functions/method.hbs")),
+                include_str!(concat!($prefix, "/rust/rpc/client/functions/method.hbs")),
             ),
             (
                 "rpc/impl_rpc_client/functions/new",
-                include_str!(concat!(
-                    $prefix,
-                    "/generated_rs/rpc/impl_rpc_client/functions/new.hbs"
-                )),
+                include_str!(concat!($prefix, "/rust/rpc/impl_rpc_client/functions/new.hbs")),
             ),
             (
                 "rpc/impl_unit_type/unit_type",
-                include_str!(concat!($prefix, "/generated_rs/rpc/impl_unit_type/unit_type.hbs")),
+                include_str!(concat!($prefix, "/rust/rpc/impl_unit_type/unit_type.hbs")),
             ),
-            (
-                "rpc/impl_debug/fmt",
-                include_str!(concat!($prefix, "/generated_rs/rpc/impl_debug/fmt.hbs")),
-            ),
+            ("rpc/impl_debug/fmt", include_str!(concat!($prefix, "/rust/rpc/impl_debug/fmt.hbs"))),
             /* Service Bundle Functions */
             (
                 "service_bundles/functions/new",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/functions/new.hbs")),
+                include_str!(concat!($prefix, "/rust/service_bundles/functions/new.hbs")),
             ),
             /* Service Bundle Modules */
             (
                 "service_bundles/publisher/publisher",
-                include_str!(concat!(
-                    $prefix,
-                    "/generated_rs/service_bundles/publisher/publisher.hbs"
-                )),
+                include_str!(concat!($prefix, "/rust/service_bundles/publisher/publisher.hbs")),
             ),
             (
                 "service_bundles/subscriber/subscriber",
-                include_str!(concat!(
-                    $prefix,
-                    "/generated_rs/service_bundles/subscriber/subscriber.hbs"
-                )),
+                include_str!(concat!($prefix, "/rust/service_bundles/subscriber/subscriber.hbs")),
             ),
             (
                 "service_bundles/struct",
-                include_str!(concat!($prefix, "/generated_rs/service_bundles/struct.hbs")),
+                include_str!(concat!($prefix, "/rust/service_bundles/struct.hbs")),
             ),
             /* Diagnostics */
             ("diagnostics", include_str!("../diagnostics/templates/diagnostics.hbs")),
@@ -154,62 +133,60 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
     (
         "service_bundles/publisher/impl_descriptors/impl",
         include_str!(
-            "../templates/latest/generated_rs/service_bundles/publisher/impl_descriptors/impl.hbs"
+            "../templates/latest/rust/service_bundles/publisher/impl_descriptors/impl.hbs"
         ),
     ),
     (
         "service_bundles/publisher/impl_descriptors/functions/get_message_metadata",
         include_str!(
-            "../templates/latest/generated_rs/service_bundles/publisher/impl_descriptors/functions/get_message_metadata.hbs"
+            "../templates/latest/rust/service_bundles/publisher/impl_descriptors/functions/get_message_metadata.hbs"
         ),
     ),
     /* Subscriber Module Impls */
     (
         "service_bundles/subscriber/impl_descriptors/impl",
         include_str!(
-            "../templates/latest/generated_rs/service_bundles/subscriber/impl_descriptors/impl.hbs"
+            "../templates/latest/rust/service_bundles/subscriber/impl_descriptors/impl.hbs"
         ),
     ),
     /* Service Bundle Builder Functions */
     (
         "service_bundles/functions/service_bundle_builder",
         include_str!(
-            "../templates/latest/generated_rs/service_bundles/functions/service_bundle_builder.hbs"
+            "../templates/latest/rust/service_bundles/functions/service_bundle_builder.hbs"
         ),
     ),
     (
         "service_bundles/service_bundle_builder/builder",
-        include_str!(
-            "../templates/latest/generated_rs/service_bundles/service_bundle_builder/builder.hbs"
-        ),
+        include_str!("../templates/latest/rust/service_bundles/service_bundle_builder/builder.hbs"),
     ),
     (
         "service_bundles/service_bundle_builder/functions/set_comms",
         include_str!(
-            "../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/set_comms.hbs"
+            "../templates/latest/rust/service_bundles/service_bundle_builder/functions/set_comms.hbs"
         ),
     ),
     (
         "service_bundles/service_bundle_builder/functions/set_server",
         include_str!(
-            "../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/set_server.hbs"
+            "../templates/latest/rust/service_bundles/service_bundle_builder/functions/set_server.hbs"
         ),
     ),
     (
         "service_bundles/service_bundle_builder/functions/build",
         include_str!(
-            "../templates/latest/generated_rs/service_bundles/service_bundle_builder/functions/build.hbs"
+            "../templates/latest/rust/service_bundles/service_bundle_builder/functions/build.hbs"
         ),
     ),
     /* RPC Client Functions */
     (
         "service_bundles/rpc_client/client",
-        include_str!("../templates/latest/generated_rs/service_bundles/rpc_client/client.hbs"),
+        include_str!("../templates/latest/rust/service_bundles/rpc_client/client.hbs"),
     ),
     (
         "service_bundles/rpc_client/impl_descriptor/impl",
         include_str!(
-            "../templates/latest/generated_rs/service_bundles/rpc_client/impl_descriptor/impl.hbs"
+            "../templates/latest/rust/service_bundles/rpc_client/impl_descriptor/impl.hbs"
         ),
     ),
     (
@@ -240,102 +217,80 @@ const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
     /* Subscriber Module Impls */
     (
         "service_bundles/subscriber/impl_channel/impl",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/subscriber/impl_channel/impl.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/subscriber/impl_channel/impl.hbs"),
     ),
     /* Publisher Module Impl Functions */
     (
         "service_bundles/publisher/impl_channel/impl",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/publisher/impl_channel/impl.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/publisher/impl_channel/impl.hbs"),
     ),
     (
         "service_bundles/publisher/impl_metadata/impl",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/publisher/impl_metadata/impl.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/publisher/impl_metadata/impl.hbs"),
     ),
     (
         "service_bundles/publisher/impl_metadata/functions/get_message_metadata",
         include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/publisher/impl_metadata/functions/get_message_metadata.hbs"
+            "../templates/pdk29/rust/service_bundles/publisher/impl_metadata/functions/get_message_metadata.hbs"
         ),
     ),
     (
         "service_bundles/functions/take_publisher",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/take_publisher.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/functions/take_publisher.hbs"),
     ),
     (
         "service_bundles/unit_type/unit_type",
-        include_str!("../templates/pdk29/generated_rs/service_bundles/unit_type/unit_type.hbs"),
+        include_str!("../templates/pdk29/rust/service_bundles/unit_type/unit_type.hbs"),
     ),
     (
         "service_bundles/functions/add_server",
-        include_str!("../templates/pdk29/generated_rs/service_bundles/functions/add_server.hbs"),
+        include_str!("../templates/pdk29/rust/service_bundles/functions/add_server.hbs"),
     ),
     (
         "service_bundles/functions/create_rpc_client",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/create_rpc_client.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/functions/create_rpc_client.hbs"),
     ),
     (
         "service_bundles/functions/create_server_registration_event_stream",
         include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/create_server_registration_event_stream.hbs"
+            "../templates/pdk29/rust/service_bundles/functions/create_server_registration_event_stream.hbs"
         ),
     ),
     (
         "service_bundles/functions/create_subscriber",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/create_subscriber.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/functions/create_subscriber.hbs"),
     ),
     (
         "service_bundles/functions/create_observer",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/create_observer.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/functions/create_observer.hbs"),
     ),
     (
         "service_bundles/functions/create_history",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/create_history.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/functions/create_history.hbs"),
     ),
     (
         "service_bundles/functions/create_instant_reader",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/create_instant_reader.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/functions/create_instant_reader.hbs"),
     ),
     (
         "service_bundles/functions/find_publication",
-        include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/find_publication.hbs"
-        ),
+        include_str!("../templates/pdk29/rust/service_bundles/functions/find_publication.hbs"),
     ),
     (
         "service_bundles/functions/create_registration_event_stream",
         include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/create_registration_event_stream.hbs"
+            "../templates/pdk29/rust/service_bundles/functions/create_registration_event_stream.hbs"
         ),
     ),
     (
         "service_bundles/functions/fill_publication_channels",
         include_str!(
-            "../templates/pdk29/generated_rs/service_bundles/functions/fill_publication_channels.hbs"
+            "../templates/pdk29/rust/service_bundles/functions/fill_publication_channels.hbs"
         ),
     ),
     (
         "service_bundles/subscriber/impl_metadata/impl",
-        include_str!(
-            "../templates/pdk29//generated_rs/service_bundles/subscriber/impl_metadata/impl.hbs"
-        ),
+        include_str!("../templates/pdk29//rust/service_bundles/subscriber/impl_metadata/impl.hbs"),
     ),
     (
         "service_bundle_configs_android_bp",

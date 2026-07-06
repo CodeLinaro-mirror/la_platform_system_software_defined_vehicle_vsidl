@@ -123,3 +123,107 @@ impl SomeIpRpcClientSymbol {
         symbol_table.get_rpc_channel_symbol(&self.channel.clone().unwrap()).unwrap()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::symbol_table_creator::SymbolTableCreator;
+    use crate::symbol_table_linker::SymbolTableLinker;
+    use vsidl_v1::id_mapping::sdv_to_some_ip::ChannelToSomeIpMapping;
+    use vsidl_v1::id_mapping::{MethodMapping, SdvToSomeIp};
+    use vsidl_v1_common::{AstNode, Catalog};
+
+    fn setup_test() -> (SymbolTable, SomeIpRpcClientSymbol) {
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+        ]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        let mut channel_mapping = ChannelToSomeIpMapping::new();
+        channel_mapping.service = "sdv.test.PlaceholderRpc".to_string();
+        channel_mapping.channel = "ONE".to_string();
+        let mut client_method_mapping = MethodMapping::new();
+        client_method_mapping.name = "my_rpc".to_string();
+        client_method_mapping.service_arg_mapping = Some("sdv.test.PlaceholderRequest".to_string());
+        client_method_mapping.service_return_mapping =
+            Some("sdv.test.PlaceholderResponse".to_string());
+        channel_mapping.method.push(client_method_mapping);
+
+        let mut sdv_to_someip = SdvToSomeIp::new();
+        sdv_to_someip.client.push(channel_mapping);
+        vsidl_entry.1.sdv_to_someip.push(sdv_to_someip);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table().clone();
+        let client_symbol = symbol_table.get_all_someip_client_symbols()[0].clone();
+        (symbol_table, client_symbol)
+    }
+
+    #[test]
+    fn test_someip_client_symbol() {
+        let (symbol_table, client) = setup_test();
+        assert_eq!(client.ast_node.service, "sdv.test.PlaceholderRpc");
+        assert_eq!(client.ast_node.channel, "ONE");
+
+        let service = client.service(&symbol_table);
+        assert_eq!(service.full_name(&symbol_table), "sdv.test.PlaceholderRpc");
+
+        if !symbol_table.uses_pdk29() {
+            let channel = client.channel(&symbol_table);
+            assert_eq!(channel.name(), "ONE");
+        }
+
+        let mappings = client.method_message_mappings(&symbol_table);
+        assert_eq!(mappings.len(), 1);
+        let (input, output) = mappings.get("my_rpc").unwrap();
+        assert_eq!(input.full_name(&symbol_table), "sdv.test.PlaceholderRequest");
+        assert_eq!(output.full_name(&symbol_table), "sdv.test.PlaceholderResponse");
+    }
+
+    #[test]
+    fn test_someip_client_symbol_implicit_message_mapping() {
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+        ]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        let mut channel_mapping = ChannelToSomeIpMapping::new();
+        channel_mapping.service = "sdv.test.PlaceholderRpc".to_string();
+        channel_mapping.channel = "ONE".to_string();
+        let mut client_method_mapping = MethodMapping::new();
+        client_method_mapping.name = "my_rpc".to_string();
+        client_method_mapping.service_arg_mapping = None;
+        client_method_mapping.service_return_mapping = None;
+        channel_mapping.method.push(client_method_mapping);
+
+        let mut sdv_to_someip = SdvToSomeIp::new();
+        sdv_to_someip.client.push(channel_mapping);
+        vsidl_entry.1.sdv_to_someip.push(sdv_to_someip);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table();
+        let client = &symbol_table.get_all_someip_client_symbols()[0];
+
+        let mappings = client.method_message_mappings(symbol_table);
+        assert_eq!(mappings.len(), 1);
+        let (input, output) = mappings.get("my_rpc").unwrap();
+        assert_eq!(input.full_name(symbol_table), "sdv.test.PlaceholderRequest");
+        assert_eq!(output.full_name(symbol_table), "sdv.test.PlaceholderResponse");
+    }
+}

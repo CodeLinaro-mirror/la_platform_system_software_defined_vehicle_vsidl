@@ -104,3 +104,102 @@ impl SomeIpPublisherSymbol {
         symbol_table.get_topic_symbol(&self.topic.clone().unwrap()).unwrap()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::symbol_table_creator::SymbolTableCreator;
+    use crate::symbol_table_linker::SymbolTableLinker;
+    use vsidl_v1::id_mapping::SomeIpToSdv;
+    use vsidl_v1::id_mapping::some_ip_to_sdv::{EventMapping, Publisher};
+    use vsidl_v1_common::{AstNode, Catalog};
+
+    fn setup_test() -> (SymbolTable, SomeIpPublisherSymbol) {
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        let mut publisher = Publisher::new();
+        publisher.message = "Pressure".to_string();
+        publisher.topic = "one".to_string();
+        publisher.capacity = 10;
+        publisher.message_mapping = Some("sdv.test.Pressure".to_string());
+
+        let mut event_mapping = EventMapping::new();
+        event_mapping.publisher = protobuf::MessageField::some(publisher);
+
+        let mut someip_to_sdv = SomeIpToSdv::new();
+        someip_to_sdv.service_id = 0x1000;
+        someip_to_sdv.instance_id = 1;
+        someip_to_sdv.event.push(event_mapping);
+
+        vsidl_entry.1.someip_to_sdv.push(someip_to_sdv);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table().clone();
+        let publisher_symbol = symbol_table.get_all_someip_publisher_symbols()[0].clone();
+        (symbol_table, publisher_symbol)
+    }
+
+    #[test]
+    fn test_someip_publisher_symbol() {
+        let (symbol_table, publisher) = setup_test();
+        assert_eq!(publisher.capacity, 10);
+        assert_eq!(publisher.ast_node.message, "Pressure");
+        assert_eq!(publisher.ast_node.topic, "one");
+
+        let message = publisher.message(&symbol_table);
+        assert_eq!(message.full_name(&symbol_table), "sdv.test.Pressure");
+
+        let message_mapping = publisher.message_mapping(&symbol_table);
+        assert_eq!(message_mapping.full_name(&symbol_table), "sdv.test.Pressure");
+
+        let topic = publisher.topic_symbol(&symbol_table);
+        assert_eq!(topic.name(), "one");
+    }
+
+    #[test]
+    fn test_someip_publisher_symbol_implicit_message_mapping() {
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        let mut publisher = Publisher::new();
+        publisher.message = "Pressure".to_string();
+        publisher.topic = "one".to_string();
+        publisher.capacity = 10;
+        publisher.message_mapping = None;
+
+        let mut event_mapping = EventMapping::new();
+        event_mapping.publisher = protobuf::MessageField::some(publisher);
+
+        let mut someip_to_sdv = SomeIpToSdv::new();
+        someip_to_sdv.service_id = 0x1000;
+        someip_to_sdv.instance_id = 1;
+        someip_to_sdv.event.push(event_mapping);
+
+        vsidl_entry.1.someip_to_sdv.push(someip_to_sdv);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table();
+        let publisher = &symbol_table.get_all_someip_publisher_symbols()[0];
+
+        let message = publisher.message(symbol_table);
+        assert_eq!(message.full_name(symbol_table), "sdv.test.Pressure");
+
+        let message_mapping = publisher.message_mapping(symbol_table);
+        assert_eq!(message_mapping.full_name(symbol_table), "sdv.test.Pressure");
+    }
+}

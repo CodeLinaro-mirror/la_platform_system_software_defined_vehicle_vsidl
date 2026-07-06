@@ -102,3 +102,87 @@ impl SomeIpSubscriberSymbol {
         symbol_table.get_topic_symbol(&self.topic.clone().unwrap()).unwrap()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::symbol_table_creator::SymbolTableCreator;
+    use crate::symbol_table_linker::SymbolTableLinker;
+    use vsidl_v1::id_mapping::SdvToSomeIp;
+    use vsidl_v1::id_mapping::sdv_to_some_ip::TopicToSomeIpMapping;
+    use vsidl_v1_common::{AstNode, Catalog};
+
+    fn setup_test() -> (SymbolTable, SomeIpSubscriberSymbol) {
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        let mut topic_mapping = TopicToSomeIpMapping::new();
+        topic_mapping.message = "Pressure".to_string();
+        topic_mapping.topic = "one".to_string();
+        topic_mapping.message_mapping = Some("sdv.test.Pressure".to_string());
+
+        let mut sdv_to_someip = SdvToSomeIp::new();
+        sdv_to_someip.subscriber.push(topic_mapping);
+        vsidl_entry.1.sdv_to_someip.push(sdv_to_someip);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table().clone();
+        let subscriber_symbol = symbol_table.get_all_someip_subscriber_symbols()[0].clone();
+        (symbol_table, subscriber_symbol)
+    }
+
+    #[test]
+    fn test_someip_subscriber_symbol() {
+        let (symbol_table, subscriber) = setup_test();
+        assert_eq!(subscriber.ast_node.message, "Pressure");
+        assert_eq!(subscriber.ast_node.topic, "one");
+
+        let message = subscriber.message(&symbol_table);
+        assert_eq!(message.full_name(&symbol_table), "sdv.test.Pressure");
+
+        let message_mapping = subscriber.message_mapping(&symbol_table);
+        assert_eq!(message_mapping.full_name(&symbol_table), "sdv.test.Pressure");
+
+        let topic = subscriber.topic_symbol(&symbol_table);
+        assert_eq!(topic.name(), "one");
+    }
+
+    #[test]
+    fn test_someip_subscriber_symbol_implicit_message_mapping() {
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        let mut topic_mapping = TopicToSomeIpMapping::new();
+        topic_mapping.message = "Pressure".to_string();
+        topic_mapping.topic = "one".to_string();
+        topic_mapping.message_mapping = None;
+
+        let mut sdv_to_someip = SdvToSomeIp::new();
+        sdv_to_someip.subscriber.push(topic_mapping);
+        vsidl_entry.1.sdv_to_someip.push(sdv_to_someip);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table();
+        let subscriber = &symbol_table.get_all_someip_subscriber_symbols()[0];
+
+        let message = subscriber.message(symbol_table);
+        assert_eq!(message.full_name(symbol_table), "sdv.test.Pressure");
+
+        let message_mapping = subscriber.message_mapping(symbol_table);
+        assert_eq!(message_mapping.full_name(symbol_table), "sdv.test.Pressure");
+    }
+}

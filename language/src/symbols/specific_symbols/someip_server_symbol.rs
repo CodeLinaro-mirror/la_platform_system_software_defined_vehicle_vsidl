@@ -125,3 +125,113 @@ impl SomeIpRpcServerSymbol {
         symbol_table.get_rpc_channel_symbol(&self.channel.clone().unwrap()).unwrap()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::symbol_table_creator::SymbolTableCreator;
+    use crate::symbol_table_linker::SymbolTableLinker;
+    use vsidl_v1::id_mapping::MethodMapping;
+    use vsidl_v1::id_mapping::SomeIpToSdv;
+    use vsidl_v1::id_mapping::some_ip_to_sdv::RpcMapping;
+    use vsidl_v1_common::{AstNode, Catalog};
+
+    fn setup_test() -> (SymbolTable, SomeIpRpcServerSymbol) {
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+        ]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        let mut rpc_mapping = RpcMapping::new();
+        rpc_mapping.service = "sdv.test.PlaceholderRpc".to_string();
+        rpc_mapping.channel = "ONE".to_string();
+        let mut method_mapping = MethodMapping::new();
+        method_mapping.name = "my_rpc".to_string();
+        method_mapping.service_arg_mapping = Some("sdv.test.PlaceholderRequest".to_string());
+        method_mapping.service_return_mapping = Some("sdv.test.PlaceholderResponse".to_string());
+        rpc_mapping.method.push(method_mapping);
+
+        let mut someip_to_sdv = SomeIpToSdv::new();
+        someip_to_sdv.service_id = 0x1000;
+        someip_to_sdv.instance_id = 1;
+        someip_to_sdv.server.push(rpc_mapping);
+
+        vsidl_entry.1.someip_to_sdv.push(someip_to_sdv);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table().clone();
+        let server_symbol = symbol_table.get_all_someip_server_symbols()[0].clone();
+        (symbol_table, server_symbol)
+    }
+
+    #[test]
+    fn test_someip_server_symbol() {
+        let (symbol_table, server) = setup_test();
+        assert_eq!(server.ast_node.service, "sdv.test.PlaceholderRpc");
+        assert_eq!(server.ast_node.channel, "ONE");
+
+        let service = server.service(&symbol_table);
+        assert_eq!(service.full_name(&symbol_table), "sdv.test.PlaceholderRpc");
+
+        if !symbol_table.uses_pdk29() {
+            let channel = server.channel(&symbol_table);
+            assert_eq!(channel.name(), "ONE");
+        }
+
+        let mappings = server.method_message_mappings(&symbol_table);
+        assert_eq!(mappings.len(), 1);
+        let (input, output) = mappings.get("my_rpc").unwrap();
+        assert_eq!(input.full_name(&symbol_table), "sdv.test.PlaceholderRequest");
+        assert_eq!(output.full_name(&symbol_table), "sdv.test.PlaceholderResponse");
+    }
+
+    #[test]
+    fn test_someip_server_symbol_implicit_message_mapping() {
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+        ]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        let mut rpc_mapping = RpcMapping::new();
+        rpc_mapping.service = "sdv.test.PlaceholderRpc".to_string();
+        rpc_mapping.channel = "ONE".to_string();
+        let mut method_mapping = MethodMapping::new();
+        method_mapping.name = "my_rpc".to_string();
+        method_mapping.service_arg_mapping = None;
+        method_mapping.service_return_mapping = None;
+        rpc_mapping.method.push(method_mapping);
+
+        let mut someip_to_sdv = SomeIpToSdv::new();
+        someip_to_sdv.service_id = 0x1000;
+        someip_to_sdv.instance_id = 1;
+        someip_to_sdv.server.push(rpc_mapping);
+
+        vsidl_entry.1.someip_to_sdv.push(someip_to_sdv);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+        let symbol_table = linker.symbol_table();
+        let server = &symbol_table.get_all_someip_server_symbols()[0];
+
+        let mappings = server.method_message_mappings(symbol_table);
+        assert_eq!(mappings.len(), 1);
+        let (input, output) = mappings.get("my_rpc").unwrap();
+        assert_eq!(input.full_name(symbol_table), "sdv.test.PlaceholderRequest");
+        assert_eq!(output.full_name(symbol_table), "sdv.test.PlaceholderResponse");
+    }
+}

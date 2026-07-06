@@ -51,8 +51,8 @@ rust_binary {
 }
 
 prebuilt_etc {
-    name: "ivi_acl_vsidl_provider_agent_textproto",
-    sub_dir: "sdv_authz_acls/com.android.sdv.vsidl_provider",
+    name: "ivi_permissions_vsidl_provider_agent_textproto",
+    sub_dir: "sdv_authz_policies/com.android.sdv.vsidl_provider",
     src: "ivi_permissions.textproto",
     filename: "Agent.textproto",
 }

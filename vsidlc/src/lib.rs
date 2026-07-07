@@ -54,49 +54,21 @@ use walkdir::{DirEntry, WalkDir};
 fn generate(
     symbol_table: SymbolTable,
     catalog: vsidl_v1_parser::Catalog,
-    vsidlc_common_cli: &VsidlcCommonCli,
     cli: Cli,
     filegroups: AndroidBpFileGroups,
 ) -> anyhow::Result<()> {
-    purge_output_directories(vsidlc_common_cli, &cli)?;
-
     rust::generate_middleware(symbol_table, catalog, &cli, filegroups)
 }
 
-fn purge_output_directories(vsidlc_common_cli: &VsidlcCommonCli, cli: &Cli) -> anyhow::Result<()> {
-    let mut generated_sources_path = vsidlc_common_cli.output_path.clone();
-    generated_sources_path.push(rust::GENERATED_RS_SOURCES_DIR);
-    if generated_sources_path.exists() && vsidlc_common_cli.purge && generated_sources_path.is_dir()
+fn purge_output_directory(vsidlc_common_cli: &VsidlcCommonCli) -> anyhow::Result<()> {
+    let generated_sources_path = vsidlc_common_cli.output_path.clone();
+
+    if vsidlc_common_cli.purge && generated_sources_path.exists() && generated_sources_path.is_dir()
     {
         // Remove the target directory and its contents
         fs::remove_dir_all(generated_sources_path.clone())?;
     }
 
-    if vsidlc_common_cli.purge && cli.apex {
-        let apex_path = vsidlc_common_cli.output_path.join(rust::APEX_DIR);
-        if apex_path.exists() && apex_path.is_dir() {
-            fs::remove_dir_all(apex_path)?;
-        }
-        let vm_path = vsidlc_common_cli.output_path.join(rust::VM_DIR);
-        if vm_path.exists() && vm_path.is_dir() {
-            fs::remove_dir_all(vm_path)?;
-        }
-        let configs_path = vsidlc_common_cli.output_path.join("configs");
-        if configs_path.exists() && configs_path.is_dir() {
-            fs::remove_dir_all(configs_path)?;
-        }
-        let readme_path = vsidlc_common_cli.output_path.join("README.md");
-        if readme_path.exists() && readme_path.is_file() {
-            fs::remove_file(readme_path)?;
-        }
-    }
-
-    if vsidlc_common_cli.purge && cli.services {
-        let services_path = vsidlc_common_cli.output_path.join(rust::SERVICES_DIR);
-        if services_path.exists() && services_path.is_dir() {
-            fs::remove_dir_all(services_path)?;
-        }
-    }
     Ok(())
 }
 
@@ -271,6 +243,8 @@ fn run_compiler(mut cli: Cli) -> anyhow::Result<()> {
     let mut symbol_table = vsidlc_common_cli.create_symbol_table_from_catalog(&catalog)?;
     let filegroups = get_catalog_android_bp(&catalog_path, &catalog.android_bp_files);
 
+    purge_output_directory(&vsidlc_common_cli)?;
+
     if cli.save_symbol_table {
         let mut symbol_table_path = vsidlc_common_cli.output_path.clone();
         symbol_table_path.push("symbol_table.json");
@@ -286,7 +260,7 @@ fn run_compiler(mut cli: Cli) -> anyhow::Result<()> {
         symbol_table = serde_json::from_str(&json)?;
     }
 
-    generate(symbol_table, catalog, &vsidlc_common_cli, cli, filegroups)
+    generate(symbol_table, catalog, cli, filegroups)
 }
 
 fn recursive_execute(cli: Cli) -> anyhow::Result<()> {
@@ -483,63 +457,14 @@ mod tests {
         let vsidlc_common_cli =
             VsidlcCommonCli { output_path: output_path.clone(), purge: true, ..Default::default() };
 
-        let cli = Cli {
-            purge: true,
-            apex: true,
-            services: true,
-            ..Cli::parse_from(["vsidlc", "--catalog-path", ".", "--output-path", "."])
-        };
-
         // WHEN purging
-        purge_output_directories(&vsidlc_common_cli, &cli)?;
+        purge_output_directory(&vsidlc_common_cli)?;
 
         // THEN directories are removed
         assert!(!gen_rs_path.exists());
         assert!(!apex_path.exists());
         assert!(!vm_path.exists());
         assert!(!services_path.exists());
-
-        Ok(())
-    }
-
-    #[test]
-    fn test_purge_output_directories_no_flags() -> anyhow::Result<()> {
-        use rust::{APEX_DIR, GENERATED_RS_SOURCES_DIR, SERVICES_DIR, VM_DIR};
-        use std::fs;
-        use tempfile::TempDir;
-
-        // GIVEN an output directory with some files
-        let temp_dir = TempDir::new()?;
-        let output_path = temp_dir.path().to_path_buf();
-
-        let gen_rs_path = output_path.join(GENERATED_RS_SOURCES_DIR);
-        let apex_path = output_path.join(APEX_DIR);
-        let vm_path = output_path.join(VM_DIR);
-        let services_path = output_path.join(SERVICES_DIR);
-
-        fs::create_dir_all(&gen_rs_path)?;
-        fs::create_dir_all(&apex_path)?;
-        fs::create_dir_all(&vm_path)?;
-        fs::create_dir_all(&services_path)?;
-
-        let vsidlc_common_cli =
-            VsidlcCommonCli { output_path: output_path.clone(), purge: true, ..Default::default() };
-
-        let cli = Cli {
-            purge: true,
-            apex: false,
-            services: false,
-            ..Cli::parse_from(["vsidlc", "--catalog-path", ".", "--output-path", "."])
-        };
-
-        // WHEN purging
-        purge_output_directories(&vsidlc_common_cli, &cli)?;
-
-        // THEN only gen_rs is removed
-        assert!(!gen_rs_path.exists());
-        assert!(apex_path.exists());
-        assert!(vm_path.exists());
-        assert!(services_path.exists());
 
         Ok(())
     }

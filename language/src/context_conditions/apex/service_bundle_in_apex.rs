@@ -16,6 +16,7 @@
 
 use crate::{FindingCollector, FindingId, impl_context_condition_symtab};
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
+use vsidl_v1_symbols::service_bundle_symbol::ServiceBundleSource;
 use vsidl_v1_symbols::specific_symbols::service_bundle_symbol::ServiceBundleSymbol;
 use vsidl_v1_symbols::symbol_table::SymbolTable;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
@@ -44,6 +45,13 @@ impl SymbolTableChecker for ServiceBundleInApex {
 
         // Skip check if no `apex` block is present
         if self.check_disabled {
+            return;
+        }
+
+        // Skip bundles that are not under the control of the current catalog
+        // this especially includes SDV agents that are deployed independently
+        // of VSIDLC
+        if bundle.source == ServiceBundleSource::DEPENDENCY {
             return;
         }
 
@@ -209,6 +217,42 @@ mod tests {
         check.check_linked_symbol_table(linker.symbol_table());
 
         // THEN should not have findings
+        assert!(check.is_ok());
+        assert!(!check.has_findings());
+    }
+
+    #[test]
+    fn test_service_bundle_dependency_ok() {
+        // GIVEN a catalog with an APEX (to enable the check) and a service bundle
+        // that comes from a dependency and is not in an APEX
+        let mut catalog = Catalog::new();
+
+        let mut local_vsidl_entry = VsidlEntry::new();
+        local_vsidl_entry.package = "com.google.local".to_string();
+        let mut apex = Apex::new();
+        apex.name = "some_apex".to_string();
+        local_vsidl_entry.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("local.vsidl"), local_vsidl_entry));
+
+        let mut dep_vsidl_entry = VsidlEntry::new();
+        dep_vsidl_entry.package = "com.google.sdv".to_string();
+
+        let mut bundle = ServiceBundle::new();
+        bundle.name = "MyService".to_string();
+        dep_vsidl_entry.service_bundle.push(bundle);
+
+        catalog.dependencies_vsidl_files.push(dep_vsidl_entry);
+
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        // WHEN executing context condition
+        let mut check = ServiceBundleInApex::default();
+        check.check_linked_symbol_table(linker.symbol_table());
+
+        // THEN should be ok and not have findings
         assert!(check.is_ok());
         assert!(!check.has_findings());
     }

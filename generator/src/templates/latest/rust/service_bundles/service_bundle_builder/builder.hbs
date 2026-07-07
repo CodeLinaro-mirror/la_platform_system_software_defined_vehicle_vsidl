@@ -20,7 +20,7 @@ pub struct {{../service_bundle_name}}Builder {
     comms: Option<std::sync::Arc<dyn sdv::mw::Communicate>>,
     {{#each rpc_servers}}
     server_{{snake_case this.channel}}: Option<std::sync::Arc<dyn {{this.unit_type.crate_name}}::Interface>>,
-    {{/each}} {{! rpc_servers}}
+    {{/each}}
 }
 
 impl {{../service_bundle_name}}Builder {

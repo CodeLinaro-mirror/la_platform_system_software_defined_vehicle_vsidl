@@ -24,7 +24,8 @@ use std::path::{Path, PathBuf};
 
 use vsidl_v1_parser::{
     AndroidBpDanglingFiles, AndroidBpFile, Catalog, ConvertPdk29ToSOA, FindingId,
-    HideChannelSyntax, HidePdk29Syntax, SymbolTable, SymbolTableState, TargetApi,
+    HideChannelSyntax, HidePdk29Syntax, ImplicitServiceBundleManifestName, SymbolTable,
+    SymbolTableState, TargetApi,
 };
 
 const BOLD_RED: &str = "\x1b[1;31m";
@@ -56,7 +57,7 @@ pub struct Cli {
     #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"])]
     pub catalog_path: Option<PathBuf>,
 
-    /// Path to parent directory of `generated_rs` folder in which generated files are placed.
+    /// Path to parent directory of `generated` folder in which generated files are placed.
     #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"])]
     pub output_path: Option<PathBuf>,
 
@@ -66,7 +67,7 @@ pub struct Cli {
     #[arg(short, long, num_args(0..=1), default_missing_value = ".")]
     pub recursive: Option<PathBuf>,
 
-    /// Remove the `output_path/generated_rs` directory before generating new files.
+    /// Remove the `<OUTPUT_PATH>/generated` directory before generating new files.
     #[arg(short, long)]
     pub purge: bool,
 
@@ -380,10 +381,10 @@ pub struct VsidlcCommonCli {
     /// Path to catalog directory, i.e., the directory that contains .vsidl files
     pub catalog_path: PathBuf,
 
-    /// Path to parent directory of `generated_rs` folder in which generated files are placed.
+    /// Path to parent directory of `generated` folder in which generated files are placed.
     pub output_path: PathBuf,
 
-    /// Remove the `output_path/generated_rs` directory before generating new files.
+    /// Remove the `<OUTPUT_PATH>/generated` directory before generating new files.
     pub purge: bool,
 
     /// Ignore context condition findings with the given IDs
@@ -460,7 +461,7 @@ impl VsidlcCommonCli {
                 .unwrap_or_else(|| vsidl_v1_parser::get_vsidl_syntax_default_path().unwrap())
                 .as_path(),
         )?;
-        self.apply_target_api_visitors(&mut catalog);
+        self.apply_ast_transformations(&mut catalog);
         Ok((catalog, warnings))
     }
 
@@ -486,11 +487,13 @@ impl VsidlcCommonCli {
                 .unwrap_or_else(|| vsidl_v1_parser::get_vsidl_syntax_default_path().unwrap())
                 .as_path(),
         )?;
-        self.apply_target_api_visitors(&mut catalog);
+        self.apply_ast_transformations(&mut catalog);
         Ok((catalog, warnings))
     }
 
-    fn apply_target_api_visitors(&self, catalog: &mut Catalog) {
+    fn apply_ast_transformations(&self, catalog: &mut Catalog) {
+        ImplicitServiceBundleManifestName::traverse(catalog);
+
         match self.target_api.as_str() {
             "pdk29" => {
                 ConvertPdk29ToSOA::traverse(catalog);

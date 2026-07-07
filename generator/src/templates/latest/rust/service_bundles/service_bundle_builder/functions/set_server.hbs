@@ -13,18 +13,13 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 --}}
-
-#[derive(Clone, Default)]
-/// builder for {{../service_bundle_name}}
-pub struct {{../service_bundle_name}}Builder {
-    comms: Option<std::sync::Arc<dyn sdv::mw::Communicate>>,
-    {{#each rpc_servers}}
-    server_{{snake_case this.channel}}: Option<std::sync::Arc<dyn {{this.unit_type.crate_name}}::Interface>>,
-    {{/each}} {{! rpc_servers}}
+{{#each rpc_servers}}
+/// Sets the server implementation for the `{{snake_case this.channel}}` service.
+///
+/// # Arguments
+/// * `server` - An `Arc` containing the implementation of the `Interface` trait.
+pub fn set_server_{{snake_case this.channel}}(mut self, server: std::sync::Arc<dyn {{this.unit_type.crate_name}}::Interface>) -> Self {
+    self.server_{{snake_case this.channel}} = Some(server);
+    self
 }
-
-impl {{../service_bundle_name}}Builder {
-    {{> service_bundles/service_bundle_builder/functions/set_comms}}
-    {{> service_bundles/service_bundle_builder/functions/set_server}}
-    {{> service_bundles/service_bundle_builder/functions/build}}
-}
+{{/each}}

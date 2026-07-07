@@ -30,9 +30,9 @@ use vsidl_v1::span::Span;
 use vsidl_v1_parser::AstNode;
 use vsidl_v1_parser::converter::convert_to_vsidl_entry;
 use vsidl_v1_parser::file_provider::FileProvider;
-use vsidl_v1_parser::pest_parser::{Rule, format_pest_error};
 use vsidl_v1_parser::visitors::keyword_converter::KeywordConverter;
 use vsidl_v1_parser::visitors::visitor_mut::AstNodeMut;
+use vsidl_v1_parser::vsidl_parser::{Rule, format_pest_error};
 use vsidl_v1_parser::{
     DetailedError, Finding, FindingId, FindingSeverity, SymbolTableCreator, SymbolTableLinker,
     SymbolTableState,
@@ -206,7 +206,7 @@ impl<'a> DiagnosticSession<'a> {
                 let Some(pair) = pairs.next() else {
                     return Ok(Some(Some(true))); // Empty file or something similar
                 };
-                let warnings = vsidl_v1_parser::pest_parser::validate_no_duplicates(
+                let warnings = vsidl_v1_parser::vsidl_parser::validate_no_duplicates(
                     pair.clone(),
                     abs_path.to_str().unwrap_or_default(),
                 );

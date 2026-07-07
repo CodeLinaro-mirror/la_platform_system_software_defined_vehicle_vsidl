@@ -31,7 +31,7 @@ use vsidl_v1_parser::Scope;
 use vsidl_v1_parser::SymbolTable;
 use vsidl_v1_parser::file_provider::FileProvider;
 use vsidl_v1_parser::line_col_to_offset;
-use vsidl_v1_parser::pest_parser::Rule;
+use vsidl_v1_parser::vsidl_parser::Rule;
 use walkdir::WalkDir;
 
 /// Handles a textDocument/completion request.
@@ -153,7 +153,7 @@ impl LanguageConfig {
                 (
                     "apex",
                     true,
-                    &["name"],
+                    &[],
                     Some("Defines an APEX package containing service bundles"),
                     false,
                 ),

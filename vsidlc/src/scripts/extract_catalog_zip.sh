@@ -63,7 +63,7 @@ if [ "$1" == "--service-bundle" ]; then
     SERVICE_BUNDLE_SNAKE_CASE=$(to_snake_case "$SERVICE_BUNDLE_NAME")
 
     # Construct the file path inside the zip
-    SERVICE_BUNDLE_PATH="generated_rs/service_bundles/${PACKAGE_PATH}/${SERVICE_BUNDLE_SNAKE_CASE}"
+    SERVICE_BUNDLE_PATH="rust/service_bundles/${PACKAGE_PATH}/${SERVICE_BUNDLE_SNAKE_CASE}"
     FILE_PATH="${SERVICE_BUNDLE_PATH}/service_bundle.rs"
     DIAG_FILE_PATH="${SERVICE_BUNDLE_PATH}/diagnostics.rs"
 
@@ -113,7 +113,7 @@ elif [ "$1" == "--rpc" ]; then
         # We use the path part, a single slash, and the snake_case part.
         PATH_SEGMENT="${PREFIX_PATH}/${SNAKE_CASE_LAST_PART}"
     fi
-    FILE_PATH="generated_rs/rpc/${PACKAGE_PATH}/${PATH_SEGMENT}/lib.rs"
+    FILE_PATH="rust/rpc/${PACKAGE_PATH}/${PATH_SEGMENT}/lib.rs"
 
     # Extract the file from the zip to correct location
     unzip -p "$ZIP_FILE" "$FILE_PATH" > ./out/lib.rs

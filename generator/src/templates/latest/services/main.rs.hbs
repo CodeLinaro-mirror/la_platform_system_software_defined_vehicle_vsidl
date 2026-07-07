@@ -131,7 +131,7 @@ async fn sdv_main(
     if let Ok(observer) = clientlib::create_observer(comms.as_ref(), variant, &sdv::mw::SubscribeOptions::default()).await {
         futures_join_set.spawn(handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case this.channel_name}}_observer(observer));
     } else {
-        error!("Failed to create observer {{../this.0.unit_type.proto_type_name}}#{{upper_snake_case this.channel_name}}");
+        error!("Failed to create observer {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}");
     }
     {{/each}}
     {{/each}}
@@ -163,9 +163,9 @@ async fn handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case 
         sleep(Duration::from_secs(1)).await;
         // TODO: Modify the message content here.
         let message = {{../this.0.unit_type.proto_type_name}}::default();
-        info!("Publishing on {{../this.0.unit_type.proto_type_name}}#{{upper_snake_case this.channel_name}}");
+        info!("Publishing on {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}");
         if let Err(e) = publisher.publish(&message) {
-            error!("Failed to publish on {{../this.0.unit_type.proto_type_name}}#{{upper_snake_case this.channel_name}}: {e:?}");
+            error!("Failed to publish on {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}: {e:?}");
         }
     }
 }
@@ -178,8 +178,8 @@ async fn handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case 
     while let Some(message) = observer.next().await {
         // TODO: Implement your logic to handle received messages here.
         match message {
-            Ok(msg) => info!("Received message on {{../this.0.unit_type.proto_type_name}}#{{upper_snake_case this.channel_name}}: {:?}", msg),
-            Err(e) => error!("Error receiving message on {{../this.0.unit_type.proto_type_name}}#{{upper_snake_case this.channel_name}}: {e:?}"),
+            Ok(msg) => info!("Received message on {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}: {:?}", msg),
+            Err(e) => error!("Error receiving message on {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}: {e:?}"),
         }
     }
 }

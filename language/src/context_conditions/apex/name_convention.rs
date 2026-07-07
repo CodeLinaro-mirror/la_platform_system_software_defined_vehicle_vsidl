@@ -16,19 +16,34 @@
 
 use crate::{FindingCollector, FindingId, impl_context_condition};
 use vsidl_v1::syntax::Apex;
+use vsidl_v1::syntax::VsidlEntry;
 use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 
 #[derive(Debug, Default)]
 pub struct ApexNameConvention {
     finding_collector: FindingCollector,
+    package: String,
 }
 
 impl_context_condition!(ApexNameConvention);
 
 impl VsidlVisitor for ApexNameConvention {
+    fn start_visit_vsidl_entry(&mut self, node: &VsidlEntry) {
+        self.package = node.package.clone();
+    }
+
     fn start_visit_apex(&mut self, node: &Apex) {
-        let name = &node.name;
-        let span = node.name_span.clone().into_option();
+        let name_derived_from_package = node.name_span.clone().into_option().is_none();
+        let name = if name_derived_from_package {
+            self.package.split('.').next_back().unwrap_or("")
+        } else {
+            &node.name
+        };
+        let span = if name_derived_from_package {
+            node.span.clone().into_option()
+        } else {
+            node.name_span.clone().into_option()
+        };
 
         // 1. Must be lowercase letters, dots, underscores, and numbers only.
         if !name
@@ -37,7 +52,11 @@ impl VsidlVisitor for ApexNameConvention {
         {
             self.finding_collector.error(
                 FindingId::ApexNameConvention,
-                format!("APEX name '{}' contains invalid characters. Must consist of lowercase letters, dots, underscores, and numbers only.", name),
+                format!(
+                    "APEX name '{}'{} contains invalid characters. Must consist of lowercase letters, dots, underscores, and numbers only.",
+                    name,
+                    if name_derived_from_package {" (derived from package)"} else {""}
+                ),
                 None,
                 vec![span.clone()],
             );
@@ -48,7 +67,11 @@ impl VsidlVisitor for ApexNameConvention {
             if !first.is_ascii_lowercase() {
                 self.finding_collector.error(
                     FindingId::ApexNameConvention,
-                    format!("APEX name '{}' must start with a lowercase letter [a-z].", name),
+                    format!(
+                        "APEX name '{}'{} must start with a lowercase letter [a-z].",
+                        name,
+                        if name_derived_from_package { " (derived from package)" } else { "" }
+                    ),
                     None,
                     vec![span.clone()],
                 );
@@ -57,7 +80,11 @@ impl VsidlVisitor for ApexNameConvention {
             // Empty name
             self.finding_collector.error(
                 FindingId::ApexNameConvention,
-                "APEX name must not be empty.",
+                if self.package.is_empty() {
+                    "APEX name must be provided if the file has no package."
+                } else {
+                    "APEX name must not be empty."
+                },
                 None,
                 vec![span.clone()],
             );
@@ -69,8 +96,9 @@ impl VsidlVisitor for ApexNameConvention {
                 self.finding_collector.error(
                     FindingId::ApexNameConvention,
                     format!(
-                        "APEX name '{}' must end with a lowercase letter or number [a-z0-9].",
-                        name
+                        "APEX name '{}'{} must end with a lowercase letter or number [a-z0-9].",
+                        name,
+                        if name_derived_from_package { " (derived from package)" } else { "" }
                     ),
                     None,
                     vec![span.clone()],
@@ -82,11 +110,19 @@ impl VsidlVisitor for ApexNameConvention {
         if name.contains("..") {
             self.finding_collector.error(
                 FindingId::ApexNameConvention,
-                format!("APEX name '{}' must not contain consecutive dots.", name),
+                format!(
+                    "APEX name '{}'{} must not contain consecutive dots.",
+                    name,
+                    if name_derived_from_package { " (derived from package)" } else { "" }
+                ),
                 None,
                 vec![span.clone()],
             );
         }
+    }
+
+    fn end_visit_vsidl_entry(&mut self, _node: &VsidlEntry) {
+        self.package.clear();
     }
 }
 
@@ -104,6 +140,7 @@ mod tests {
         let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         let mut apex = Apex::new();
+        apex.name_span = protobuf::MessageField::some(vsidl_v1::span::Span::default());
         apex.name = "com.google.sdv.my_sample".to_string();
         vsidl_entry.apex.push(apex);
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
@@ -118,6 +155,7 @@ mod tests {
         let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         let mut apex = Apex::new();
+        apex.name_span = protobuf::MessageField::some(vsidl_v1::span::Span::default());
         apex.name = ".com.google".to_string();
         vsidl_entry.apex.push(apex);
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
@@ -136,6 +174,7 @@ mod tests {
         let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         let mut apex = Apex::new();
+        apex.name_span = protobuf::MessageField::some(vsidl_v1::span::Span::default());
         apex.name = "com.google.".to_string();
         vsidl_entry.apex.push(apex);
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
@@ -154,6 +193,7 @@ mod tests {
         let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         let mut apex = Apex::new();
+        apex.name_span = protobuf::MessageField::some(vsidl_v1::span::Span::default());
         apex.name = "com..google".to_string();
         vsidl_entry.apex.push(apex);
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
@@ -171,6 +211,7 @@ mod tests {
         let mut catalog = Catalog::new();
         let mut vsidl_entry = VsidlEntry::new();
         let mut apex = Apex::new();
+        apex.name_span = protobuf::MessageField::some(vsidl_v1::span::Span::default());
         apex.name = "Com.Google".to_string();
         vsidl_entry.apex.push(apex);
         catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
@@ -179,5 +220,37 @@ mod tests {
         check.check_catalog(&catalog);
         assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "contains invalid characters"));
+    }
+
+    #[test]
+    fn test_apex_name_convention_empty_derived_name() {
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        vsidl_entry.package = "".to_string();
+        let apex = Apex::new();
+        vsidl_entry.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+
+        let mut check = ApexNameConvention::default();
+        check.check_catalog(&catalog);
+        assert!(check.is_err());
+        assert!(check.any_finding_contains(
+            FindingSeverity::Error,
+            "APEX name must be provided if the file has no package."
+        ));
+    }
+
+    #[test]
+    fn test_apex_name_convention_valid_derived_name() {
+        let mut catalog = Catalog::new();
+        let mut vsidl_entry = VsidlEntry::new();
+        vsidl_entry.package = "com.google.sdv.my_sample".to_string();
+        let apex = Apex::new();
+        vsidl_entry.apex.push(apex);
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), vsidl_entry));
+
+        let mut check = ApexNameConvention::default();
+        check.check_catalog(&catalog);
+        assert!(check.is_ok());
     }
 }

@@ -1234,7 +1234,7 @@ mod test_coverage {
     fn get_all_rules_from_grammar() -> Vec<String> {
         use pest_meta::parser::{self, Rule as MetaRule};
 
-        let source = include_str!("pest_parser.rs");
+        let source = include_str!("vsidl_parser.rs");
         // Extract the grammar string from the source
         let start_marker = "r##\"";
         let end_marker = "\"##]";
@@ -1310,7 +1310,7 @@ service_bundle {
         let parsed_file = VsidlParser::parse(Rule::vsidl_file, vsidl_content).unwrap();
 
         let file_pair = parsed_file.into_iter().next().unwrap();
-        let warnings = crate::pest_parser::validate_no_duplicates(file_pair.clone(), "test.vsidl");
+        let warnings = crate::vsidl_parser::validate_no_duplicates(file_pair.clone(), "test.vsidl");
 
         assert_eq!(warnings.len(), 2);
         assert!(warnings[0].message.contains("build_cfg"));

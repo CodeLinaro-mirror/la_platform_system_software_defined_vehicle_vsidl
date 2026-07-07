@@ -21,7 +21,7 @@ use lsp_types::{DocumentFormattingParams, TextEdit};
 use pest::Parser;
 use vsidl_v1_parser::file_provider::FileProvider;
 use vsidl_v1_parser::formatter;
-use vsidl_v1_parser::pest_parser::{Rule, VsidlParser};
+use vsidl_v1_parser::vsidl_parser::{Rule, VsidlParser};
 
 pub(crate) fn format_document(
     params: &DocumentFormattingParams,

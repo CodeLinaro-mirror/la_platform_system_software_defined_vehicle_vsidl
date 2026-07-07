@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-use crate::pest_parser::Rule;
+use crate::vsidl_parser::Rule;
 use pest::iterators::{Pair, Pairs};
 
 /// Formats the given Pest pair into a string with configurable indentation.
@@ -532,7 +532,7 @@ fn format_pair(result: &mut String, pair: Pair<Rule>, context: &mut FormatContex
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pest_parser::{Rule, VsidlParser};
+    use crate::vsidl_parser::{Rule, VsidlParser};
     use pest::Parser;
 
     #[test]

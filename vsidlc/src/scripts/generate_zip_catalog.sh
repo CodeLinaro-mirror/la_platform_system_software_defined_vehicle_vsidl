@@ -131,15 +131,15 @@ echo "Running: $VSIDLC_PATH -c $CATALOG_DIR -o $GEN_DIR --rust-formatter pretty-
 
 echo "--- Zipping Generated Files ---"
 # Zip the results
-ZIP_ARGS=(-o "$OUTPUT_ZIP" -C "$GEN_DIR" -D "$GEN_DIR/generated_rs")
-if [ -d "$GEN_DIR/apex" ]; then
-    ZIP_ARGS+=(-D "$GEN_DIR/apex")
+ZIP_ARGS=(-o "$OUTPUT_ZIP" -C "$GEN_DIR/generated" -D "$GEN_DIR/generated/rust")
+if [ -d "$GEN_DIR/generated/apex" ]; then
+    ZIP_ARGS+=(-D "$GEN_DIR/generated/apex")
 fi
-if [ -d "$GEN_DIR/vm" ]; then
-    ZIP_ARGS+=(-D "$GEN_DIR/vm")
+if [ -d "$GEN_DIR/generated/vm" ]; then
+    ZIP_ARGS+=(-D "$GEN_DIR/generated/vm")
 fi
-if [ -d "$GEN_DIR/services" ]; then
-    ZIP_ARGS+=(-D "$GEN_DIR/services")
+if [ -d "$GEN_DIR/generated/services" ]; then
+    ZIP_ARGS+=(-D "$GEN_DIR/generated/services")
 fi
 "$SOONG_ZIP_PATH" "${ZIP_ARGS[@]}"
 

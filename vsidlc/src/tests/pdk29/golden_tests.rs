@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use walkdir::WalkDir;
 
-use vsidlc_mod::{execute, Cli};
+use vsidlc_mod::{Cli, execute};
 
 const GOLDEN_TEST_RUST_OUTPUT_DIR: &str = "golden_test_rust_output";
 const GOLDEN_TEST_GENRULE_OUTPUT_DIR: &str = "golden_test_genrule_output";
@@ -95,7 +95,7 @@ fn run_golden_test(
     rename_generated_files(&output_dir.to_path_buf())?;
 
     // Compare generated files with golden files
-    compare_directories(&golden_dir, &output_dir.join("generated_rs"))?;
+    compare_directories(&golden_dir, &output_dir.join("generated").join("rust"))?;
 
     Ok(())
 }
@@ -326,16 +326,16 @@ mod test {
 
         // THEN files are written with current timestamp
         let generated_android_bp = Path::new(
-            "./duplicate_write_test/generated_rs/service_bundles/sdv/golden/golden_tire_alert/Android.bp",
+            "./duplicate_write_test/generated/rust/service_bundles/sdv/golden/golden_tire_alert/Android.bp",
         );
-        let generated_rs = Path::new(
-            "./duplicate_write_test/generated_rs/service_bundles/sdv/golden/golden_tire_alert/service_bundle.rs",
+        let rust = Path::new(
+            "./duplicate_write_test/generated/rust/service_bundles/sdv/golden/golden_tire_alert/service_bundle.rs",
         );
         let initial_timestamp_android_bp = fs::metadata(generated_android_bp)
             .expect("Failed to get metadata")
             .modified()
             .expect("Failed to get modified time");
-        let initial_timestamp_rs = fs::metadata(generated_rs)
+        let initial_timestamp_rs = fs::metadata(rust)
             .expect("Failed to get metadata")
             .modified()
             .expect("Failed to get modified time");
@@ -351,7 +351,7 @@ mod test {
             .expect("Failed to get metadata")
             .modified()
             .expect("Failed to get modified time");
-        let final_timestamp_rs = fs::metadata(generated_rs)
+        let final_timestamp_rs = fs::metadata(rust)
             .expect("Failed to get metadata")
             .modified()
             .expect("Failed to get modified time");

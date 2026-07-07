@@ -34,7 +34,7 @@ use crate::android_bp::{
 use pest::Parser;
 use vsidl_v1_pest_parser::{
     DetailedError, converter,
-    pest_parser::{Rule, VsidlParser},
+    vsidl_parser::{Rule, VsidlParser},
 };
 use vsidl_v1_types::AndroidBpFile;
 pub use vsidl_v1_types::{Catalog, ProtoBuildTargetMetadata};
@@ -152,7 +152,7 @@ fn read_vsidl_files_using_pest<F: FileProvider>(
             })
         })?;
 
-        let mut warnings = vsidl_v1_pest_parser::pest_parser::validate_no_duplicates(
+        let mut warnings = vsidl_v1_pest_parser::vsidl_parser::validate_no_duplicates(
             file_pair.clone(),
             file.to_str().unwrap(),
         );

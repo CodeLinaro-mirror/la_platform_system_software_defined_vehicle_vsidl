@@ -15,7 +15,7 @@
  */
 
 use lsp_types::{SemanticToken, SemanticTokenType, SemanticTokens};
-use vsidl_v1_parser::pest_parser::Rule;
+use vsidl_v1_parser::vsidl_parser::Rule;
 
 /// The semantic token types that are supported by the language server.
 ///

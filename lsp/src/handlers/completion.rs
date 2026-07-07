@@ -153,7 +153,7 @@ impl LanguageConfig {
                 (
                     "apex",
                     true,
-                    &["name"],
+                    &[],
                     Some("Defines an APEX package containing service bundles"),
                     false,
                 ),

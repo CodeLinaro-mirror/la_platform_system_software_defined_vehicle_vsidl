@@ -1154,16 +1154,36 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
                 return;
             }
         };
+
+        let mut apex_name = node.name.clone();
+        let mut target_scope_id = current_scope_id.clone();
+        let mut reuse_scope = false;
+
+        if apex_name.is_empty() {
+            apex_name = self.package.split('.').next_back().unwrap_or("").to_string();
+            if let Some(scope) = self.symbol_table.get_scope(&current_scope_id) {
+                if let Some(enclosing) = &scope.enclosing_scope {
+                    target_scope_id = enclosing.clone();
+                    reuse_scope = true;
+                }
+            }
+        }
+
         let symbol = ApexSymbol { ast_node: node.clone(), ..Default::default() };
         let id = self.symbol_table.create_symbol(
-            node.name.clone(),
+            apex_name.clone(),
             node.span.clone().into_option(),
             SymbolKind::Apex(symbol),
         );
-        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+        self.symbol_table.add_symbol_to_scope(&target_scope_id, &id);
 
-        let scope_id = self.symbol_table.create_scope(node.name.clone());
-        self.symbol_table.add_subscope(&current_scope_id, &scope_id);
+        let scope_id = if reuse_scope {
+            current_scope_id.clone()
+        } else {
+            let scope_id = self.symbol_table.create_scope(apex_name);
+            self.symbol_table.add_subscope(&target_scope_id, &scope_id);
+            scope_id
+        };
         self.symbol_table.set_spanning_symbol(&scope_id, &id);
 
         self.current_scope_id = Some(scope_id);
@@ -1217,11 +1237,15 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         self.leave_current_scope_to_enclosing_scope();
     }
 
-    fn end_visit_apex(&mut self, _node: &Apex) {
+    fn end_visit_apex(&mut self, node: &Apex) {
         if !self.should_process_current_file {
             return;
         }
-        self.leave_current_scope_to_enclosing_scope();
+        // Only skip leaving if we actually reused the package scope.
+        // We reuse the scope only if the name is implicit AND a package exists.
+        if !node.name.is_empty() || self.package.is_empty() {
+            self.leave_current_scope_to_enclosing_scope();
+        }
         self.current_apex_symbol_id = None;
     }
 

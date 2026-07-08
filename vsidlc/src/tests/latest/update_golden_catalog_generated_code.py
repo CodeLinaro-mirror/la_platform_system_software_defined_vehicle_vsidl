@@ -161,7 +161,8 @@ if __name__ == "__main__":
             if os.path.exists(output_dir):
                 shutil.rmtree(output_dir)
             os.makedirs(os.path.dirname(output_dir), exist_ok=True)
-            shutil.move(VSIDLC_OUTPUT_DIR, output_dir)
+            shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated"), output_dir)
+            shutil.rmtree(VSIDLC_OUTPUT_DIR)
 
         elif item == "runtime_configs":
             cmd = process_directory(path)
@@ -175,6 +176,7 @@ if __name__ == "__main__":
             if os.path.exists(output_dir):
                 shutil.rmtree(output_dir)
             os.makedirs(os.path.dirname(output_dir), exist_ok=True)
-            shutil.move(VSIDLC_OUTPUT_DIR, output_dir)
+            shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated"), output_dir)
+            shutil.rmtree(VSIDLC_OUTPUT_DIR)
 
     print("All catalogs updated")

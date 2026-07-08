@@ -76,11 +76,11 @@ mod tests {
         let mut check = CustomModeNameTooLong::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             &format!("exceeds the length limit of {} characters", CUSTOM_MODE_MAX_LENGTH_BYTES)
         ));
+        assert!(check.is_err());
     }
 
     #[test]

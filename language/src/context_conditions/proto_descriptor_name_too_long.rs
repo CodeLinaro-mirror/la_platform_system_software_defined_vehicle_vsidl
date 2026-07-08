@@ -59,11 +59,11 @@ mod tests {
         descriptor.name = Some("a".repeat(96));
 
         check.start_visit_proto_descriptor(&descriptor);
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Proto message name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' exceeds the length limit"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

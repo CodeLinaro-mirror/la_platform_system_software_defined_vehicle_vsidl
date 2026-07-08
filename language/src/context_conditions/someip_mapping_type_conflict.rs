@@ -78,11 +78,11 @@ mod tests {
         check.check_catalog(&catalog);
 
         // THEN an error should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "defines both 'service_oriented_mapping' and 'service_unit_mapping'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

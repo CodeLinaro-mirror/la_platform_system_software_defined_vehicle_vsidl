@@ -90,11 +90,11 @@ mod tests {
         let mut check = ConditionValid::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Invalid orchestration condition '(A && )'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

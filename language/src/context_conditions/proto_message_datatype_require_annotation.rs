@@ -304,7 +304,6 @@ mod test {
         check.check_symbol_table(linker.symbol_table());
 
         // THEN error message should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "repeated_int_multi"));
 
         assert!(check.any_finding_contains(FindingSeverity::Error, "datatype_string_multi"));
@@ -353,6 +352,7 @@ mod test {
             FindingSeverity::Error,
             "File name: proto_message_submessage_diff_target.proto, repeated_field_max_count annotation for 'differenttargetmessage' is missing"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -403,7 +403,6 @@ mod test {
 
         // THEN error message should be found
         eprintln!("Findings: {:?}", check.finding_collector.findings());
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "File name: proto_message_loop.proto, detect a loop in message path: sdv.proto.test.message.annotation.LoopSinglePubMessageA -> .sdv.proto.test.message.annotation.LoopSinglePubMessageA. Please resolve the circular dependency."
@@ -416,5 +415,6 @@ mod test {
             FindingSeverity::Error,
             "File name: proto_message_loop.proto, detect a loop in message path: sdv.proto.test.message.annotation.LoopSinglePubMessageC -> .sdv.proto.test.message.annotation.LoopSubMessage -> .sdv.proto.test.message.annotation.LoopSinglePubMessageC. Please resolve the circular dependency."
         ));
+        assert!(check.is_err());
     }
 }

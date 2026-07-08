@@ -220,11 +220,11 @@ mod tests {
         check.check_linked_symbol_table(linker.symbol_table());
 
         // THEN Should not have found any errors
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "sdv-test-service-bundle-pubsub-conflict-tire-pressure-front-left"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -249,11 +249,11 @@ mod tests {
         check.check_linked_symbol_table(linker.symbol_table());
 
         // THEN Should not have found any errors
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "sdv-test-service-bundle-conflict-tire-pressure-front-left"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -278,11 +278,11 @@ mod tests {
         check.check_linked_symbol_table(linker.symbol_table());
 
         // THEN Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "com-android-sdv-diagnostics-event-event-name"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -308,11 +308,11 @@ mod tests {
         check.check_linked_symbol_table(linker.symbol_table());
 
         // THEN Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "sdv-test-service-bundle-conflict-tire-pressure-front-left"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -336,11 +336,11 @@ mod tests {
         check.check_linked_symbol_table(linker.symbol_table());
 
         // THEN Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "sdv-test-service-bundle-conflict-tire-pressure-front-left"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

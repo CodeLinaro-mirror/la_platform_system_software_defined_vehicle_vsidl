@@ -99,11 +99,11 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "references an unknown service bundle 'UnknownService'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

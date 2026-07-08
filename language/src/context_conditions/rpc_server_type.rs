@@ -89,8 +89,8 @@ mod test {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "RPC server 'sdv.test.PlaceholderRpc' in service bundle 'sdv.test.RpcServerNonexistingType' does not have a corresponding Proto RPC service"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -115,11 +115,11 @@ mod test {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "RPC server 'BatteryLevel' in service bundle 'sdv.test.RpcServerUsingPublication' does not have a corresponding Proto RPC service"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

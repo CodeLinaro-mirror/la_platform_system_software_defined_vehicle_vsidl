@@ -82,10 +82,10 @@ mod test {
         check.check_symbol_table(linker.symbol_table());
 
         // Then: Should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "Service Bundle 'sdv.test.UserDefinedNameWithoutChannel': Service unit 'my-pub' may not have a user-defined name without specifying the used channel. Possible channels:"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "ONE"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "TWO"));
+        assert!(check.is_err());
     }
 
     #[test]

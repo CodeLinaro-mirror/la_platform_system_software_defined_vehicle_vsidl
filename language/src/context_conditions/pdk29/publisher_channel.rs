@@ -198,9 +198,9 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // Then: Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "INVALID_CHANNEL"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "INVALID_CHANNEL2"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -262,8 +262,8 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // Then: Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "ONE"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -282,8 +282,8 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // Then: Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "ONE"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -302,8 +302,8 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // Then: Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "UNIQUE"));
+        assert!(check.is_err());
     }
 
     #[test]

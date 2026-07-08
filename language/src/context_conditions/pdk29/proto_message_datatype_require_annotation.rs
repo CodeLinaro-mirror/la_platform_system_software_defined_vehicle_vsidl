@@ -268,7 +268,6 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN error message should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "repeated_int_single"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "datatype_string_single"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "datatype_bytes_single"));
@@ -318,6 +317,7 @@ mod test {
             FindingSeverity::Error,
             "File name: proto_message_submessage_diff_target.proto, repeated_field_max_count annotation for 'differenttargetmessage' is missing"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -335,7 +335,6 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN error message should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "repeated_int_multi"));
 
         assert!(check.any_finding_contains(FindingSeverity::Error, "datatype_string_multi"));
@@ -384,6 +383,7 @@ mod test {
             FindingSeverity::Error,
             "File name: proto_message_submessage_diff_target.proto, repeated_field_max_count annotation for 'differenttargetmessage' is missing"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -419,7 +419,6 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN error message should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "File name: proto_message_loop.proto, detect a loop in message 'LoopSinglePubMessageA', please resolve it"
@@ -432,6 +431,7 @@ mod test {
             FindingSeverity::Error,
             "detect a loop in message 'LoopSinglePubMessageC', please resolve it"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -449,7 +449,6 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN error message should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "File name: proto_message_submessage_same_target.proto, detect a loop in message 'SameTargetLoopMessage', please resolve it"
@@ -458,5 +457,6 @@ mod test {
             FindingSeverity::Error,
             "File name: proto_message_submessage_diff_target.proto, detect a loop in message 'DiffTargetLoopMessage', please resolve it"
         ));
+        assert!(check.is_err());
     }
 }

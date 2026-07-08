@@ -168,11 +168,11 @@ mod tests {
         check.check_symbol_table(&symbol_table);
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Service bundle instance name 'inst1' is used multiple times for service bundle 'com.google.sdv.MyService' in VM 'vm-1' and APEX 'com.google.sdv.my_apex'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

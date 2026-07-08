@@ -96,8 +96,8 @@ mod test {
         check.check_symbol_table(creator.symbol_table());
 
         // Then: Should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "Service bundle 'sdv.test.PublisherWithInvalidType': Publisher message type `sdv.test.PlaceholderRpc` corresponds to an RPC service, not a message"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -115,8 +115,8 @@ mod test {
         check.check_symbol_table(creator.symbol_table());
 
         // Then: Should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "Service bundle 'sdv.test.PublisherWithNonexistingType': Publisher message type `sdv.test.NonExisting` has no Proto message"));
+        assert!(check.is_err());
     }
 
     #[test]

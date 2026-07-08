@@ -83,8 +83,8 @@ mod tests {
         let mut check = SomeIpEventTopicCapacityMandatory::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "missing mandatory 'capacity'"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -110,11 +110,11 @@ mod tests {
         let mut check = SomeIpEventTopicCapacityMandatory::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "defines 'capacity' but missing mandatory 'topic'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

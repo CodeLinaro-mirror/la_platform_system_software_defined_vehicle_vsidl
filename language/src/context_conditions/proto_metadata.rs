@@ -73,11 +73,11 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN an error is recorded
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Library name for proto file 'messages.proto' is undefined"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -93,11 +93,11 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN an error is recorded
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Library name for proto file 'messages.proto' is undefined"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -115,10 +115,10 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN an error is recorded
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Library name for proto file 'messages.proto' is undefined"
         ));
+        assert!(check.is_err());
     }
 }

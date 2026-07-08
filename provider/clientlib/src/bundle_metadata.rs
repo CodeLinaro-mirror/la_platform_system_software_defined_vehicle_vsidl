@@ -23,7 +23,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
 use vsidl_v1::runtime_config::SomeipRuntimeConfig;
-use vsidl_v1::someip::SomeIpMapping;
 
 /// Factory for creating BundleMetadata instances with a shared cache for proto schemas.
 /// Designed for single-threaded use.
@@ -48,11 +47,17 @@ impl BundleMetadataFactory {
         vsidl_file: Option<&String>,
     ) -> BundleMetadata {
         let proto_schemas = self.get_or_parse_proto_schemas(vsidl_file);
+        let mut someip_config = Self::parse_config_file::<SomeipRuntimeConfig>(someip_file);
+        if !sdv_vsidl_flags::use_someip_syntax_v2() {
+            if let Some(config) = someip_config.as_mut() {
+                config.someip_to_sdv.clear();
+                config.sdv_to_someip.clear();
+            }
+        }
 
         BundleMetadata {
             diagnostics_declaration: Self::parse_config_file::<DiagnosticsDeclaration>(diag_file),
-            someip_mappings: Self::parse_config_file::<SomeipRuntimeConfig>(someip_file)
-                .map(|config| config.some_ip_mapping),
+            someip_config,
             proto_schemas,
         }
     }
@@ -90,7 +95,7 @@ impl BundleMetadataFactory {
 #[derive(Debug, Default)]
 pub(crate) struct BundleMetadata {
     pub diagnostics_declaration: Option<DiagnosticsDeclaration>,
-    pub someip_mappings: Option<Vec<SomeIpMapping>>,
+    pub someip_config: Option<SomeipRuntimeConfig>,
     pub proto_schemas: Arc<ProtoSchemasData>,
 }
 
@@ -204,5 +209,42 @@ mod tests {
             Arc::ptr_eq(&metadata_a.proto_schemas, &metadata_b.proto_schemas),
             "The factory should return the existing cached instance, ignoring file system changes"
         );
+    }
+
+    #[test]
+    fn test_create_bundle_metadata_someip_config_gated() {
+        use std::fs::File;
+        use std::io::Write;
+        use vsidl_v1::id_mapping::{SdvToSomeIp, SomeIpToSdv};
+        use vsidl_v1::someip::SomeIpMapping;
+
+        let mut factory = BundleMetadataFactory::new();
+
+        let mut config = SomeipRuntimeConfig::new();
+        config.some_ip_mapping.push(SomeIpMapping::new());
+        config.someip_to_sdv.push(SomeIpToSdv::new());
+        config.sdv_to_someip.push(SdvToSomeIp::new());
+
+        let temp_dir = std::env::temp_dir();
+        let file_path = temp_dir.join("test_someip_config_gated.binpb");
+        let file_path_str = file_path.to_string_lossy().to_string();
+
+        {
+            let mut file = File::create(&file_path).expect("Failed to create temp file");
+            file.write_all(&config.write_to_bytes().unwrap()).expect("Failed to write proto");
+        }
+
+        let metadata = factory.create_bundle_metadata(None, Some(&file_path_str), None);
+        let _ = std::fs::remove_file(file_path);
+
+        let result_cfg = metadata.someip_config.expect("Expected SomeipRuntimeConfig");
+        assert_eq!(result_cfg.some_ip_mapping.len(), 1);
+        if sdv_vsidl_flags::use_someip_syntax_v2() {
+            assert_eq!(result_cfg.someip_to_sdv.len(), 1);
+            assert_eq!(result_cfg.sdv_to_someip.len(), 1);
+        } else {
+            assert_eq!(result_cfg.someip_to_sdv.len(), 0);
+            assert_eq!(result_cfg.sdv_to_someip.len(), 0);
+        }
     }
 }

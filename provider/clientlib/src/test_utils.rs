@@ -118,13 +118,41 @@ pub async fn test_fixture_vsidl_init_succeeds<TProvider: VsidlConfigProvider>(
         provider.get_someip_mappings(&non_existent_fqin(ctx)).await.unwrap_err().status_code(),
         &[SdvStatusCode::NotFound, SdvStatusCode::Internal],
     );
+    assert_status_one_of(
+        provider
+            .get_someip_to_sdv_mappings(&non_existent_fqin(ctx))
+            .await
+            .unwrap_err()
+            .status_code(),
+        &[SdvStatusCode::NotFound, SdvStatusCode::Internal],
+    );
+    assert_status_one_of(
+        provider
+            .get_sdv_to_someip_mappings(&non_existent_fqin(ctx))
+            .await
+            .unwrap_err()
+            .status_code(),
+        &[SdvStatusCode::NotFound, SdvStatusCode::Internal],
+    );
 
     let someip_query = provider.get_someip_mappings(&someip_config_fqin(ctx)).await;
+    let someip_to_sdv_query = provider.get_someip_to_sdv_mappings(&someip_config_fqin(ctx)).await;
+    let sdv_to_someip_query = provider.get_sdv_to_someip_mappings(&someip_config_fqin(ctx)).await;
     if data_types.contains(&DataType::SomeIp) {
         assert!(someip_query.is_ok());
+        assert!(someip_to_sdv_query.is_ok());
+        assert!(sdv_to_someip_query.is_ok());
     } else {
         assert_status_one_of(
             someip_query.unwrap_err().status_code(),
+            &[SdvStatusCode::NotFound, SdvStatusCode::Internal],
+        );
+        assert_status_one_of(
+            someip_to_sdv_query.unwrap_err().status_code(),
+            &[SdvStatusCode::NotFound, SdvStatusCode::Internal],
+        );
+        assert_status_one_of(
+            sdv_to_someip_query.unwrap_err().status_code(),
             &[SdvStatusCode::NotFound, SdvStatusCode::Internal],
         );
     }

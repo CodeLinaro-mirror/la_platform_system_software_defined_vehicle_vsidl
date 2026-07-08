@@ -187,9 +187,23 @@ impl Display for LocalProviderFromApexes {
             }
 
             // SomeIP Mappings
-            if let Some(someip_mappings) = &metadata.someip_mappings {
-                writeln!(f, "    SomeIP Mappings: {} entries", someip_mappings.len())?;
-                for mapping in someip_mappings {
+            if let Some(someip_config) = &metadata.someip_config {
+                writeln!(
+                    f,
+                    "    SomeIP Mappings (V1): {} entries",
+                    someip_config.some_ip_mapping.len()
+                )?;
+                writeln!(
+                    f,
+                    "    SomeIP to SDV Mappings (V2): {} entries",
+                    someip_config.someip_to_sdv.len()
+                )?;
+                writeln!(
+                    f,
+                    "    SDV to SomeIP Mappings (V2): {} entries",
+                    someip_config.sdv_to_someip.len()
+                )?;
+                for mapping in &someip_config.some_ip_mapping {
                     if let Some(ref mapping_type) = mapping.mapping_type {
                         use vsidl_v1::someip::some_ip_mapping::Mapping_type::*;
                         match mapping_type {
@@ -392,12 +406,46 @@ impl VsidlConfigProvider for LocalProviderFromApexes {
         source_fqin: &ServiceFqin,
     ) -> SdvResult<Vec<SomeIpMapping>> {
         self.get_bundle_metadata(source_fqin).and_then(|data| {
-            data.someip_mappings.clone().ok_or_else(|| {
-                SdvStatus::with_message(
-                    SdvStatusCode::NotFound,
-                    format!("Unable to find someip_mappings for {source_fqin:?}"),
-                )
-            })
+            data.someip_config.as_ref().map(|config| config.some_ip_mapping.clone()).ok_or_else(
+                || {
+                    SdvStatus::with_message(
+                        SdvStatusCode::NotFound,
+                        format!("Unable to find someip_mappings for {source_fqin:?}"),
+                    )
+                },
+            )
+        })
+    }
+
+    async fn get_someip_to_sdv_mappings(
+        &self,
+        source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SomeIpToSdv>> {
+        self.get_bundle_metadata(source_fqin).and_then(|data| {
+            data.someip_config.as_ref().map(|config| config.someip_to_sdv.clone()).ok_or_else(
+                || {
+                    SdvStatus::with_message(
+                        SdvStatusCode::NotFound,
+                        format!("Unable to find someip_to_sdv mappings for {source_fqin:?}"),
+                    )
+                },
+            )
+        })
+    }
+
+    async fn get_sdv_to_someip_mappings(
+        &self,
+        source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SdvToSomeIp>> {
+        self.get_bundle_metadata(source_fqin).and_then(|data| {
+            data.someip_config.as_ref().map(|config| config.sdv_to_someip.clone()).ok_or_else(
+                || {
+                    SdvStatus::with_message(
+                        SdvStatusCode::NotFound,
+                        format!("Unable to find sdv_to_someip mappings for {source_fqin:?}"),
+                    )
+                },
+            )
         })
     }
 

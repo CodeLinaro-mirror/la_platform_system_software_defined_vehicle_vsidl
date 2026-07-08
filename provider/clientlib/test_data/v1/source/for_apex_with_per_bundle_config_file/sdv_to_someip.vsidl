@@ -1,0 +1,32 @@
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# proto-file: //system/software_defined_vehicle/vsidl/language/src/protos/sdv/someip/v2/id_mapping.proto
+# proto-message: SdvToSomeIp
+
+package: "com.android.sdv.sample.vsidl_provider.apex_with_per_bundle_config_file"
+
+sdv_to_someip {
+  subscriber {
+    message: "Pressure"
+    topic: "pressure_topic"
+    event {
+      service_id: 0x3200
+      major_version: 0x1
+      minor_version: 0x0
+      instance_id: 0x1000
+      group_id: 0x9320
+      event_id: 0x8320
+    }
+  }
+}

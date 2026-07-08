@@ -406,6 +406,40 @@ impl VsidlConfigProvider for ProviderFromAgent {
         ))
     }
 
+    async fn get_someip_to_sdv_mappings(
+        &self,
+        _source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SomeIpToSdv>> {
+        if !self.data_types.contains(&DataType::SomeIp) {
+            return SdvResult::Err(SdvStatus::with_message(
+                SdvStatusCode::Internal,
+                "This instance of ProviderFromAgent was not configured to provide SomeIp",
+            ));
+        };
+
+        Err(SdvStatus::with_message(
+            SdvStatusCode::Internal,
+            "ProviderFromAgent does not support SomeIp data",
+        ))
+    }
+
+    async fn get_sdv_to_someip_mappings(
+        &self,
+        _source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SdvToSomeIp>> {
+        if !self.data_types.contains(&DataType::SomeIp) {
+            return SdvResult::Err(SdvStatus::with_message(
+                SdvStatusCode::Internal,
+                "This instance of ProviderFromAgent was not configured to provide SomeIp",
+            ));
+        };
+
+        Err(SdvStatus::with_message(
+            SdvStatusCode::Internal,
+            "ProviderFromAgent does not support SomeIp data",
+        ))
+    }
+
     async fn get_diagnostics_declaration(
         &self,
         fqin: &ServiceFqin,

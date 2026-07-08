@@ -209,6 +209,26 @@ impl VsidlConfigProvider for LocalProviderFromFiles {
         ))
     }
 
+    async fn get_someip_to_sdv_mappings(
+        &self,
+        _source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SomeIpToSdv>> {
+        Err(SdvStatus::with_message(
+            SdvStatusCode::Internal,
+            "Unexpected call to get someip_to_sdv mappings from file source",
+        ))
+    }
+
+    async fn get_sdv_to_someip_mappings(
+        &self,
+        _source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SdvToSomeIp>> {
+        Err(SdvStatus::with_message(
+            SdvStatusCode::Internal,
+            "Unexpected call to get sdv_to_someip mappings from file source",
+        ))
+    }
+
     async fn get_diagnostics_declaration(
         &self,
         _fqin: &ServiceFqin,

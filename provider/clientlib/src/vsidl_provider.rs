@@ -29,7 +29,11 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::fmt::Display;
 use std::time::SystemTime;
-use vsidl_v1::{diagnostics_syntax::DiagnosticsDeclaration, someip::SomeIpMapping};
+use vsidl_v1::{
+    diagnostics_syntax::DiagnosticsDeclaration,
+    id_mapping::{SdvToSomeIp, SomeIpToSdv},
+    someip::SomeIpMapping,
+};
 
 use crate::vsidl_provider_api::{PublicationDescriptor, RpcMethodDescriptor, VsidlConfigProvider};
 
@@ -263,6 +267,28 @@ impl VsidlConfigProvider for VsidlProviderV1 {
         .await
     }
 
+    #[tracing::instrument(skip_all, fields(source_fqin = source_fqin.get_service_bundle_name()))]
+    async fn get_someip_to_sdv_mappings(
+        &self,
+        source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SomeIpToSdv>> {
+        self.get_from_providers(DataType::SomeIp, |provider| {
+            provider.get_someip_to_sdv_mappings(source_fqin)
+        })
+        .await
+    }
+
+    #[tracing::instrument(skip_all, fields(source_fqin = source_fqin.get_service_bundle_name()))]
+    async fn get_sdv_to_someip_mappings(
+        &self,
+        source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SdvToSomeIp>> {
+        self.get_from_providers(DataType::SomeIp, |provider| {
+            provider.get_sdv_to_someip_mappings(source_fqin)
+        })
+        .await
+    }
+
     #[tracing::instrument(skip_all, fields(fqin = fqin.get_service_bundle_name()))]
     async fn get_diagnostics_declaration(
         &self,
@@ -460,6 +486,16 @@ mod test {
             .returning(|_| Err(SdvStatus::new(SdvStatusCode::Internal)));
 
         mock_provider
+            .expect_get_someip_to_sdv_mappings()
+            .times(interactions(DataType::SomeIp))
+            .returning(|_| Err(SdvStatus::new(SdvStatusCode::Internal)));
+
+        mock_provider
+            .expect_get_sdv_to_someip_mappings()
+            .times(interactions(DataType::SomeIp))
+            .returning(|_| Err(SdvStatus::new(SdvStatusCode::Internal)));
+
+        mock_provider
             .expect_get_diagnostics_declaration()
             .times(interactions(DataType::Diagnostics))
             .returning(|_| Err(SdvStatus::new(SdvStatusCode::Internal)));
@@ -489,6 +525,16 @@ mod test {
 
         mock_provider
             .expect_get_someip_mappings()
+            .times(interactions(DataType::SomeIp))
+            .returning(|_| Ok(vec![]));
+
+        mock_provider
+            .expect_get_someip_to_sdv_mappings()
+            .times(interactions(DataType::SomeIp))
+            .returning(|_| Ok(vec![]));
+
+        mock_provider
+            .expect_get_sdv_to_someip_mappings()
             .times(interactions(DataType::SomeIp))
             .returning(|_| Ok(vec![]));
 
@@ -709,6 +755,14 @@ mod test {
             eq(SdvStatusCode::Internal)
         );
         assert_that!(
+            vsidl_provider.get_someip_to_sdv_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::Internal)
+        );
+        assert_that!(
+            vsidl_provider.get_sdv_to_someip_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::Internal)
+        );
+        assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await.unwrap_err().status_code(),
             eq(SdvStatusCode::Internal)
         );
@@ -750,6 +804,8 @@ mod test {
             Box::new(super::new_for_vsidl_provider_agent_with_injection(mock_factory));
 
         assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, ok(eq(&vec![])));
+        assert_that!(vsidl_provider.get_someip_to_sdv_mappings(&fqin).await, ok(eq(&vec![])));
+        assert_that!(vsidl_provider.get_sdv_to_someip_mappings(&fqin).await, ok(eq(&vec![])));
         assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await,
             ok(eq(&DiagnosticsDeclaration::default()))
@@ -802,6 +858,14 @@ mod test {
 
         assert_that!(
             vsidl_provider.get_someip_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
+        assert_that!(
+            vsidl_provider.get_someip_to_sdv_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
+        assert_that!(
+            vsidl_provider.get_sdv_to_someip_mappings(&fqin).await.unwrap_err().status_code(),
             eq(SdvStatusCode::NotFound)
         );
         assert_that!(
@@ -863,6 +927,14 @@ mod test {
             eq(SdvStatusCode::NotFound)
         );
         assert_that!(
+            vsidl_provider.get_someip_to_sdv_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
+        assert_that!(
+            vsidl_provider.get_sdv_to_someip_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
+        assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await,
             ok(eq(&DiagnosticsDeclaration::default()))
         );
@@ -912,6 +984,8 @@ mod test {
             Box::new(super::new_for_someip_broker_agent_with_injection(mock_factory));
 
         assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, ok(eq(&vec![])));
+        assert_that!(vsidl_provider.get_someip_to_sdv_mappings(&fqin).await, ok(eq(&vec![])));
+        assert_that!(vsidl_provider.get_sdv_to_someip_mappings(&fqin).await, ok(eq(&vec![])));
         assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await.unwrap_err().status_code(),
             eq(SdvStatusCode::NotFound)
@@ -963,6 +1037,14 @@ mod test {
             eq(SdvStatusCode::NotFound)
         );
         assert_that!(
+            vsidl_provider.get_someip_to_sdv_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
+        assert_that!(
+            vsidl_provider.get_sdv_to_someip_mappings(&fqin).await.unwrap_err().status_code(),
+            eq(SdvStatusCode::NotFound)
+        );
+        assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await.unwrap_err().status_code(),
             eq(SdvStatusCode::NotFound)
         );
@@ -1009,6 +1091,8 @@ mod test {
             Box::new(super::new_for_integration_test_with_injection(mock_factory, ctx));
 
         assert_that!(vsidl_provider.get_someip_mappings(&fqin).await, ok(eq(&vec![])));
+        assert_that!(vsidl_provider.get_someip_to_sdv_mappings(&fqin).await, ok(eq(&vec![])));
+        assert_that!(vsidl_provider.get_sdv_to_someip_mappings(&fqin).await, ok(eq(&vec![])));
         assert_that!(
             vsidl_provider.get_diagnostics_declaration(&fqin).await,
             ok(eq(&DiagnosticsDeclaration::default()))

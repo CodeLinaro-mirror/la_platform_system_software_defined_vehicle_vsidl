@@ -88,8 +88,8 @@ mod test {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.NonExisting"));
+        assert!(check.is_err());
     }
 
     #[test]

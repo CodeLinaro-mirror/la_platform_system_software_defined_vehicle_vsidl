@@ -96,11 +96,11 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Host name 'physical-host-1' is used multiple times"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -130,11 +130,11 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN should have found error (global uniqueness)
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Host name 'shared-host-name' is used multiple times"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

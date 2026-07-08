@@ -119,11 +119,11 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "must be in package 'com.pkg2.MyApex', but is in package 'com.pkg1'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

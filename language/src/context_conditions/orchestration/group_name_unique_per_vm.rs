@@ -110,11 +110,11 @@ mod tests {
         check.check_linked_symbol_table(linker.symbol_table());
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Orchestration group name 'group1' is used multiple times in VM 'vm1'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

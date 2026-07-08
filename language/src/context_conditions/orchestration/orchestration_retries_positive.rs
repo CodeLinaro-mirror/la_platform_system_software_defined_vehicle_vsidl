@@ -72,11 +72,11 @@ mod tests {
         check.check_catalog(&catalog);
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "retries must be 0 or larger, but was -1"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

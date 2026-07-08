@@ -161,8 +161,8 @@ mod tests {
         check.check_linked_symbol_table(linker.symbol_table());
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "Cycle detected"));
+        assert!(check.is_err());
     }
 
     #[test]

@@ -180,11 +180,11 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Invalid reference 'unknown-target' in instances_states of service bundle instance 'inst1'. It must refer to an instance in the same block."
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -335,11 +335,11 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Invalid reference 'group1' in instances_states of service bundle instance 'inst1'. It must refer to an instance in the same block."
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -376,10 +376,10 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN should have found error with E41D
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Invalid reference 'unknown-group' in groups_states of VM 'vm1' orchestration. It must refer to a group in the same VM."
         ));
+        assert!(check.is_err());
     }
 }

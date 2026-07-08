@@ -138,11 +138,9 @@ mod test {
         let mut check = UniqueUserDefinedServiceUnitNamesPerBundle::default();
         check.check_catalog(&catalog);
 
-        // Then: context condition should find errors
-        assert!(check.is_err());
-
         // Then: Error message contains the duplicated service name
         assert!(check.any_finding_contains(FindingSeverity::Error, "my-service"));
+        assert!(check.is_err());
     }
 
     #[test]

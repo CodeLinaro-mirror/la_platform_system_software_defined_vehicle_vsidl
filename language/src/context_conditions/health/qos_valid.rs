@@ -117,11 +117,11 @@ mod tests {
         let mut check = QosValid::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "topic 'topic1' is defined multiple times"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -147,13 +147,13 @@ mod tests {
         let mut check = QosValid::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(
             check.any_finding_contains(
                 FindingSeverity::Error,
                 "must provide at least one threshold"
             )
         );
+        assert!(check.is_err());
     }
 
     #[test]
@@ -178,13 +178,13 @@ mod tests {
         let mut check = QosValid::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(
             check.any_finding_contains(
                 FindingSeverity::Error,
                 "must provide at least one threshold"
             )
         );
+        assert!(check.is_err());
     }
 
     #[test]

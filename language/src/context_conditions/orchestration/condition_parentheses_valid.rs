@@ -106,10 +106,10 @@ mod tests {
         let mut check = ConditionParenthesesValid::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(
             check.any_finding_contains(FindingSeverity::Error, "invalid sequence of parentheses")
         );
+        assert!(check.is_err());
     }
 
     #[test]

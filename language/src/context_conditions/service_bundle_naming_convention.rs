@@ -159,7 +159,6 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN context condition should fail
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Package 'sdv.test' contains a service bundle with an empty name"
@@ -179,6 +178,7 @@ mod test {
             FindingSeverity::Error,
             "Service bundle name 'decltype' is a reserved C++ keyword and cannot be used."
         ));
+        assert!(check.is_err());
     }
 
     #[test]

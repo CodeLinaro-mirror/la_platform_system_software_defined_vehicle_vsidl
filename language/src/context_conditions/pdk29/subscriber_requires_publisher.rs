@@ -105,10 +105,10 @@ mod test {
         check.check_symbol_table(linker.symbol_table());
 
         // THEN Should have found errors
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.Pressure"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "ONE"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "TWO"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -129,9 +129,9 @@ mod test {
         check.check_symbol_table(linker.symbol_table());
 
         // THEN Should have found errors
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.Pressure"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "ONE"));
+        assert!(check.is_err());
     }
 
     #[test]

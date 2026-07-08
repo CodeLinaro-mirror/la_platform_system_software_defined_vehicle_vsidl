@@ -119,11 +119,11 @@ mod tests {
         check.check_catalog(&catalog);
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Service bundle manifest 'MyService' in APEX 'my_apex' specifies a non-existent 'src' path: 'non_existent_file.json'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

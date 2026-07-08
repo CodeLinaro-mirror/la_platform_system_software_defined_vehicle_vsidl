@@ -95,8 +95,8 @@ mod tests {
         let mut check = SomeIpEventCapacity::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "capacity must be at least 2"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -122,9 +122,9 @@ mod tests {
         let mut check = SomeIpEventCapacity::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(
             check.any_finding_contains(FindingSeverity::Error, "capacity must be an even number")
         );
+        assert!(check.is_err());
     }
 }

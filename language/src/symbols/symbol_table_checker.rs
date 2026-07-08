@@ -24,7 +24,10 @@ use super::{
         rpc_server_symbol::RpcServerSymbol,
         service_bundle_instance_symbol::ServiceBundleInstanceSymbol,
         service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
-        service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
+        service_bundle_symbol::ServiceBundleSymbol, someip_client_symbol::SomeIpRpcClientSymbol,
+        someip_publisher_symbol::SomeIpPublisherSymbol,
+        someip_server_symbol::SomeIpRpcServerSymbol,
+        someip_subscriber_symbol::SomeIpSubscriberSymbol, subscriber_symbol::SubscriberSymbol,
         topic_symbol::TopicSymbol, vm_symbol::VmSymbol,
     },
     symbol_table::SymbolTable,
@@ -210,6 +213,38 @@ pub trait SymbolTableChecker: AsDynChecker {
         &mut self,
         _symbol_table: &SymbolTable,
         _instance: &ServiceBundleInstanceSymbol,
+    ) {
+    }
+
+    /// Checks a specific [SomeIpRpcServerSymbol].
+    fn check_someip_server(
+        &mut self,
+        _symbol_table: &SymbolTable,
+        _server: &SomeIpRpcServerSymbol,
+    ) {
+    }
+
+    /// Checks a specific [SomeIpRpcClientSymbol].
+    fn check_someip_client(
+        &mut self,
+        _symbol_table: &SymbolTable,
+        _client: &SomeIpRpcClientSymbol,
+    ) {
+    }
+
+    /// Checks a specific [SomeIpPublisherSymbol].
+    fn check_someip_publisher(
+        &mut self,
+        _symbol_table: &SymbolTable,
+        _publisher: &SomeIpPublisherSymbol,
+    ) {
+    }
+
+    /// Checks a specific [SomeIpSubscriberSymbol].
+    fn check_someip_subscriber(
+        &mut self,
+        _symbol_table: &SymbolTable,
+        _subscriber: &SomeIpSubscriberSymbol,
     ) {
     }
 

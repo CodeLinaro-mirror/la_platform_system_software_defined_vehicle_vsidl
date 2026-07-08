@@ -101,11 +101,11 @@ mod tests {
         let mut check = InstanceServiceBundleManifestReferenceValid::default();
         check.check_symbol_table(creator.symbol_table());
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "references an unknown service bundle manifest 'this.does.not.exist'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

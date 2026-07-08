@@ -119,11 +119,11 @@ mod tests {
         check.check_catalog(&catalog);
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Destination path 'etc/config.json' is used multiple times in APEX 'com.google.sdv.my_apex'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

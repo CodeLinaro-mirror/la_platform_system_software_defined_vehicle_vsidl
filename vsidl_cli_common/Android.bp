@@ -22,6 +22,7 @@ rust_defaults {
         "src/lib.rs",
     ],
     rustlibs: [
+        "libsdv_vsidl_flags",
         "libvsidl_v1_parser",
         "libanyhow",
         "libtempfile",

@@ -88,11 +88,11 @@ mod tests {
         check.check_catalog(&catalog);
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "specifies a 'dst' path that does not start with 'etc/': 'config/one.json'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

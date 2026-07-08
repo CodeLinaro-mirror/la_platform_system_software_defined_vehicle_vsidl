@@ -44,6 +44,7 @@ use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration;
 use vsidl_v1::diagnostics_syntax::diagnostics_declaration::routine::Method as DiagnosticsMethod;
 
+use vsidl_v1::id_mapping;
 use vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::rpc_interface::Method;
 use vsidl_v1::someip::some_ip_mapping::sdv_type_mapping::topic;
 use vsidl_v1::someip::some_ip_mapping::some_ip_instance_implementation::rpc_interface;
@@ -161,6 +162,12 @@ pub fn convert_to_vsidl_entry(pair: Pair<Rule>, file_path: &str) -> Result<Vsidl
             }
             Rule::some_ip_mapping => {
                 vsidl_entry.some_ip_mapping.push(convert_to_some_ip_mapping(item, file_path)?);
+            }
+            Rule::someip_to_sdv => {
+                vsidl_entry.someip_to_sdv.push(convert_to_someip_to_sdv(item, file_path)?);
+            }
+            Rule::sdv_to_someip => {
+                vsidl_entry.sdv_to_someip.push(convert_to_sdv_to_someip(item, file_path)?);
             }
             Rule::vhal_mapping => {
                 vsidl_entry.vhal_mapping.push(convert_to_vhal_mapping(item, file_path)?);
@@ -2870,6 +2877,679 @@ pub fn convert_to_vhal_vehicle_area_config(
     Ok(area_config)
 }
 
+pub fn convert_str_to_sd_mode(
+    s: &str,
+) -> ::protobuf::EnumOrUnknown<vsidl_v1::broker_config::SdMode> {
+    match s {
+        "SD_MODE_EXACT_OR_ANY_MINOR_VERSION" | "EXACT_OR_ANY_MINOR_VERSION" => {
+            vsidl_v1::broker_config::SdMode::SD_MODE_EXACT_OR_ANY_MINOR_VERSION.into()
+        }
+        "SD_MODE_MINIMUM_MINOR_VERSION" | "MINIMUM_MINOR_VERSION" => {
+            vsidl_v1::broker_config::SdMode::SD_MODE_MINIMUM_MINOR_VERSION.into()
+        }
+        _ => vsidl_v1::broker_config::SdMode::SD_MODE_UNKNOWN.into(),
+    }
+}
+
+pub fn convert_to_someip_to_sdv(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::SomeIpToSdv> {
+    let mut service_mapping = id_mapping::SomeIpToSdv::new();
+    service_mapping.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_to_sdv_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_to_sdv_body inside someip_to_sdv".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_service_id_field => {
+                let inner = get_inner_pair(&item)?;
+                service_mapping.service_id =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                service_mapping.service_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_major_version_field => {
+                let inner = get_inner_pair(&item)?;
+                service_mapping.major_version =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                service_mapping.major_version_span = proto_span(inner, file_path);
+            }
+            Rule::someip_minor_version_field => {
+                let inner = get_inner_pair(&item)?;
+                service_mapping.minor_version =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                service_mapping.minor_version_span = proto_span(inner, file_path);
+            }
+            Rule::someip_instance_id_field => {
+                let inner = get_inner_pair(&item)?;
+                service_mapping.instance_id =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                service_mapping.instance_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_to_sdv_sd_mode => {
+                let inner = get_inner_pair(&item)?;
+                service_mapping.sd_mode = ::std::option::Option::Some(convert_str_to_sd_mode(
+                    &unquote(inner.as_str().trim()),
+                ));
+                service_mapping.sd_mode_span = proto_span(inner, file_path);
+            }
+            Rule::someip_to_sdv_event => {
+                let inner = item.clone();
+                service_mapping.event.push(convert_to_someip_event_mapping(inner, file_path)?);
+                service_mapping.event_span.push(proto_span(item, file_path).unwrap());
+            }
+            Rule::someip_to_sdv_server => {
+                let inner = item.clone();
+                service_mapping.server.push(convert_to_someip_rpc_mapping(inner, file_path)?);
+                service_mapping.server_span.push(proto_span(item, file_path).unwrap());
+            }
+            Rule::someip_to_sdv_splittable_event => {
+                let inner = item.clone();
+                service_mapping
+                    .splittable_event
+                    .push(convert_to_someip_splittable_event(inner, file_path)?);
+                service_mapping.splittable_event_span.push(proto_span(item, file_path).unwrap());
+            }
+            _ => (),
+        }
+    }
+
+    Ok(service_mapping)
+}
+
+pub fn convert_to_someip_event_mapping(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::some_ip_to_sdv::EventMapping> {
+    let mut event_mapping = id_mapping::some_ip_to_sdv::EventMapping::new();
+    event_mapping.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_to_sdv_event_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_to_sdv_event_body inside someip_to_sdv_event"
+                    .to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_to_sdv_event_source => {
+                let inner = item.clone();
+                event_mapping.source =
+                    MessageField::some(convert_to_someip_event_source(inner, file_path)?);
+                event_mapping.source_span = proto_span(item, file_path);
+            }
+            Rule::someip_publisher => {
+                let inner = item.clone();
+                event_mapping.publisher =
+                    MessageField::some(convert_to_someip_publisher(inner, file_path)?);
+                event_mapping.publisher_span = proto_span(item, file_path);
+            }
+            _ => (),
+        }
+    }
+
+    Ok(event_mapping)
+}
+
+pub fn convert_to_someip_publisher(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::some_ip_to_sdv::Publisher> {
+    let mut publisher = id_mapping::some_ip_to_sdv::Publisher::new();
+    publisher.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_publisher_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_publisher_body inside publisher".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::publisher_message => {
+                let inner = get_inner_pair(&item)?;
+                publisher.message = unquote(inner.as_str());
+                publisher.message_span = proto_span(inner, file_path);
+            }
+            Rule::publisher_topic => {
+                let inner = get_inner_pair(&item)?;
+                publisher.topic = unquote(inner.as_str());
+                publisher.topic_span = proto_span(inner, file_path);
+            }
+            Rule::publisher_capacity => {
+                let inner = get_inner_pair(&item)?;
+                publisher.capacity = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                publisher.capacity_span = proto_span(inner, file_path);
+            }
+            Rule::publisher_service_unit_name => {
+                let inner = get_inner_pair(&item)?;
+                publisher.service_unit_name = ::std::option::Option::Some(unquote(inner.as_str()));
+                publisher.service_unit_name_span = proto_span(inner, file_path);
+            }
+            Rule::someip_publisher_message_mapping => {
+                let inner = get_inner_pair(&item)?;
+                publisher.message_mapping = ::std::option::Option::Some(unquote(inner.as_str()));
+                publisher.message_mapping_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+
+    Ok(publisher)
+}
+
+pub fn convert_to_someip_event_source(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::some_ip_to_sdv::EventSource> {
+    let mut source = id_mapping::some_ip_to_sdv::EventSource::new();
+    source.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_event_source_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_event_source_body inside source".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_group_id_field => {
+                let inner = get_inner_pair(&item)?;
+                source.group_id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                source.group_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_event_id_field => {
+                let inner = get_inner_pair(&item)?;
+                source.event_id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                source.event_id_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+
+    Ok(source)
+}
+
+pub fn convert_to_someip_rpc_mapping(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::some_ip_to_sdv::RpcMapping> {
+    let mut rpc_mapping = id_mapping::some_ip_to_sdv::RpcMapping::new();
+    rpc_mapping.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_to_sdv_server_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_to_sdv_server_body inside someip_to_sdv_server"
+                    .to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_rpc_service => {
+                let inner = get_inner_pair(&item)?;
+                rpc_mapping.service = unquote(inner.as_str());
+                rpc_mapping.service_span = proto_span(inner, file_path);
+            }
+            Rule::someip_rpc_channel => {
+                let inner = get_inner_pair(&item)?;
+                rpc_mapping.channel = unquote(inner.as_str());
+                rpc_mapping.channel_span = proto_span(inner, file_path);
+            }
+            Rule::someip_rpc_method => {
+                let inner = item.clone();
+                rpc_mapping.method.push(convert_to_someip_method_mapping(inner, file_path)?);
+                rpc_mapping.method_span.push(proto_span(item, file_path).unwrap());
+            }
+            _ => (),
+        }
+    }
+
+    Ok(rpc_mapping)
+}
+
+pub fn convert_to_someip_method_mapping(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::MethodMapping> {
+    let mut method_mapping = id_mapping::MethodMapping::new();
+    method_mapping.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_rpc_method_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_rpc_method_body inside method".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_rpc_method_id => {
+                let inner = get_inner_pair(&item)?;
+                method_mapping.id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                method_mapping.id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_rpc_method_name => {
+                let inner = get_inner_pair(&item)?;
+                method_mapping.name = unquote(inner.as_str());
+                method_mapping.name_span = proto_span(inner, file_path);
+            }
+            Rule::someip_rpc_method_service_arg_mapping => {
+                let inner = get_inner_pair(&item)?;
+                method_mapping.service_arg_mapping =
+                    ::std::option::Option::Some(unquote(inner.as_str()));
+                method_mapping.service_arg_mapping_span = proto_span(inner, file_path);
+            }
+            Rule::someip_rpc_method_service_return_mapping => {
+                let inner = get_inner_pair(&item)?;
+                method_mapping.service_return_mapping =
+                    ::std::option::Option::Some(unquote(inner.as_str()));
+                method_mapping.service_return_mapping_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+
+    Ok(method_mapping)
+}
+
+pub fn convert_to_someip_splittable_event(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::some_ip_to_sdv::SplittableEvent> {
+    let mut splittable_event = id_mapping::some_ip_to_sdv::SplittableEvent::new();
+    splittable_event.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_splittable_event_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_splittable_event_body inside splittable_event"
+                    .to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_splittable_event_source => {
+                let inner = item.clone();
+                splittable_event.source =
+                    MessageField::some(convert_to_someip_event_source(inner, file_path)?);
+                splittable_event.source_span = proto_span(item, file_path);
+            }
+            Rule::someip_splittable_event_event_message => {
+                let inner = get_inner_pair(&item)?;
+                splittable_event.event_message = unquote(inner.as_str());
+                splittable_event.event_message_span = proto_span(inner, file_path);
+            }
+            Rule::someip_publisher => {
+                let inner = item.clone();
+                splittable_event.publisher.push(convert_to_someip_publisher(inner, file_path)?);
+                splittable_event.publisher_span.push(proto_span(item, file_path).unwrap());
+            }
+            _ => (),
+        }
+    }
+
+    Ok(splittable_event)
+}
+
+pub fn convert_to_sdv_to_someip(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::SdvToSomeIp> {
+    let mut broker_mapping = id_mapping::SdvToSomeIp::new();
+    broker_mapping.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::sdv_to_someip_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::sdv_to_someip_body inside sdv_to_someip".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_subscriber => {
+                let inner = item.clone();
+                broker_mapping
+                    .subscriber
+                    .push(convert_to_someip_subscriber_mapping(inner, file_path)?);
+                broker_mapping.subscriber_span.push(proto_span(item, file_path).unwrap());
+            }
+            Rule::someip_client => {
+                let inner = item.clone();
+                broker_mapping.client.push(convert_to_someip_client_mapping(inner, file_path)?);
+                broker_mapping.client_span.push(proto_span(item, file_path).unwrap());
+            }
+            _ => (),
+        }
+    }
+
+    Ok(broker_mapping)
+}
+
+pub fn convert_to_someip_subscriber_mapping(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::sdv_to_some_ip::TopicToSomeIpMapping> {
+    let mut mapping = id_mapping::sdv_to_some_ip::TopicToSomeIpMapping::new();
+    mapping.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_subscriber_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_subscriber_body inside subscriber".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::subscriber_message => {
+                let inner = get_inner_pair(&item)?;
+                mapping.message = unquote(inner.as_str());
+                mapping.message_span = proto_span(inner, file_path);
+            }
+            Rule::subscriber_topic => {
+                let inner = get_inner_pair(&item)?;
+                mapping.topic = unquote(inner.as_str());
+                mapping.topic_span = proto_span(inner, file_path);
+            }
+            Rule::someip_subscriber_message_mapping => {
+                let inner = get_inner_pair(&item)?;
+                mapping.message_mapping = ::std::option::Option::Some(unquote(inner.as_str()));
+                mapping.message_mapping_span = proto_span(inner, file_path);
+            }
+            Rule::someip_subscriber_someip_event => {
+                let inner = item.clone();
+                mapping.event = MessageField::some(convert_to_someip_event_body(inner, file_path)?);
+                mapping.event_span = proto_span(item, file_path);
+            }
+            Rule::someip_subscriber_someip_ff_trigger => {
+                let inner = item.clone();
+                mapping.ff_trigger.push(convert_to_someip_ff_trigger_body(inner, file_path)?);
+                mapping.ff_trigger_span.push(proto_span(item, file_path).unwrap());
+            }
+            _ => (),
+        }
+    }
+
+    Ok(mapping)
+}
+
+pub fn convert_to_someip_event_body(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::sdv_to_some_ip::topic_to_some_ip_mapping::SomeIpEvent> {
+    let mut event = id_mapping::sdv_to_some_ip::topic_to_some_ip_mapping::SomeIpEvent::new();
+    event.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_event_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_event_body inside someip_event".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_service_id_field => {
+                let inner = get_inner_pair(&item)?;
+                event.service_id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                event.service_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_major_version_field => {
+                let inner = get_inner_pair(&item)?;
+                event.major_version = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                event.major_version_span = proto_span(inner, file_path);
+            }
+            Rule::someip_minor_version_field => {
+                let inner = get_inner_pair(&item)?;
+                event.minor_version = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                event.minor_version_span = proto_span(inner, file_path);
+            }
+            Rule::someip_instance_id_field => {
+                let inner = get_inner_pair(&item)?;
+                event.instance_id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                event.instance_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_group_id_field => {
+                let inner = get_inner_pair(&item)?;
+                event.group_id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                event.group_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_event_id_field => {
+                let inner = get_inner_pair(&item)?;
+                event.event_id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                event.event_id_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+
+    Ok(event)
+}
+
+pub fn convert_to_someip_ff_trigger_body(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::sdv_to_some_ip::topic_to_some_ip_mapping::FireAndForgetMethod> {
+    let mut ff_method =
+        id_mapping::sdv_to_some_ip::topic_to_some_ip_mapping::FireAndForgetMethod::new();
+    ff_method.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_ff_trigger_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_ff_trigger_body inside someip_ff_trigger"
+                    .to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_service_id_field => {
+                let inner = get_inner_pair(&item)?;
+                ff_method.service_id =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                ff_method.service_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_major_version_field => {
+                let inner = get_inner_pair(&item)?;
+                ff_method.major_version =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                ff_method.major_version_span = proto_span(inner, file_path);
+            }
+            Rule::someip_minor_version_field => {
+                let inner = get_inner_pair(&item)?;
+                ff_method.minor_version =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                ff_method.minor_version_span = proto_span(inner, file_path);
+            }
+            Rule::someip_instance_id_field => {
+                let inner = get_inner_pair(&item)?;
+                ff_method.instance_id =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                ff_method.instance_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_method_id_field => {
+                let inner = get_inner_pair(&item)?;
+                ff_method.method_id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                ff_method.method_id_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+
+    Ok(ff_method)
+}
+
+pub fn convert_to_someip_client_mapping(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::sdv_to_some_ip::ChannelToSomeIpMapping> {
+    let mut mapping = id_mapping::sdv_to_some_ip::ChannelToSomeIpMapping::new();
+    mapping.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_client_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_client_body inside client".to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_rpc_service => {
+                let inner = get_inner_pair(&item)?;
+                mapping.service = unquote(inner.as_str());
+                mapping.service_span = proto_span(inner, file_path);
+            }
+            Rule::someip_rpc_channel => {
+                let inner = get_inner_pair(&item)?;
+                mapping.channel = unquote(inner.as_str());
+                mapping.channel_span = proto_span(inner, file_path);
+            }
+            Rule::someip_client_service_instance => {
+                let inner = item.clone();
+                mapping.service_instance =
+                    MessageField::some(convert_to_someip_service_instance(inner, file_path)?);
+                mapping.service_instance_span = proto_span(item, file_path);
+            }
+            Rule::someip_rpc_method => {
+                let inner = item.clone();
+                mapping.method.push(convert_to_someip_method_mapping(inner, file_path)?);
+                mapping.method_span.push(proto_span(item, file_path).unwrap());
+            }
+            _ => (),
+        }
+    }
+
+    Ok(mapping)
+}
+
+pub fn convert_to_someip_service_instance(
+    pair: Pair<Rule>,
+    file_path: &str,
+) -> Result<id_mapping::sdv_to_some_ip::channel_to_some_ip_mapping::SomeIpServiceInstance> {
+    let mut instance =
+        id_mapping::sdv_to_some_ip::channel_to_some_ip_mapping::SomeIpServiceInstance::new();
+    instance.span = proto_span(pair.clone(), file_path);
+
+    let body = pair
+        .clone()
+        .into_inner()
+        .find(|inner_pair| inner_pair.as_rule() == Rule::someip_service_instance_body)
+        .ok_or_else(|| {
+            anyhow!(DetailedError {
+                message: "Expected Rule::someip_service_instance_body inside service_instance"
+                    .to_string(),
+                file_path: None,
+                span: Some((pair.as_span().start(), pair.as_span().end())),
+            })
+        })?;
+
+    for item in body.into_inner() {
+        match item.as_rule() {
+            Rule::someip_service_id_field => {
+                let inner = get_inner_pair(&item)?;
+                instance.service_id = with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                instance.service_id_span = proto_span(inner, file_path);
+            }
+            Rule::someip_major_version_field => {
+                let inner = get_inner_pair(&item)?;
+                instance.major_version =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                instance.major_version_span = proto_span(inner, file_path);
+            }
+            Rule::someip_minor_version_field => {
+                let inner = get_inner_pair(&item)?;
+                instance.minor_version =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                instance.minor_version_span = proto_span(inner, file_path);
+            }
+            Rule::someip_instance_id_field => {
+                let inner = get_inner_pair(&item)?;
+                instance.instance_id =
+                    with_span(parse_string::<u32>(get_inner_str(&item)?), &item)?;
+                instance.instance_id_span = proto_span(inner, file_path);
+            }
+            _ => (),
+        }
+    }
+
+    Ok(instance)
+}
+
 #[cfg(test)]
 mod test {
     use crate::converter;
@@ -3366,6 +4046,125 @@ mod test {
             }
             _ => panic!("Expected SdvTypeMapping for mapping 6"),
         }
+    }
+
+    #[test]
+    fn test_some_ip_mapping_v2_is_correctly_converted() {
+        // GIVEN a VSIDL file with a v2 SOME/IP mapping
+        let vsidl_content =
+            std::fs::read_to_string("tests_vsidl_v1/vsidl/all_ast_node_types.vsidl").unwrap();
+
+        // WHEN parsing the file
+        let parsed_file = VsidlParser::parse(Rule::vsidl_file, &vsidl_content)
+            .unwrap_or_else(|e| panic!("failed to parse vsidl file: {}", e));
+
+        let vsidl_entry =
+            converter::convert_to_vsidl_entry(parsed_file.into_iter().next().unwrap(), FILE_PATH)
+                .unwrap();
+
+        // THEN the parsed SOME/IP mappings are correct
+        assert_eq!(vsidl_entry.someip_to_sdv.len(), 1);
+
+        let someip_to_sdv = &vsidl_entry.someip_to_sdv[0];
+        assert_eq!(someip_to_sdv.service_id, 10);
+        assert_eq!(someip_to_sdv.major_version, 1);
+        assert_eq!(someip_to_sdv.minor_version, 2);
+        assert_eq!(someip_to_sdv.instance_id, 3);
+
+        assert_eq!(someip_to_sdv.event.len(), 1);
+
+        let event = &someip_to_sdv.event[0];
+        assert_eq!(event.source.group_id, 20);
+        assert_eq!(event.source.event_id, 30);
+
+        assert_eq!(event.publisher.message, "Pressure");
+        assert_eq!(event.publisher.topic, "one");
+        assert_eq!(event.publisher.capacity, 8);
+        assert!(event.publisher.service_unit_name.is_some());
+        assert_eq!(
+            event.publisher.service_unit_name.as_ref().unwrap(),
+            "pressure-service-unit-name"
+        );
+
+        assert_eq!(someip_to_sdv.server.len(), 1);
+
+        let server = &someip_to_sdv.server[0];
+        assert_eq!(server.service, "PlaceholderRpc");
+        assert_eq!(server.channel, "my-server");
+        assert_eq!(server.method.len(), 1);
+
+        let method = &server.method[0];
+        assert_eq!(method.id, 40);
+        assert_eq!(method.name, "MyMethod");
+
+        assert!(method.service_arg_mapping.is_some());
+        assert_eq!(method.service_arg_mapping.as_ref().unwrap(), "sdv.test.MyMethodArg");
+
+        assert!(method.service_return_mapping.is_some());
+        assert_eq!(method.service_return_mapping.as_ref().unwrap(), "sdv.test.MyMethodReturn");
+
+        let splittable_event = &someip_to_sdv.splittable_event[0];
+        assert_eq!(splittable_event.source.group_id, 50);
+        assert_eq!(splittable_event.source.event_id, 60);
+        assert_eq!(splittable_event.event_message, "Pressure");
+        assert_eq!(splittable_event.publisher.len(), 1);
+
+        let publisher = &splittable_event.publisher[0];
+        assert_eq!(publisher.message, "Pressure");
+        assert_eq!(publisher.topic, "two");
+        assert_eq!(publisher.capacity, 10);
+        assert!(publisher.service_unit_name.is_some());
+        assert_eq!(publisher.service_unit_name.as_ref().unwrap(), "pressure-service-unit-name-2");
+
+        assert!(publisher.message_mapping.is_some());
+        assert_eq!(publisher.message_mapping.as_ref().unwrap(), "sdv.test.PressureMapping2");
+
+        assert_eq!(vsidl_entry.sdv_to_someip.len(), 1);
+        let sdv_to_someip = &vsidl_entry.sdv_to_someip[0];
+
+        assert_eq!(sdv_to_someip.subscriber.len(), 1);
+        let subscriber = &sdv_to_someip.subscriber[0];
+        assert_eq!(subscriber.message, "Pressure");
+        assert_eq!(subscriber.topic, "one");
+        assert!(subscriber.message_mapping.is_some());
+        assert_eq!(subscriber.message_mapping.as_ref().unwrap(), "sdv.test.PressureMapping");
+
+        assert!(subscriber.event.is_some());
+        let event = subscriber.event.as_ref().unwrap();
+        assert_eq!(event.service_id, 10);
+        assert_eq!(event.major_version, 1);
+        assert_eq!(event.minor_version, 2);
+        assert_eq!(event.instance_id, 3);
+        assert_eq!(event.group_id, 20);
+        assert_eq!(event.event_id, 30);
+
+        assert_eq!(subscriber.ff_trigger.len(), 1);
+        let ff_trigger = &subscriber.ff_trigger[0];
+        assert_eq!(ff_trigger.service_id, 10);
+        assert_eq!(ff_trigger.major_version, 1);
+        assert_eq!(ff_trigger.minor_version, 2);
+        assert_eq!(ff_trigger.instance_id, 3);
+        assert_eq!(ff_trigger.method_id, 40);
+
+        assert_eq!(sdv_to_someip.client.len(), 1);
+        let client = &sdv_to_someip.client[0];
+        assert_eq!(client.service, "PlaceholderRpc");
+        assert_eq!(client.channel, "my-server");
+        assert_eq!(client.service_instance.service_id, 10);
+        assert_eq!(client.service_instance.major_version, 1);
+        assert_eq!(client.service_instance.minor_version, 2);
+        assert_eq!(client.service_instance.instance_id, 3);
+
+        assert_eq!(client.method.len(), 1);
+        let method = &client.method[0];
+        assert_eq!(method.id, 40);
+        assert_eq!(method.name, "MyMethod");
+
+        assert!(method.service_arg_mapping.is_some());
+        assert_eq!(method.service_arg_mapping.as_ref().unwrap(), "sdv.test.MyMethodArg");
+
+        assert!(method.service_return_mapping.is_some());
+        assert_eq!(method.service_return_mapping.as_ref().unwrap(), "sdv.test.MyMethodReturn");
     }
 
     #[test]

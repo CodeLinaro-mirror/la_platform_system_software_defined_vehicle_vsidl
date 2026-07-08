@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-use crate::{SymbolCommon, SymbolId, SymbolTable, implement_symbol_deref};
+use crate::{
+    SymbolCommon, SymbolId, SymbolTable, implement_symbol_deref,
+    someip_client_symbol::SomeIpRpcClientSymbol, someip_server_symbol::SomeIpRpcServerSymbol,
+};
 use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
 
@@ -32,6 +35,11 @@ pub struct RpcChannelSymbol {
     pub(crate) servers: Vec<SymbolId>,
     /// Symbol IDs of the [RpcClientSymbol]s that consume from this channel. Requires the symbol table to be linked.
     pub(crate) clients: Vec<SymbolId>,
+
+    /// Symbol IDs of the [SomeIpRpcServerSymbol]s that serve on this channel. Requires the symbol table to be linked.
+    pub(crate) someip_servers: Vec<SymbolId>,
+    /// Symbol IDs of the [SomeIpRpcClientSymbol]s that consume from this channel. Requires the symbol table to be linked.
+    pub(crate) someip_clients: Vec<SymbolId>,
 }
 
 impl RpcChannelSymbol {
@@ -77,6 +85,54 @@ impl RpcChannelSymbol {
         self.clients
             .iter()
             .map(|client| symbol_table.get_rpc_client_symbol(client).unwrap())
+            .collect()
+    }
+
+    /// Returns the [SomeIpRpcServerSymbol]s associated with this channel.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the server IDs.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<&SomeIpRpcServerSymbol>` containing the servers for this channel.
+    ///
+    /// # Panics
+    ///
+    /// * If the symbol table is not linked.
+    pub fn someip_servers<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Vec<&'a SomeIpRpcServerSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.someip_servers
+            .iter()
+            .map(|server| symbol_table.get_someip_server_symbol(server).unwrap())
+            .collect()
+    }
+
+    /// Returns the [SomeIpRpcClientSymbol]s associated with this channel.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the client IDs.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<&SomeIpRpcClientSymbol>` containing the clients for this channel.
+    ///
+    /// # Panics
+    ///
+    /// * If the symbol table is not linked.
+    pub fn someip_clients<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Vec<&'a SomeIpRpcClientSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.someip_clients
+            .iter()
+            .map(|client| symbol_table.get_someip_client_symbol(client).unwrap())
             .collect()
     }
 }

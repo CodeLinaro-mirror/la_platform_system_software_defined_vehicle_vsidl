@@ -74,13 +74,11 @@ mod test {
         let mut check = UniqueTargetName::default();
         check.check_catalog(&catalog);
 
-        // Then: context condition should find errors
-        assert!(check.is_err());
-
-        // Then: Error message contains the duplicated service name
+        // THEN Error message contains the duplicated service name
         assert!(
             check.any_finding_contains(FindingSeverity::Error, "sdv_test_duplicated_target_name")
         );
+        assert!(check.is_err());
     }
 
     #[test]
@@ -97,13 +95,11 @@ mod test {
         let mut check = UniqueTargetName::default();
         check.check_catalog(&catalog);
 
-        // Then: context condition should find errors
-        assert!(check.is_err());
-
-        // Then: Error message contains the duplicated service name
+        // THEN Error message contains the duplicated service name
         assert!(
             check.any_finding_contains(FindingSeverity::Error, "sdv_test_duplicated_target_name")
         );
+        assert!(check.is_err());
     }
 
     #[test]

@@ -73,11 +73,11 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should not have found any errors
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "There are multiple service bundles with the fully-qualified name 'sdv.test.Source'"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

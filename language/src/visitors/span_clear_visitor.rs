@@ -65,6 +65,17 @@ use vsidl_v1::someip::some_ip_mapping::{
 };
 use vsidl_v1::someip_type::some_ip_type::{SomeIpStruct, some_ip_struct::SomeIpStructField};
 
+// SOME/IP v2
+use vsidl_v1::id_mapping::sdv_to_some_ip::channel_to_some_ip_mapping::SomeIpServiceInstance;
+use vsidl_v1::id_mapping::sdv_to_some_ip::topic_to_some_ip_mapping::{
+    FireAndForgetMethod, SomeIpEvent as SomeIpEventV2,
+};
+use vsidl_v1::id_mapping::sdv_to_some_ip::{ChannelToSomeIpMapping, TopicToSomeIpMapping};
+use vsidl_v1::id_mapping::some_ip_to_sdv::{
+    EventMapping, EventSource, Publisher as SomeIpPublisher, RpcMapping, SplittableEvent,
+};
+use vsidl_v1::id_mapping::{MethodMapping, SdvToSomeIp, SomeIpToSdv};
+
 // VHAL
 use vsidl_v1::VehicleAreaConfig::VehicleAreaConfig as VhalVehicleAreaConfig;
 use vsidl_v1::VehiclePropConfig::VehiclePropConfig as VhalVehiclePropConfig;
@@ -542,6 +553,124 @@ impl VsidlVisitorMut for SpanClearVisitor {
         node.topic_span.clear();
         node.instance_id_span.clear();
         node.fire_and_forget_method_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_to_sdv(&mut self, node: &mut SomeIpToSdv) {
+        node.span.clear();
+        node.service_id_span.clear();
+        node.major_version_span.clear();
+        node.minor_version_span.clear();
+        node.instance_id_span.clear();
+        node.sd_mode_span.clear();
+        node.event_span.clear();
+        node.server_span.clear();
+        node.splittable_event_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_event_source(&mut self, node: &mut EventSource) {
+        node.span.clear();
+        node.group_id_span.clear();
+        node.event_id_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_publisher(&mut self, node: &mut SomeIpPublisher) {
+        node.span.clear();
+        node.message_span.clear();
+        node.topic_span.clear();
+        node.service_unit_name_span.clear();
+        node.capacity_span.clear();
+        node.message_mapping_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_event_mapping(&mut self, node: &mut EventMapping) {
+        node.span.clear();
+        node.source_span.clear();
+        node.publisher_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_rpc_mapping(&mut self, node: &mut RpcMapping) {
+        node.span.clear();
+        node.service_span.clear();
+        node.channel_span.clear();
+        node.method_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_splittable_event(&mut self, node: &mut SplittableEvent) {
+        node.span.clear();
+        node.source_span.clear();
+        node.event_message_span.clear();
+        node.publisher_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_sdv_to_someip(&mut self, node: &mut SdvToSomeIp) {
+        node.span.clear();
+        node.subscriber_span.clear();
+        node.client_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_topic_to_someip_mapping(&mut self, node: &mut TopicToSomeIpMapping) {
+        node.span.clear();
+        node.message_span.clear();
+        node.topic_span.clear();
+        node.message_mapping_span.clear();
+        node.event_span.clear();
+        node.ff_trigger_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_event_v2(&mut self, node: &mut SomeIpEventV2) {
+        node.span.clear();
+        node.service_id_span.clear();
+        node.major_version_span.clear();
+        node.minor_version_span.clear();
+        node.instance_id_span.clear();
+        node.group_id_span.clear();
+        node.event_id_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_fire_and_forget_method(&mut self, node: &mut FireAndForgetMethod) {
+        node.span.clear();
+        node.service_id_span.clear();
+        node.major_version_span.clear();
+        node.minor_version_span.clear();
+        node.instance_id_span.clear();
+        node.method_id_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_channel_to_someip_mapping(&mut self, node: &mut ChannelToSomeIpMapping) {
+        node.span.clear();
+        node.service_span.clear();
+        node.channel_span.clear();
+        node.service_instance_span.clear();
+        node.method_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_service_instance(&mut self, node: &mut SomeIpServiceInstance) {
+        node.span.clear();
+        node.service_id_span.clear();
+        node.major_version_span.clear();
+        node.minor_version_span.clear();
+        node.instance_id_span.clear();
+        node.special_fields.clear();
+    }
+
+    fn start_visit_someip_method_mapping(&mut self, node: &mut MethodMapping) {
+        node.span.clear();
+        node.id_span.clear();
+        node.name_span.clear();
+        node.service_arg_mapping_span.clear();
+        node.service_return_mapping_span.clear();
         node.special_fields.clear();
     }
 

@@ -78,8 +78,8 @@ mod tests {
         check.start_visit_publisher(&publisher);
 
         // THEN it should be an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "Publisher topic is mandatory"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -105,10 +105,10 @@ mod tests {
         check.start_visit_subscriber(&subscriber);
 
         // THEN it should be an error
-        assert!(check.is_err());
         assert!(
             check.any_finding_contains(FindingSeverity::Error, "Subscriber topic is mandatory")
         );
+        assert!(check.is_err());
     }
 
     #[test]
@@ -134,8 +134,8 @@ mod tests {
         check.start_visit_diagnostics_event(&event);
 
         // THEN it should be an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "Event topic is mandatory"));
+        assert!(check.is_err());
     }
 
     #[test]

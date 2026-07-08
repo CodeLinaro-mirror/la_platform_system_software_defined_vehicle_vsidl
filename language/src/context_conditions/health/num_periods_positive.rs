@@ -68,8 +68,8 @@ mod tests {
         let mut check = HealthNumPeriodsPositive::default();
         check.check_catalog(&catalog);
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "must be greater than 0"));
+        assert!(check.is_err());
     }
 
     #[test]

@@ -20,12 +20,13 @@
 use anyhow::anyhow;
 use clap::{Parser, ValueEnum};
 use formatter::Format;
+use sdv_vsidl_flags::use_someip_syntax_v2;
 use std::path::{Path, PathBuf};
 
 use vsidl_v1_parser::{
     AndroidBpDanglingFiles, AndroidBpFile, Catalog, ConvertPdk29ToSOA, FindingId,
-    HideChannelSyntax, HidePdk29Syntax, ImplicitServiceBundleManifestName, SymbolTable,
-    SymbolTableState, TargetApi,
+    HideChannelSyntax, HidePdk29Syntax, HideSomeIpV2Syntax, ImplicitServiceBundleManifestName,
+    SymbolTable, SymbolTableState, TargetApi,
 };
 
 const BOLD_RED: &str = "\x1b[1;31m";
@@ -494,6 +495,9 @@ impl VsidlcCommonCli {
     fn apply_ast_transformations(&self, catalog: &mut Catalog) {
         ImplicitServiceBundleManifestName::traverse(catalog);
 
+        if !use_someip_syntax_v2() {
+            HideSomeIpV2Syntax::traverse(catalog);
+        }
         match self.target_api.as_str() {
             "pdk29" => {
                 ConvertPdk29ToSOA::traverse(catalog);

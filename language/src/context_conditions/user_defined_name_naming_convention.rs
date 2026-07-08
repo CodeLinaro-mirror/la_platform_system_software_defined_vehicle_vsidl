@@ -118,12 +118,12 @@ mod test {
         check.check_catalog(&catalog);
 
         // Then: context condition should fail
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "11-test"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "Test-test"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "test--test"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "test-"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "MyPublisher"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -141,11 +141,11 @@ mod test {
         check.check_catalog(&catalog);
 
         // Then: context condition should fail
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "11-test"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "Test-test"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "test--test"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "test-"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "MyPublisher"));
+        assert!(check.is_err());
     }
 }

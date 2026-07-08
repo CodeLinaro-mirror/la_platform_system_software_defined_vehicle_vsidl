@@ -23,6 +23,7 @@ import "sdv/vsidl/v1/span.proto";
 import "google/protobuf/any.proto";
 import "sdv/diagnostics/v1/diagnostics_syntax.proto";
 import "sdv/someip/v1/someip.proto";
+import "sdv/someip/v2/id_mapping.proto";
 import "sdv/vhal/vhal_proxy.proto";
 
 // Defines the metadata for a unit type within the SDV ecosystem.
@@ -201,7 +202,8 @@ message VsidlEntry {
   // implementations and no plans to implement one.
   repeated google.protobuf.Any extension = 3;
 
-  // SOMEIP mapping rules
+  // Deprecated. Use `someip_to_sdv` and `sdv_to_someip` instead. SOMEIP mapping
+  // rules
   repeated sdv.someip.v1.SomeIpMapping some_ip_mapping = 4;
   // VHAL mapping rules
   repeated VhalMapping vhal_mapping = 5;
@@ -212,6 +214,12 @@ message VsidlEntry {
   repeated Apex apex = 7;
   // List of hosts defined in the file.
   repeated Host host = 8;
+
+  // Mapping rules from SOME/IP services to topics/channels
+  repeated sdv.someip.v2.SomeIpToSdv someip_to_sdv = 9;
+  // Mapping rules from SDV topics/channels to SOME/IP service events and
+  // methods
+  repeated sdv.someip.v2.SdvToSomeIp sdv_to_someip = 10;
 
   // Parsing metadata that describes where the syntax element was found in the
   // input. Do not fill fields of this type manually.

@@ -75,11 +75,11 @@ mod tests {
         publisher.topic.push(long_topic.clone());
 
         check.start_visit_publisher(&publisher);
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             &format!("Topic '{}' exceeds the length limit of 127 characters", long_topic)
         ));
+        assert!(check.is_err());
 
         let mut check = TopicNameTooLong::default();
         let mut subscriber = Subscriber::default();

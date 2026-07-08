@@ -89,10 +89,10 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN error message should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "File name: rpc_streaming_call_invalid.proto, bidirectional streaming method 'method_with_bidirectional_streaming' in service 'StreamingRpc' is not supported"
         ));
+        assert!(check.is_err());
     }
 }

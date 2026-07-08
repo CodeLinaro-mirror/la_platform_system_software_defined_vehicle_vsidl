@@ -71,6 +71,17 @@ use vsidl_v1::someip::some_ip_mapping::{
 };
 use vsidl_v1::someip_type::some_ip_type::{SomeIpStruct, some_ip_struct::SomeIpStructField};
 
+// SOME/IP v2
+use vsidl_v1::id_mapping::sdv_to_some_ip::channel_to_some_ip_mapping::SomeIpServiceInstance;
+use vsidl_v1::id_mapping::sdv_to_some_ip::topic_to_some_ip_mapping::{
+    FireAndForgetMethod, SomeIpEvent as SomeIpEventV2,
+};
+use vsidl_v1::id_mapping::sdv_to_some_ip::{ChannelToSomeIpMapping, TopicToSomeIpMapping};
+use vsidl_v1::id_mapping::some_ip_to_sdv::{
+    EventMapping, EventSource, Publisher as SomeIpPublisher, RpcMapping, SplittableEvent,
+};
+use vsidl_v1::id_mapping::{MethodMapping, SdvToSomeIp, SomeIpToSdv};
+
 // VHAL
 use vsidl_v1::VehicleAreaConfig::VehicleAreaConfig as VhalVehicleAreaConfig;
 use vsidl_v1::VehiclePropConfig::VehiclePropConfig as VhalVehiclePropConfig;
@@ -870,6 +881,149 @@ pub trait VsidlVisitor: AsDynVisitor {
     /// # Parameters
     /// * `_node`: A reference to the [SomeIpTopicMapping] being visited.
     fn end_visit_someip_topic_mapping(&mut self, _node: &SomeIpTopicMapping) {}
+
+    /// Called before visiting the children of a [SomeIpToSdv] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpToSdv] being visited.
+    fn start_visit_someip_to_sdv(&mut self, _node: &SomeIpToSdv) {}
+    /// Called after visiting the children of a [SomeIpToSdv] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpToSdv] being visited.
+    fn end_visit_someip_to_sdv(&mut self, _node: &SomeIpToSdv) {}
+
+    /// Called before visiting the children of a [EventSource] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [EventSource] being visited.
+    fn start_visit_someip_event_source(&mut self, _node: &EventSource) {}
+    /// Called after visiting the children of a [EventSource] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [EventSource] being visited.
+    fn end_visit_someip_event_source(&mut self, _node: &EventSource) {}
+
+    /// Called before visiting the children of a [SomeIpPublisher] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpPublisher] being visited.
+    fn start_visit_someip_publisher(&mut self, _node: &SomeIpPublisher) {}
+    /// Called after visiting the children of a [SomeIpPublisher] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpPublisher] being visited.
+    fn end_visit_someip_publisher(&mut self, _node: &SomeIpPublisher) {}
+
+    /// Called before visiting the children of a [EventMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [EventMapping] being visited.
+    fn start_visit_someip_event_mapping(&mut self, _node: &EventMapping) {}
+    /// Called after visiting the children of a [EventMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [EventMapping] being visited.
+    fn end_visit_someip_event_mapping(&mut self, _node: &EventMapping) {}
+
+    /// Called before visiting the children of a [RpcMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [RpcMapping] being visited.
+    fn start_visit_someip_rpc_mapping(&mut self, _node: &RpcMapping) {}
+    /// Called after visiting the children of a [RpcMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [RpcMapping] being visited.
+    fn end_visit_someip_rpc_mapping(&mut self, _node: &RpcMapping) {}
+
+    /// Called before visiting the children of a [SplittableEvent] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SplittableEvent] being visited.
+    fn start_visit_someip_splittable_event(&mut self, _node: &SplittableEvent) {}
+    /// Called after visiting the children of a [SplittableEvent] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SplittableEvent] being visited.
+    fn end_visit_someip_splittable_event(&mut self, _node: &SplittableEvent) {}
+
+    /// Called before visiting the children of a [SdvToSomeIp] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SdvToSomeIp] being visited.
+    fn start_visit_sdv_to_someip(&mut self, _node: &SdvToSomeIp) {}
+    /// Called after visiting the children of a [SdvToSomeIp] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SdvToSomeIp] being visited.
+    fn end_visit_sdv_to_someip(&mut self, _node: &SdvToSomeIp) {}
+
+    /// Called before visiting the children of a [TopicToSomeIpMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [TopicToSomeIpMapping] being visited.
+    fn start_visit_someip_topic_to_someip_mapping(&mut self, _node: &TopicToSomeIpMapping) {}
+    /// Called after visiting the children of a [TopicToSomeIpMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [TopicToSomeIpMapping] being visited.
+    fn end_visit_someip_topic_to_someip_mapping(&mut self, _node: &TopicToSomeIpMapping) {}
+
+    /// Called before visiting the children of a [SomeIpEventV2] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpEventV2] being visited.
+    fn start_visit_someip_event_v2(&mut self, _node: &SomeIpEventV2) {}
+    /// Called after visiting the children of a [SomeIpEventV2] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpEventV2] being visited.
+    fn end_visit_someip_event_v2(&mut self, _node: &SomeIpEventV2) {}
+
+    /// Called before visiting the children of a [FireAndForgetMethod] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [FireAndForgetMethod] being visited.
+    fn start_visit_someip_fire_and_forget_method(&mut self, _node: &FireAndForgetMethod) {}
+    /// Called after visiting the children of a [FireAndForgetMethod] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [FireAndForgetMethod] being visited.
+    fn end_visit_someip_fire_and_forget_method(&mut self, _node: &FireAndForgetMethod) {}
+
+    /// Called before visiting the children of a [ChannelToSomeIpMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [ChannelToSomeIpMapping] being visited.
+    fn start_visit_someip_channel_to_someip_mapping(&mut self, _node: &ChannelToSomeIpMapping) {}
+    /// Called after visiting the children of a [ChannelToSomeIpMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [ChannelToSomeIpMapping] being visited.
+    fn end_visit_someip_channel_to_someip_mapping(&mut self, _node: &ChannelToSomeIpMapping) {}
+
+    /// Called before visiting the children of a [SomeIpServiceInstance] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpServiceInstance] being visited.
+    fn start_visit_someip_service_instance(&mut self, _node: &SomeIpServiceInstance) {}
+    /// Called after visiting the children of a [SomeIpServiceInstance] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [SomeIpServiceInstance] being visited.
+    fn end_visit_someip_service_instance(&mut self, _node: &SomeIpServiceInstance) {}
+
+    /// Called before visiting the children of a [MethodMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [MethodMapping] being visited.
+    fn start_visit_someip_method_mapping(&mut self, _node: &MethodMapping) {}
+    /// Called after visiting the children of a [MethodMapping] node.
+    ///
+    /// # Parameters
+    /// * `_node`: A reference to the [MethodMapping] being visited.
+    fn end_visit_someip_method_mapping(&mut self, _node: &MethodMapping) {}
 
     /// Called before visiting the children of a [VhalMapping] node.
     ///
@@ -1949,6 +2103,12 @@ impl AstNode for VsidlEntry {
             child_node.accept(visitor);
         }
         for child_node in &self.vhal_mapping {
+            child_node.accept(visitor);
+        }
+        for child_node in &self.someip_to_sdv {
+            child_node.accept(visitor);
+        }
+        for child_node in &self.sdv_to_someip {
             child_node.accept(visitor);
         }
     }
@@ -3337,6 +3497,350 @@ impl AstNode for SomeIpFFMethod {
     }
 }
 
+/// Implements the [AstNode] trait for the [SomeIpToSdv] struct.
+impl AstNode for SomeIpToSdv {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP service mapping node.
+    ///
+    /// Calls `start_visit_someip_to_sdv`, `traverse`, and `end_visit_someip_to_sdv`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_to_sdv(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_to_sdv(self);
+    }
+
+    /// Defines the traversal order for the children of a [SomeIpToSdv].
+    ///
+    /// Visits events, servers, and splittable events.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to pass to child nodes.
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        for child in &self.event {
+            child.accept(visitor);
+        }
+        for child in &self.server {
+            child.accept(visitor);
+        }
+        for child in &self.splittable_event {
+            child.accept(visitor);
+        }
+    }
+}
+
+/// Implements the [AstNode] trait for the [EventSource] struct.
+impl AstNode for EventSource {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP event source node.
+    ///
+    /// Calls `start_visit_someip_event_source`, `traverse`, and `end_visit_someip_event_source`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_event_source(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_event_source(self);
+    }
+
+    /// Traverses the children of a [EventSource] node.
+    ///
+    /// # Parameters
+    /// * `_visitor`: The visitor (unused).
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
+/// Implements the [AstNode] trait for the [SomeIpPublisher] struct.
+impl AstNode for SomeIpPublisher {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP publisher node.
+    ///
+    /// Calls `start_visit_someip_publisher`, `traverse`, and `end_visit_someip_publisher`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_publisher(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_publisher(self);
+    }
+
+    /// Traverses the children of a [SomeIpPublisher] node.
+    ///
+    /// # Parameters
+    /// * `_visitor`: The visitor (unused).
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
+/// Implements the [AstNode] trait for the [EventMapping] struct.
+impl AstNode for EventMapping {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP event mapping node.
+    ///
+    /// Calls `start_visit_someip_event_mapping`, `traverse`, and `end_visit_someip_event_mapping`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_event_mapping(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_event_mapping(self);
+    }
+
+    /// Defines the traversal order for the children of a [EventMapping].
+    ///
+    /// Visits the source and publisher, if present.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to pass to child nodes.
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        if let MessageField(Some(source)) = &self.source {
+            source.accept(visitor);
+        }
+        if let MessageField(Some(publisher)) = &self.publisher {
+            publisher.accept(visitor);
+        }
+    }
+}
+
+/// Implements the [AstNode] trait for the [RpcMapping] struct.
+impl AstNode for RpcMapping {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP RPC mapping node.
+    ///
+    /// Calls `start_visit_someip_rpc_mapping`, `traverse`, and `end_visit_someip_rpc_mapping`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_rpc_mapping(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_rpc_mapping(self);
+    }
+
+    /// Defines the traversal order for the children of a [RpcMapping].
+    ///
+    /// Visits the methods.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to pass to child nodes.
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        for child in &self.method {
+            child.accept(visitor);
+        }
+    }
+}
+
+/// Implements the [AstNode] trait for the [SplittableEvent] struct.
+impl AstNode for SplittableEvent {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP splittable event node.
+    ///
+    /// Calls `start_visit_someip_splittable_event`, `traverse`, and `end_visit_someip_splittable_event`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_splittable_event(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_splittable_event(self);
+    }
+
+    /// Defines the traversal order for the children of a [SplittableEvent].
+    ///
+    /// Visits the source (if present) and publishers.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to pass to child nodes.
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        if let MessageField(Some(source)) = &self.source {
+            source.accept(visitor);
+        }
+        for child in &self.publisher {
+            child.accept(visitor);
+        }
+    }
+}
+
+/// Implements the [AstNode] trait for the [SdvToSomeIp] struct.
+impl AstNode for SdvToSomeIp {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP broker mapping node.
+    ///
+    /// Calls `start_visit_sdv_to_someip`, `traverse`, and `end_visit_sdv_to_someip`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_sdv_to_someip(self);
+        self.traverse(visitor);
+        visitor.end_visit_sdv_to_someip(self);
+    }
+
+    /// Defines the traversal order for the children of a [SdvToSomeIp].
+    ///
+    /// Visits the subscribers and clients.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to pass to child nodes.
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        for child in &self.subscriber {
+            child.accept(visitor);
+        }
+        for child in &self.client {
+            child.accept(visitor);
+        }
+    }
+}
+
+/// Implements the [AstNode] trait for the [TopicToSomeIpMapping] struct.
+impl AstNode for TopicToSomeIpMapping {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP topic-to-SOME/IP mapping node.
+    ///
+    /// Calls `start_visit_someip_topic_to_someip_mapping`, `traverse`, and `end_visit_someip_topic_to_someip_mapping`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_topic_to_someip_mapping(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_topic_to_someip_mapping(self);
+    }
+
+    /// Defines the traversal order for the children of a [TopicToSomeIpMapping].
+    ///
+    /// Visits the SOME/IP event (if present) and fire-and-forget triggers.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to pass to child nodes.
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        if let MessageField(Some(someip_event)) = &self.event {
+            someip_event.accept(visitor);
+        }
+        for child in &self.ff_trigger {
+            child.accept(visitor);
+        }
+    }
+}
+
+/// Implements the [AstNode] trait for the [SomeIpEventV2] struct.
+impl AstNode for SomeIpEventV2 {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP event node.
+    ///
+    /// Calls `start_visit_someip_event_v2`, `traverse`, and `end_visit_someip_event_v2`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_event_v2(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_event_v2(self);
+    }
+
+    /// Traverses the children of a [SomeIpEventV2] node.
+    ///
+    /// Currently, [SomeIpEventV2] has no defined children in the AST traversal logic.
+    ///
+    /// # Parameters
+    /// * `_visitor`: The visitor (unused).
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
+/// Implements the [AstNode] trait for the [FireAndForgetMethod] struct.
+impl AstNode for FireAndForgetMethod {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP fire-and-forget method node.
+    ///
+    /// Calls `start_visit_someip_fire_and_forget_method`, `traverse`, and `end_visit_someip_fire_and_forget_method`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_fire_and_forget_method(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_fire_and_forget_method(self);
+    }
+
+    /// Traverses the children of a [FireAndForgetMethod] node.
+    ///
+    /// Currently, [FireAndForgetMethod] has no defined children in the AST traversal logic.
+    ///
+    /// # Parameters
+    /// * `_visitor`: The visitor (unused).
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
+/// Implements the [AstNode] trait for the [ChannelToSomeIpMapping] struct.
+impl AstNode for ChannelToSomeIpMapping {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP channel-to-SOME/IP mapping node.
+    ///
+    /// Calls `start_visit_someip_channel_to_someip_mapping`, `traverse`, and `end_visit_someip_channel_to_someip_mapping`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_channel_to_someip_mapping(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_channel_to_someip_mapping(self);
+    }
+
+    /// Defines the traversal order for the children of a [ChannelToSomeIpMapping].
+    ///
+    /// Visits the service instance (if present) and methods.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to pass to child nodes.
+    fn traverse(&self, visitor: &mut dyn VsidlVisitor) {
+        if let MessageField(Some(service_instance)) = &self.service_instance {
+            service_instance.accept(visitor);
+        }
+        for child in &self.method {
+            child.accept(visitor);
+        }
+    }
+}
+
+/// Implements the [AstNode] trait for the [SomeIpServiceInstance] struct.
+impl AstNode for SomeIpServiceInstance {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP service instance node.
+    ///
+    /// Calls `start_visit_someip_service_instance`, `traverse`, and `end_visit_someip_service_instance`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_service_instance(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_service_instance(self);
+    }
+
+    /// Traverses the children of a [SomeIpServiceInstance] node.
+    ///
+    /// Currently, [SomeIpServiceInstance] has no defined children in the AST traversal logic.
+    ///
+    /// # Parameters
+    /// * `_visitor`: The visitor (unused).
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
+/// Implements the [AstNode] trait for the [MethodMapping] struct.
+impl AstNode for MethodMapping {
+    /// Accepts a [VsidlVisitor] for a v2 SOME/IP method mapping node.
+    ///
+    /// Calls `start_visit_someip_method_mapping`, `traverse`, and `end_visit_someip_method_mapping`.
+    ///
+    /// # Parameters
+    /// * `visitor`: The visitor to accept.
+    fn accept(&self, visitor: &mut dyn VsidlVisitor) {
+        visitor.start_visit_someip_method_mapping(self);
+        self.traverse(visitor);
+        visitor.end_visit_someip_method_mapping(self);
+    }
+
+    /// Traverses the children of a [MethodMapping] node.
+    ///
+    /// Currently, [MethodMapping] has no defined children in the AST traversal logic.
+    ///
+    /// # Parameters
+    /// * `_visitor`: The visitor (unused).
+    fn traverse(&self, _visitor: &mut dyn VsidlVisitor) {}
+}
+
 /// Implements the [AstNode] trait for the [VhalMapping] struct.
 impl AstNode for VhalMapping {
     /// Accepts a [VsidlVisitor] for a VHAL mapping node.
@@ -3774,6 +4278,34 @@ mod test {
         mock.expect_end_visit_proto_method_options().times(1..).return_const(());
         mock.expect_start_visit_proto_service_options().times(1..).return_const(());
         mock.expect_end_visit_proto_service_options().times(1..).return_const(());
+
+        // SOME/IP v2 methods
+        mock.expect_start_visit_someip_to_sdv().times(1..).return_const(());
+        mock.expect_end_visit_someip_to_sdv().times(1..).return_const(());
+        mock.expect_start_visit_someip_event_source().times(1..).return_const(());
+        mock.expect_end_visit_someip_event_source().times(1..).return_const(());
+        mock.expect_start_visit_someip_publisher().times(1..).return_const(());
+        mock.expect_end_visit_someip_publisher().times(1..).return_const(());
+        mock.expect_start_visit_someip_event_mapping().times(1..).return_const(());
+        mock.expect_end_visit_someip_event_mapping().times(1..).return_const(());
+        mock.expect_start_visit_someip_rpc_mapping().times(1..).return_const(());
+        mock.expect_end_visit_someip_rpc_mapping().times(1..).return_const(());
+        mock.expect_start_visit_someip_splittable_event().times(1..).return_const(());
+        mock.expect_end_visit_someip_splittable_event().times(1..).return_const(());
+        mock.expect_start_visit_sdv_to_someip().times(1..).return_const(());
+        mock.expect_end_visit_sdv_to_someip().times(1..).return_const(());
+        mock.expect_start_visit_someip_topic_to_someip_mapping().times(1..).return_const(());
+        mock.expect_end_visit_someip_topic_to_someip_mapping().times(1..).return_const(());
+        mock.expect_start_visit_someip_event_v2().times(1..).return_const(());
+        mock.expect_end_visit_someip_event_v2().times(1..).return_const(());
+        mock.expect_start_visit_someip_fire_and_forget_method().times(1..).return_const(());
+        mock.expect_end_visit_someip_fire_and_forget_method().times(1..).return_const(());
+        mock.expect_start_visit_someip_channel_to_someip_mapping().times(1..).return_const(());
+        mock.expect_end_visit_someip_channel_to_someip_mapping().times(1..).return_const(());
+        mock.expect_start_visit_someip_service_instance().times(1..).return_const(());
+        mock.expect_end_visit_someip_service_instance().times(1..).return_const(());
+        mock.expect_start_visit_someip_method_mapping().times(1..).return_const(());
+        mock.expect_end_visit_someip_method_mapping().times(1..).return_const(());
 
         // GIVEN a catalog that parses into an AST that contains all possible types of AST nodes
         let mut catalog = Catalog::new();

@@ -104,8 +104,8 @@ mod test {
         check.check_symbol_table(linker.symbol_table());
 
         // Then: Should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "Multipub type 'sdv.test.Speed' is used by multiple publishers in the same service bundle ('sdv.test.DuplicatedMultipubTypeUsage')"));
+        assert!(check.is_err());
     }
 
     #[test]

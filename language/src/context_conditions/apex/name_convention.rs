@@ -162,11 +162,11 @@ mod tests {
 
         let mut check = ApexNameConvention::default();
         check.check_catalog(&catalog);
-        assert!(check.is_err());
         assert!(
             check
                 .any_finding_contains(FindingSeverity::Error, "must start with a lowercase letter")
         );
+        assert!(check.is_err());
     }
 
     #[test]
@@ -181,11 +181,11 @@ mod tests {
 
         let mut check = ApexNameConvention::default();
         check.check_catalog(&catalog);
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "must end with a lowercase letter or number"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -200,10 +200,10 @@ mod tests {
 
         let mut check = ApexNameConvention::default();
         check.check_catalog(&catalog);
-        assert!(check.is_err());
         assert!(
             check.any_finding_contains(FindingSeverity::Error, "must not contain consecutive dots")
         );
+        assert!(check.is_err());
     }
 
     #[test]
@@ -218,8 +218,8 @@ mod tests {
 
         let mut check = ApexNameConvention::default();
         check.check_catalog(&catalog);
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "contains invalid characters"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -233,11 +233,11 @@ mod tests {
 
         let mut check = ApexNameConvention::default();
         check.check_catalog(&catalog);
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "APEX name must be provided if the file has no package."
         ));
+        assert!(check.is_err());
     }
 
     #[test]

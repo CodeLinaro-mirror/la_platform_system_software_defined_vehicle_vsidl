@@ -125,13 +125,13 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should have found errors
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Topic 'conflict' is used for 2 different message types:"
         ));
         assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.FuelLevel"));
         assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.Pressure"));
+        assert!(check.is_err());
     }
 
     #[test]

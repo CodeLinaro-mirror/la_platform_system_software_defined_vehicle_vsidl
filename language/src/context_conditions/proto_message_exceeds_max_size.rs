@@ -94,11 +94,11 @@ mod test {
         check.check_symbol_table(linker.symbol_table());
 
         // THEN should have found error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Message 'sdv.test.TirePressure' exceeds proto limit size of 2GiB"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

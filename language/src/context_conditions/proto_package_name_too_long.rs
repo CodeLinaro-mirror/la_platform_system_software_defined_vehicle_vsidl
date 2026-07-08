@@ -59,11 +59,11 @@ mod tests {
         descriptor.package = Some("a".repeat(128));
 
         check.start_visit_file_descriptor_proto(&descriptor);
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Proto package name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' exceeds the length limit"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

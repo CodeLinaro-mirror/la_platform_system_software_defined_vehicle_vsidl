@@ -57,11 +57,11 @@ mod tests {
         check.start_visit_publisher(&publisher);
 
         // THEN it should be an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "Publisher capacity is mandatory in latest VSIDL syntax"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

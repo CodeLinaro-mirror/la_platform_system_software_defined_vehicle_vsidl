@@ -16,6 +16,7 @@
 
 use crate::{
     SymbolCommon, SymbolId, SymbolTable, implement_ast_node_deref, implement_symbol_deref,
+    someip_client_symbol::SomeIpRpcClientSymbol, someip_server_symbol::SomeIpRpcServerSymbol,
 };
 use protobuf::descriptor::{MethodDescriptorProto, ServiceDescriptorProto};
 use serde::{Deserialize, Serialize};
@@ -62,6 +63,10 @@ pub struct ProtoRpcServiceSymbol {
     pub(crate) servers: Vec<SymbolId>,
     /// Symbol IDs of the [RpcClientSymbol]s that consume this service. Requires the symbol table to be linked.
     pub(crate) clients: Vec<SymbolId>,
+    /// Symbol IDs of the [SomeIpRpcServerSymbol]s that serve this service. Requires the symbol table to be linked.
+    pub(crate) someip_servers: Vec<SymbolId>,
+    /// Symbol IDs of the [SomeIpRpcClientSymbol]s that consume this service. Requires the symbol table to be linked.
+    pub(crate) someip_clients: Vec<SymbolId>,
 }
 // Implements Deref for the ast_node field, allowing direct access to the DescriptorProto fields.
 implement_ast_node_deref!(ProtoRpcServiceSymbol, ServiceDescriptorProto);
@@ -109,6 +114,54 @@ impl ProtoRpcServiceSymbol {
         self.clients
             .iter()
             .map(|client| symbol_table.get_rpc_client_symbol(client).unwrap())
+            .collect()
+    }
+
+    /// Returns the [SomeIpRpcServerSymbol]s associated with this service.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the server IDs.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<SomeIpRpcServerSymbol>` containing the SOME/IP broker servers for this service.
+    ///
+    /// # Panics
+    ///
+    /// * If the symbol table is not linked.
+    pub fn someip_servers<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Vec<&'a SomeIpRpcServerSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.servers
+            .iter()
+            .map(|server| symbol_table.get_someip_server_symbol(server).unwrap())
+            .collect()
+    }
+
+    /// Returns the [SomeIpRpcClientSymbol]s associated with this service.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the client IDs.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<SomeIpRpcClientSymbol>` containing the SOME/IP broker clients for this service.
+    ///
+    /// # Panics
+    ///
+    /// * If the symbol table is not linked.
+    pub fn someip_clients<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Vec<&'a SomeIpRpcClientSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.clients
+            .iter()
+            .map(|client| symbol_table.get_someip_client_symbol(client).unwrap())
             .collect()
     }
 

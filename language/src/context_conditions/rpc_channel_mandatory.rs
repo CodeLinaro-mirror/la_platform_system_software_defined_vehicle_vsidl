@@ -66,10 +66,10 @@ mod tests {
         check.start_visit_server(&server);
 
         // THEN it should be an error
-        assert!(check.is_err());
         assert!(
             check.any_finding_contains(FindingSeverity::Error, "RPC server channel is mandatory")
         );
+        assert!(check.is_err());
     }
 
     #[test]
@@ -95,10 +95,10 @@ mod tests {
         check.start_visit_client(&client);
 
         // THEN it should be an error
-        assert!(check.is_err());
         assert!(
             check.any_finding_contains(FindingSeverity::Error, "RPC client channel is mandatory")
         );
+        assert!(check.is_err());
     }
 
     #[test]

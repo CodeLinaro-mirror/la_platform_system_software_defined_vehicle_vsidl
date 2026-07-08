@@ -17,6 +17,10 @@
 use indexmap::IndexMap;
 use std::path::PathBuf;
 use vsidl_v1::annotations::{SdvPublication, sdv_publication::PublisherModel};
+use vsidl_v1::id_mapping::sdv_to_some_ip::ChannelToSomeIpMapping;
+use vsidl_v1::id_mapping::sdv_to_some_ip::TopicToSomeIpMapping;
+use vsidl_v1::id_mapping::some_ip_to_sdv::Publisher as SomeIpPublisher;
+use vsidl_v1::id_mapping::some_ip_to_sdv::RpcMapping;
 use vsidl_v1::span::Span;
 use vsidl_v1::syntax::service_bundle::Client;
 use vsidl_v1::syntax::{
@@ -42,7 +46,10 @@ use super::{
         rpc_server_symbol::RpcServerSymbol,
         service_bundle_instance_symbol::ServiceBundleInstanceSymbol,
         service_bundle_manifest_symbol::ServiceBundleManifestSymbol,
-        service_bundle_symbol::ServiceBundleSymbol, subscriber_symbol::SubscriberSymbol,
+        service_bundle_symbol::ServiceBundleSymbol, someip_client_symbol::SomeIpRpcClientSymbol,
+        someip_publisher_symbol::SomeIpPublisherSymbol,
+        someip_server_symbol::SomeIpRpcServerSymbol,
+        someip_subscriber_symbol::SomeIpSubscriberSymbol, subscriber_symbol::SubscriberSymbol,
         topic_symbol::TopicSymbol, vm_symbol::VmSymbol,
     },
     symbol::{SymbolId, SymbolKind},
@@ -1473,6 +1480,169 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         self.proto_dependencies = HashMap::new();
         self.diagnostics_context = None;
     }
+
+    fn start_visit_someip_channel_to_someip_mapping(&mut self, node: &ChannelToSomeIpMapping) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!(
+                    "Warning: Package scope must be set before visiting ChannelToSomeIpMapping"
+                );
+                return;
+            }
+        };
+
+        let symbol = SomeIpRpcClientSymbol { ast_node: node.clone(), ..Default::default() };
+        let id = self.symbol_table.create_symbol(
+            node.service.clone(),
+            node.span.clone().into_option(),
+            SymbolKind::SomeIpRpcClient(symbol),
+        );
+
+        // Create RPC channel symbol if it doesn't exist
+        let channel_name = node.channel.clone();
+        if !channel_name.is_empty() && !self.created_rpc_channels.contains(&channel_name) {
+            let rpc_channel_symbol = RpcChannelSymbol { ..Default::default() };
+            let id = self.symbol_table.create_symbol(
+                channel_name.clone(),
+                node.channel_span.clone().into_option(),
+                SymbolKind::RpcChannel(rpc_channel_symbol),
+            );
+            // Add to global scope
+            self.symbol_table.add_symbol_to_scope(&GLOBAL_SCOPE_ID, &id);
+            self.created_rpc_channels.insert(channel_name);
+        }
+
+        // Connect symbol and scope
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &id);
+    }
+
+    fn start_visit_someip_publisher(&mut self, node: &SomeIpPublisher) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let publisher_name = &node.message;
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Package scope must be set before visiting SOME/IP publisher");
+                return;
+            }
+        };
+
+        let message_fqn = self.get_proto_message_fqn(&current_scope_id, &node.message);
+        let topic_name = &node.topic;
+
+        if !self.created_topics.contains(&(message_fqn.clone(), topic_name.clone())) {
+            let topic_symbol =
+                TopicSymbol { message_fqn: message_fqn.clone(), ..Default::default() };
+            let span = node.topic_span.clone().into_option();
+            let id = self.symbol_table.create_symbol(
+                topic_name.clone(),
+                span,
+                SymbolKind::Topic(topic_symbol),
+            );
+            // Add to global scope
+            self.symbol_table.add_symbol_to_scope(&GLOBAL_SCOPE_ID, &id);
+            self.created_topics.insert((message_fqn, topic_name.clone()));
+        };
+
+        // Add symbol for publisher
+        let symbol = SomeIpPublisherSymbol {
+            ast_node: node.clone(),
+            capacity: node.capacity as u32,
+            ..Default::default()
+        };
+        let symbol_id = self.symbol_table.create_symbol(
+            publisher_name.to_string(),
+            node.span.as_ref().cloned(),
+            SymbolKind::SomeIpPublisher(symbol),
+        );
+        // Connect symbol and scope
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &symbol_id);
+    }
+
+    fn start_visit_someip_rpc_mapping(&mut self, node: &RpcMapping) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let service_name = &node.service;
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Package scope must be set before visiting SOME/IP server");
+                return;
+            }
+        };
+
+        // Create RPC channel symbol if it doesn't exist
+        let channel_name = node.channel.clone();
+        if !channel_name.is_empty() && !self.created_rpc_channels.contains(&channel_name) {
+            let rpc_channel_symbol = RpcChannelSymbol { ..Default::default() };
+            let id = self.symbol_table.create_symbol(
+                channel_name.clone(),
+                node.channel_span.clone().into_option(),
+                SymbolKind::RpcChannel(rpc_channel_symbol),
+            );
+            // Add to global scope
+            self.symbol_table.add_symbol_to_scope(&GLOBAL_SCOPE_ID, &id);
+            self.created_rpc_channels.insert(channel_name);
+        }
+
+        // Add symbol for RPC server
+        let symbol = SomeIpRpcServerSymbol { ast_node: node.clone(), ..Default::default() };
+        let symbol_id = self.symbol_table.create_symbol(
+            service_name.to_string(),
+            node.span.as_ref().cloned(),
+            SymbolKind::SomeIpRpcServer(symbol),
+        );
+        // Connect symbol and scope
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &symbol_id);
+    }
+
+    fn start_visit_someip_topic_to_someip_mapping(&mut self, node: &TopicToSomeIpMapping) {
+        if !self.should_process_current_file {
+            return;
+        }
+        let subscriber_name = &node.message;
+        let current_scope_id = match self.current_scope_id.clone() {
+            Some(id) => id,
+            None => {
+                eprintln!("Warning: Package scope must be set before visiting SOME/IP subscriber");
+                return;
+            }
+        };
+
+        let message_fqn = self.get_proto_message_fqn(&current_scope_id, &node.message);
+        let topic_name = &node.topic;
+
+        if !self.created_topics.contains(&(message_fqn.clone(), topic_name.clone())) {
+            let topic_symbol =
+                TopicSymbol { message_fqn: message_fqn.clone(), ..Default::default() };
+            let span = node.topic_span.clone().into_option();
+            let id = self.symbol_table.create_symbol(
+                topic_name.clone(),
+                span,
+                SymbolKind::Topic(topic_symbol),
+            );
+            // Add to global scope
+            self.symbol_table.add_symbol_to_scope(&GLOBAL_SCOPE_ID, &id);
+            self.created_topics.insert((message_fqn, topic_name.clone()));
+        };
+
+        // Add symbol for subscriber
+        let symbol = SomeIpSubscriberSymbol { ast_node: node.clone(), ..Default::default() };
+        let symbol_id = self.symbol_table.create_symbol(
+            subscriber_name.to_string(),
+            node.span.as_ref().cloned(),
+            SymbolKind::SomeIpSubscriber(symbol),
+        );
+        // Connect symbol and scope
+        self.symbol_table.add_symbol_to_scope(&current_scope_id, &symbol_id);
+    }
 }
 
 impl Default for SymbolTableCreator<DiskFileProvider> {
@@ -2081,5 +2251,81 @@ mod tests {
         assert_eq!(service_bundle.servers.len(), 0);
         assert_eq!(service_bundle.clients.len(), 0);
         assert_eq!(service_bundle.subscribers.len(), 0);
+    }
+
+    #[test]
+    fn test_create_someip_symbols() {
+        use vsidl_v1::id_mapping::sdv_to_some_ip::{ChannelToSomeIpMapping, TopicToSomeIpMapping};
+        use vsidl_v1::id_mapping::some_ip_to_sdv::{EventMapping, Publisher, RpcMapping};
+        use vsidl_v1::id_mapping::{SdvToSomeIp, SomeIpToSdv};
+
+        // GIVEN a catalog with SOME/IP mappings
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([
+            vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
+            vsidl_v1_test_data::DESCRIPTOR_PLACEHOLDER_RPC_PROTO.clone(),
+        ]);
+
+        let mut vsidl_entry = vsidl_v1_test_data::VSIDL_BUNDLE_ONE_VALID.clone();
+
+        // 1. SOME/IP Publisher
+        let mut publisher = Publisher::new();
+        publisher.message = "Pressure".to_string();
+        publisher.topic = "pressure_topic".to_string();
+        publisher.capacity = 10;
+
+        let mut event_mapping = EventMapping::new();
+        event_mapping.publisher = protobuf::MessageField::some(publisher);
+
+        let mut someip_to_sdv = SomeIpToSdv::new();
+        someip_to_sdv.service_id = 0x1000;
+        someip_to_sdv.instance_id = 1;
+        someip_to_sdv.event.push(event_mapping);
+
+        // 2. SOME/IP Server (RPC mapping)
+        let mut rpc_mapping = RpcMapping::new();
+        rpc_mapping.service = "sdv.test.PlaceholderRpc".to_string();
+        rpc_mapping.channel = "someip_channel".to_string();
+        someip_to_sdv.server.push(rpc_mapping);
+
+        vsidl_entry.1.someip_to_sdv.push(someip_to_sdv);
+
+        // 3. SOME/IP Subscriber & Client
+        let mut topic_mapping = TopicToSomeIpMapping::new();
+        topic_mapping.message = "Pressure".to_string();
+        topic_mapping.topic = "pressure_topic".to_string();
+
+        let mut channel_mapping = ChannelToSomeIpMapping::new();
+        channel_mapping.service = "sdv.test.PlaceholderRpc".to_string();
+        channel_mapping.channel = "someip_channel".to_string();
+
+        let mut sdv_to_someip = SdvToSomeIp::new();
+        sdv_to_someip.subscriber.push(topic_mapping);
+        sdv_to_someip.client.push(channel_mapping);
+
+        vsidl_entry.1.sdv_to_someip.push(sdv_to_someip);
+
+        catalog.catalog_vsidl_files.push(vsidl_entry);
+
+        // WHEN executing symbol table creator
+        let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+
+        // THEN SOME/IP symbols should be created
+        let all_publishers = creator.symbol_table().get_all_someip_publisher_symbols();
+        assert_eq!(all_publishers.len(), 1);
+        assert_eq!(all_publishers[0].ast_node.message, "Pressure");
+
+        let all_servers = creator.symbol_table().get_all_someip_server_symbols();
+        assert_eq!(all_servers.len(), 1);
+        assert_eq!(all_servers[0].ast_node.service, "sdv.test.PlaceholderRpc");
+
+        let all_subscribers = creator.symbol_table().get_all_someip_subscriber_symbols();
+        assert_eq!(all_subscribers.len(), 1);
+        assert_eq!(all_subscribers[0].ast_node.message, "Pressure");
+
+        let all_clients = creator.symbol_table().get_all_someip_client_symbols();
+        assert_eq!(all_clients.len(), 1);
+        assert_eq!(all_clients[0].ast_node.service, "sdv.test.PlaceholderRpc");
     }
 }

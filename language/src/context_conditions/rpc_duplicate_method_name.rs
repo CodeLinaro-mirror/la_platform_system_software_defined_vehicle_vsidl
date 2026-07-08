@@ -145,7 +145,6 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN error message should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "File name: rpc_duplicate_method_name.proto, method name 'rpc_unary_method' in service 'DuplicateMethodNameService' is duplicated"
@@ -158,6 +157,7 @@ mod test {
             FindingSeverity::Error,
             "File name: rpc_duplicate_method_name.proto, method name 'rpc_hybrid_method' in service 'DuplicateMethodNameService' is duplicated"
         ));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -203,11 +203,11 @@ mod test {
         check.check_catalog(&catalog);
 
         // THEN error message should be found
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "File name: rpc_duplicate_method_name.proto, method name 'rpc_unary_method' in service 'DuplicateMethodNameService' is duplicated"
         ));
+        assert!(check.is_err());
 
         // THEN unique method name should not be found
         assert!(!check.any_finding_contains(

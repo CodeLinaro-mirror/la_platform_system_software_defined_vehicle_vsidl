@@ -147,8 +147,8 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "INVALID_CHANNEL"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -172,8 +172,8 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should have found an error
-        assert!(check.is_err());
         assert!(check.any_finding_contains(FindingSeverity::Error, "NonExisting"));
+        assert!(check.is_err());
     }
 
     #[test]

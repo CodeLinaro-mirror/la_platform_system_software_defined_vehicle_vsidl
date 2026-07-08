@@ -134,11 +134,11 @@ mod tests {
         let mut check = MonitoredBundleQosPublisherExists::default();
         check.check_linked_symbol_table(linker.symbol_table());
 
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "does not have a publisher for this topic"
         ));
+        assert!(check.is_err());
     }
 
     #[test]

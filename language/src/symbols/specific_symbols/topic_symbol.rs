@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+use crate::someip_publisher_symbol::SomeIpPublisherSymbol;
+use crate::someip_subscriber_symbol::SomeIpSubscriberSymbol;
 use crate::{SymbolCommon, SymbolId, SymbolTable, implement_symbol_deref};
 use serde::{Deserialize, Serialize};
 use vsidl_v1::span::Span;
@@ -41,6 +43,10 @@ pub struct TopicSymbol {
     pub(crate) publishers: Vec<SymbolId>,
     /// Symbol IDs of the [SubscriberSymbol]s that subscribe to this topic. Requires the symbol table to be linked.
     pub(crate) subscribers: Vec<SymbolId>,
+    /// Symbol IDs of the [SomeIpPublisherSymbol]s that publish to this topic. Requires the symbol table to be linked.
+    pub(crate) someip_publishers: Vec<SymbolId>,
+    /// Symbol IDs of the [SomeIpSubscriberSymbol]s that subscribe to this topic. Requires the symbol table to be linked.
+    pub(crate) someip_subscribers: Vec<SymbolId>,
 }
 
 impl TopicSymbol {
@@ -105,6 +111,54 @@ impl TopicSymbol {
         self.subscribers
             .iter()
             .map(|subscriber| symbol_table.get_subscriber_symbol(subscriber).unwrap())
+            .collect()
+    }
+
+    /// Returns the [SomeIpPublisherSymbol]s associated with this topic.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the publisher IDs.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<&SomeIpPublisherSymbol>` containing the publishers for this topic.
+    ///
+    /// # Panics
+    ///
+    /// * If the symbol table is not linked.
+    pub fn someip_publishers<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Vec<&'a SomeIpPublisherSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.publishers
+            .iter()
+            .map(|publisher| symbol_table.get_someip_publisher_symbol(publisher).unwrap())
+            .collect()
+    }
+
+    /// Returns the [SomeIpSubscriberSymbol]s associated with this topic.
+    ///
+    /// # Parameters
+    ///
+    /// * `symbol_table` - The linked symbol table to resolve the subscriber IDs.
+    ///
+    /// # Returns
+    ///
+    /// A `Vec<&SomeIpSubscriberSymbol>` containing the subscribers for this topic.
+    ///
+    /// # Panics
+    ///
+    /// * If the symbol table is not linked.
+    pub fn someip_subscribers<'a>(
+        &self,
+        symbol_table: &'a SymbolTable,
+    ) -> Vec<&'a SomeIpSubscriberSymbol> {
+        symbol_table.panic_if_not_linked();
+        self.subscribers
+            .iter()
+            .map(|subscriber| symbol_table.get_someip_subscriber_symbol(subscriber).unwrap())
             .collect()
     }
 }

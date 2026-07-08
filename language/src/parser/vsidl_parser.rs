@@ -33,7 +33,7 @@ IDENTIFIER = ${ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
 vsidl_file = {
     SOI ~
     (COMMENT | WHITESPACE)* ~
-    (package | sdv_service_bundle | some_ip_mapping | vhal_mapping | apex | host | extension)* ~
+    (package | sdv_service_bundle | some_ip_mapping | vhal_mapping | apex | host | extension | someip_to_sdv | sdv_to_someip)* ~
     EOI
 }
 
@@ -907,6 +907,139 @@ some_ip_struct_field = { "field" ~ "{" ~ (
 some_ip_struct_field_data_tag = { "data_tag" ~ ":" ~ integer }
 some_ip_struct_field_field_name = { "field_name" ~ ":" ~ string }
 some_ip_struct_field_type = { "field_type" ~ "{" ~ some_ip_type ~ "}" }
+
+//=================================================================
+// SOME/IP v2
+//=================================================================
+
+// Shared SOME/IP v2 fields
+someip_service_id_field = { "service_id" ~ ":" ~ integer }
+someip_major_version_field = { "major_version" ~ ":" ~ integer }
+someip_minor_version_field = { "minor_version" ~ ":" ~ integer }
+someip_instance_id_field = { "instance_id" ~ ":" ~ integer }
+someip_group_id_field = { "group_id" ~ ":" ~ integer }
+someip_event_id_field = { "event_id" ~ ":" ~ integer }
+someip_method_id_field = { "method_id" ~ ":" ~ integer }
+
+// SOME/IP to SDV (v2)
+someip_to_sdv = { "someip_to_sdv" ~ "{" ~ someip_to_sdv_body ~ "}" }
+someip_to_sdv_body = { (
+    someip_service_id_field |
+    someip_major_version_field |
+    someip_minor_version_field |
+    someip_instance_id_field |
+    someip_to_sdv_sd_mode |
+    someip_to_sdv_event |
+    someip_to_sdv_server |
+    someip_to_sdv_splittable_event
+)* }
+
+someip_to_sdv_sd_mode = { "sd_mode" ~ ":" ~ IDENTIFIER }
+
+someip_to_sdv_event = { "event" ~ "{" ~ someip_to_sdv_event_body ~ "}" }
+someip_to_sdv_event_body = { (
+    someip_to_sdv_event_source |
+    someip_publisher
+)* }
+someip_to_sdv_event_source = { "source" ~ "{" ~ someip_event_source_body ~ "}" }
+someip_event_source_body = { (
+    someip_group_id_field |
+    someip_event_id_field
+)* }
+
+someip_publisher = { "publisher" ~ "{" ~ someip_publisher_body ~ "}" }
+someip_publisher_body = {
+    (
+        publisher_message |
+        publisher_topic |
+        publisher_service_unit_name |
+        publisher_capacity |
+        someip_publisher_message_mapping
+    )*
+}
+someip_publisher_message_mapping = { "message_mapping" ~ ":" ~ message_str }
+
+someip_to_sdv_server = { "server" ~ "{" ~ someip_to_sdv_server_body ~ "}" }
+someip_to_sdv_server_body = { (
+    someip_rpc_service |
+    someip_rpc_channel |
+    someip_rpc_method
+)* }
+someip_rpc_service = { "service" ~ ":" ~ service_str }
+someip_rpc_channel = { "channel" ~ ":" ~ channel_str }
+someip_rpc_method = { "method" ~ "{" ~ someip_rpc_method_body ~ "}" }
+
+someip_rpc_method_body = { (
+    someip_rpc_method_id |
+    someip_rpc_method_name |
+    someip_rpc_method_service_arg_mapping |
+    someip_rpc_method_service_return_mapping
+)* }
+someip_rpc_method_id = { "id" ~ ":" ~ integer }
+someip_rpc_method_name = { "name" ~ ":" ~ string }
+someip_rpc_method_service_arg_mapping = { "service_arg_mapping" ~ ":" ~ string }
+someip_rpc_method_service_return_mapping = { "service_return_mapping" ~ ":" ~ string }
+
+someip_to_sdv_splittable_event = { "splittable_event" ~ "{" ~ someip_splittable_event_body ~ "}" }
+someip_splittable_event_body = { (
+    someip_splittable_event_source |
+    someip_splittable_event_event_message |
+    someip_publisher
+)* }
+someip_splittable_event_source = { "source" ~ "{" ~ someip_event_source_body ~ "}" }
+someip_splittable_event_event_message = { "event_message" ~ ":" ~ message_str }
+
+// SDV to SOME/IP (v2)
+sdv_to_someip = { "sdv_to_someip" ~ "{" ~ sdv_to_someip_body ~ "}" }
+sdv_to_someip_body = { (
+    someip_subscriber |
+    someip_client
+)* }
+
+someip_subscriber = { "subscriber" ~ "{" ~ someip_subscriber_body ~ "}" }
+someip_subscriber_body = { (
+    subscriber_message |
+    subscriber_topic |
+    someip_subscriber_message_mapping |
+    someip_subscriber_someip_event |
+    someip_subscriber_someip_ff_trigger
+)* }
+someip_subscriber_message_mapping = { "message_mapping" ~ ":" ~ message_str }
+someip_subscriber_someip_event = { "event" ~ "{" ~ someip_event_body ~ "}" }
+someip_subscriber_someip_ff_trigger = { "ff_trigger" ~ "{" ~ someip_ff_trigger_body ~ "}" }
+
+someip_event_body = { (
+    someip_service_id_field |
+    someip_major_version_field |
+    someip_minor_version_field |
+    someip_instance_id_field |
+    someip_group_id_field |
+    someip_event_id_field
+)* }
+
+someip_ff_trigger_body = { (
+    someip_service_id_field |
+    someip_major_version_field |
+    someip_minor_version_field |
+    someip_instance_id_field |
+    someip_method_id_field
+)* }
+
+someip_client = { "client" ~ "{" ~ someip_client_body ~ "}" }
+someip_client_body = { (
+    someip_rpc_service |
+    someip_rpc_channel |
+    someip_client_service_instance |
+    someip_rpc_method
+)* }
+someip_client_service_instance = { "service_instance" ~ "{" ~ someip_service_instance_body ~ "}" }
+
+someip_service_instance_body = { (
+    someip_service_id_field |
+    someip_major_version_field |
+    someip_minor_version_field |
+    someip_instance_id_field
+)* }
 "##]
 pub struct VsidlParser;
 
@@ -927,6 +1060,8 @@ impl Rule {
             Rule::package => "'package:'",
             Rule::sdv_service_bundle => "'service_bundle {'",
             Rule::some_ip_mapping => "'some_ip_mapping {'",
+            Rule::someip_to_sdv => "'someip_to_sdv {'",
+            Rule::sdv_to_someip => "'sdv_to_someip {'",
             Rule::vhal_mapping => "'vhal_mapping {'",
             Rule::apex => "'apex {'",
             Rule::host => "'host {'",
@@ -934,10 +1069,10 @@ impl Rule {
             Rule::any_message => "'[...] {'",
 
             Rule::service_bundle_name_prop => "'name:'",
-            Rule::publisher => "'publisher {'",
-            Rule::subscriber => "'subscriber {'",
-            Rule::server => "'server {'",
-            Rule::client => "'client {'",
+            Rule::publisher | Rule::someip_publisher => "'publisher {'",
+            Rule::subscriber | Rule::someip_subscriber => "'subscriber {'",
+            Rule::server | Rule::someip_to_sdv_server => "'server {'",
+            Rule::client | Rule::someip_client => "'client {'",
             Rule::unit_type => "'unit_type {'",
             Rule::build_configuration => "'build_cfg {'",
 
@@ -958,6 +1093,9 @@ impl Rule {
             Rule::some_ip_topic_mapping => "'topic_mapping {'",
 
             Rule::publisher_message | Rule::subscriber_message => "'message:' or 'type:'",
+            Rule::someip_publisher_message_mapping | Rule::someip_subscriber_message_mapping => {
+                "'message_mapping:'"
+            }
             Rule::publisher_channel
             | Rule::subscriber_channel
             | Rule::server_channel
@@ -1075,6 +1213,16 @@ impl Rule {
             Rule::message_body => {
                 &[Rule::field, Rule::message_field, Rule::any_message, Rule::extension]
             }
+            Rule::someip_to_sdv_body => &[
+                Rule::someip_to_sdv_event,
+                Rule::someip_to_sdv_server,
+                Rule::someip_to_sdv_splittable_event,
+            ],
+            Rule::someip_to_sdv_server => &[Rule::someip_rpc_method],
+            Rule::someip_splittable_event_body => &[Rule::someip_publisher],
+            Rule::someip_subscriber_body => &[Rule::someip_subscriber_someip_ff_trigger],
+            Rule::someip_client_body => &[Rule::someip_rpc_method],
+            Rule::sdv_to_someip_body => &[Rule::someip_subscriber, Rule::someip_client],
             _ => &[],
         }
     }

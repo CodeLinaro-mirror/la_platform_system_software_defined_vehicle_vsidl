@@ -45,7 +45,7 @@ message MethodMapping {
 }
 
 // Mapping for an external SOME/IP service into SDV topics/channels
-message SomeIpServiceMapping {
+message SomeIpToSdv {
   // SOME/IP event identifier
   message EventSource {
     // SOME/IP eventgroup ID, only 16-bit values are accepted
@@ -176,7 +176,7 @@ message SomeIpServiceMapping {
 }
 
 // Mapping for SDV topics/channels that should be mapped by the SOME/IP broker
-message SomeIpBrokerMapping {
+message SdvToSomeIp {
   // Mapping rules for SDV topics to be mapped to a SOME/IP event and/or F&F
   // methods
   message TopicToSomeIpMapping {
@@ -237,13 +237,13 @@ message SomeIpBrokerMapping {
     // message name instead of the actual message associated with the topic
     optional string message_mapping = 3;
 
-    // At least one of `someip_event` or `someip_ff_trigger` must be specified
-    // for a valid topic mapping
+    // At least one of `event` or `ff_trigger` must be specified for a valid
+    // topic mapping
 
     // The SOME/IP event this topic maps to
-    optional SomeIpEvent someip_event = 4;
+    optional SomeIpEvent event = 4;
     // The F&F methods that should be triggered when new data is published
-    repeated FireAndForgetMethod someip_ff_trigger = 5;
+    repeated FireAndForgetMethod ff_trigger = 5;
 
     // Parsing metadata that describes where the syntax element was found in the
     // input. Do not fill fields of this type manually.
@@ -251,8 +251,8 @@ message SomeIpBrokerMapping {
     sdv.vsidl.v1.Span message_span = 10001;
     sdv.vsidl.v1.Span topic_span = 10002;
     sdv.vsidl.v1.Span message_mapping_span = 10003;
-    sdv.vsidl.v1.Span someip_event_span = 10004;
-    repeated sdv.vsidl.v1.Span someip_ff_trigger_span = 10005;
+    sdv.vsidl.v1.Span event_span = 10004;
+    repeated sdv.vsidl.v1.Span ff_trigger_span = 10005;
   }
   // Mapping rules for SDV channels to be mapped to SOME/IP methods
   message ChannelToSomeIpMapping {

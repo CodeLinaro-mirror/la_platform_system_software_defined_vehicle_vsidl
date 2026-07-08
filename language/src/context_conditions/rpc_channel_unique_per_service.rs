@@ -142,7 +142,6 @@ mod tests {
         check.check_symbol_table(creator.symbol_table());
 
         // THEN Should have found errors
-        assert!(check.is_err());
         assert!(check.any_finding_contains(
             FindingSeverity::Error,
             "RPC channel 'main' is used for 2 different services:"
@@ -151,6 +150,7 @@ mod tests {
             check.any_finding_contains(FindingSeverity::Error, "sdv.test.AnotherPlaceholderRpc")
         );
         assert!(check.any_finding_contains(FindingSeverity::Error, "sdv.test.PlaceholderRpc"));
+        assert!(check.is_err());
     }
 
     #[test]

@@ -166,11 +166,9 @@ mod test {
         let mut check = UniqueUserDefinedServiceUnitNamesPerType::default();
         check.check_linked_symbol_table(linker.symbol_table());
 
-        // Then: context condition should find errors
-        assert!(check.is_err());
-
         // Then: Error message contains the duplicated service name
         assert!(check.any_finding_contains(FindingSeverity::Error, "my-service"));
+        assert!(check.is_err());
     }
 
     #[test]
@@ -192,10 +190,8 @@ mod test {
         let mut check = UniqueUserDefinedServiceUnitNamesPerType::default();
         check.check_linked_symbol_table(linker.symbol_table());
 
-        // Then: context condition should find errors
-        assert!(check.is_err());
-
         // Then: Error message contains the duplicated publisher name
         assert!(check.any_finding_contains(FindingSeverity::Error, "my-pub"));
+        assert!(check.is_err());
     }
 }

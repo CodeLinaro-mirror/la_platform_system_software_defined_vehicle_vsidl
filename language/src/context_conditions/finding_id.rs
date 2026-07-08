@@ -86,6 +86,10 @@ macro_rules! finding_ids {
             E116: (0x116, OrchestrationGroupEmpty),
             /// Orchestration condition state has a typo
             E117: (0x117, ConditionTypos),
+            /// SOME/IP service instance with minor version 0xFFFFFFFF (ANY) requires default sd_mode to be EXACT_OR_ANY_MINOR_VERSION.
+            E118: (0x118, SomeIpServiceInstanceDefaultSdModeMustBeExactForAnyMinor),
+            /// SOME/IP service instance conflict if default sd_mode is MINIMUM_MINOR_VERSION.
+            E119: (0x119, SomeIpServiceInstanceDefaultSdModeMustNotBeMinimum),
             // --- ERRORS ---
             // -- Naming Conventions --
             /// User-defined service unit names must be in kebap case. First character is not lowercase letter.
@@ -173,6 +177,10 @@ macro_rules! finding_ids {
             E319: (0x319, GroupNameUniquePerVm),
             /// QoS topic must be unique per instance
             E31A: (0x31A, QosTopicUniquePerInstance),
+            /// SOME/IP service instance definition is not unique.
+            E31B: (0x31B, SomeIpServiceInstanceDuplicate),
+            /// SOME/IP service instance minor version 0xFFFFFFFF is invalid under MINIMUM_MINOR_VERSION mode.
+            E31C: (0x31C, SomeIpServiceInstanceMinimumModeAnyMinorInvalid),
             // -- Structural Errors --
             /// SdvPublication annotation must include a positive message_count
             E401: (0x401, SdvPublicationMessageCountPositive),
@@ -238,6 +246,10 @@ macro_rules! finding_ids {
             E420: (0x420, ManifestNativeLibraryExclusive),
             /// prebuilt_etc names must follow Soong naming rules
             E421: (0x421, PrebuiltEtcNaming),
+            /// SOME/IP identifier exceeds its bit limit.
+            E422: (0x422, SomeIpIdentifierLimit),
+            /// SOME/IP invalid message mapping option or field configuration.
+            E423: (0x423, SomeIpInvalidMessageMapping),
             // -- Limitations --
             /// Publishers using user-defined names must specify a channel if the type has multiple channels
             E501: (0x501, NoUserDefinedNamesForMultiChannelPublishers),
@@ -312,7 +324,6 @@ macro_rules! finding_ids {
             E614: (0x614, OrchestratorGroupDoesNotExist),
             /// Service bundle manifest referenced in an instance does not exist
             E615: (0x615, InstanceServiceBundleManifestReferenceValid),
-
             /// File is not parsable
             E700: (0x700, ParserError)
         }

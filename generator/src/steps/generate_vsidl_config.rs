@@ -1588,11 +1588,15 @@ mod tests {
         let dir = tempdir().expect("Failed to create temp dir");
         let output_path = dir.path().to_path_buf();
 
+        // unused placeholders
+        let c = tempdir().expect("Failed to create temp dir").into_path().display().to_string();
+        let o = tempdir().expect("Failed to create temp dir").into_path().display().to_string();
+
         let cli = Cli {
             catalog_path: Some(PathBuf::from("catalog")),
             output_path: Some(output_path.clone()),
             target_api: LEGACY_API.to_string(),
-            ..Cli::parse_from(["vsidlc", "-c", "unused", "-o", "unused"])
+            ..Cli::parse_from(["vsidlc", "-c", &c, "-o", &o])
         };
 
         let mut state = GeneratorToolState::new(

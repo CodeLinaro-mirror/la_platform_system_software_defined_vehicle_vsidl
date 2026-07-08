@@ -18,6 +18,7 @@
 //! CLI arguments and generate catalogs and symbol tables.
 
 use anyhow::anyhow;
+use clap::builder::TypedValueParser;
 use clap::{Parser, ValueEnum};
 use formatter::Format;
 use sdv_vsidl_flags::use_someip_syntax_v2;
@@ -55,11 +56,13 @@ pub enum TextprotoFormat {
 #[derive(Parser, Clone, Debug)]
 pub struct Cli {
     /// Path to catalog directory, i.e., the directory that contains .vsidl files
-    #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"])]
+    #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"],
+          value_parser = clap::builder::PathBufValueParser::new().try_map(verify_dir))]
     pub catalog_path: Option<PathBuf>,
 
     /// Path to parent directory of `generated` folder in which generated files are placed.
-    #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"])]
+    #[arg(short, long, required_unless_present_any = ["explain", "lsp", "recursive"],
+          value_parser = clap::builder::PathBufValueParser::new().try_map(verify_dir))]
     pub output_path: Option<PathBuf>,
 
     /// Optional. Recursively scan for CATALOG_UPDATE files and execute for each catalog.
@@ -81,7 +84,8 @@ pub struct Cli {
     pub no_pest: bool,
 
     /// Optional. Specifies the directories of the dependent protos outside of the `catalog_path`. Each directory must contain an `Android.bp` file with a `rust_protobuf` build target to generate Rust API for the dependent protos. In the case of multi-layered dependency graph, please pass in one list with all the directories in the graph.
-    #[arg(short, long, num_args(1..), value_delimiter = ',')]
+    #[arg(short, long, num_args(1..), value_delimiter = ',',
+          value_parser = clap::builder::PathBufValueParser::new().try_map(verify_dir))]
     pub dependency_catalog_path: Vec<PathBuf>,
 
     /// Optional. Defines what tool is used to format rust code. By default will use rustfmt.
@@ -377,6 +381,14 @@ pub fn get_catalog_android_bp(
     AndroidBpFileGroups { catalog, dependencies, upper_folder }
 }
 
+fn verify_dir(p: PathBuf) -> Result<PathBuf, String> {
+    if p.is_dir() {
+        Ok(p)
+    } else {
+        Err(format!("'{}' is not a directory or does not exist", p.display()))
+    }
+}
+
 /// VSIDL (Vehicle Service Interface Description Language) compiler Command Line Interface
 pub struct VsidlcCommonCli {
     /// Path to catalog directory, i.e., the directory that contains .vsidl files
@@ -598,6 +610,10 @@ mod tests {
     use std::io::Write;
     use tempfile::TempDir;
 
+    fn make_temp_path() -> std::path::PathBuf {
+        TempDir::new().expect("Failed to create temp dir").into_path()
+    }
+
     fn setup_test_catalog() -> TempDir {
         let temp_dir = TempDir::new().expect("Failed to create temp dir");
 
@@ -655,7 +671,7 @@ sdv_service_bundle {
         let temp = setup_test_catalog();
         let cli = VsidlcCommonCli {
             catalog_path: PathBuf::from(temp.path()),
-            output_path: PathBuf::from("output"),
+            output_path: PathBuf::from(make_temp_path()),
             purge: false,
             ignore: vec![],
             no_pest: false,
@@ -679,7 +695,7 @@ sdv_service_bundle {
         let temp = setup_test_catalog();
         let cli = VsidlcCommonCli {
             catalog_path: PathBuf::from(temp.path()),
-            output_path: PathBuf::from("output"),
+            output_path: PathBuf::from(make_temp_path()),
             purge: false,
             ignore: vec![],
             no_pest: false,
@@ -702,7 +718,7 @@ sdv_service_bundle {
         let temp = setup_test_catalog();
         let cli = VsidlcCommonCli {
             catalog_path: PathBuf::from(temp.path()),
-            output_path: PathBuf::from("output"),
+            output_path: PathBuf::from(TempDir::new().expect("Failed to create temp dir").path()),
             purge: false,
             ignore: vec![],
             no_pest: false,
@@ -725,7 +741,7 @@ sdv_service_bundle {
         let temp = setup_test_catalog();
         let cli = VsidlcCommonCli {
             catalog_path: PathBuf::from(temp.path()),
-            output_path: PathBuf::from("output"),
+            output_path: PathBuf::from(make_temp_path()),
             purge: false,
             ignore: vec![],
             no_pest: false,
@@ -750,7 +766,7 @@ sdv_service_bundle {
         let temp = setup_test_catalog();
         let cli = VsidlcCommonCli {
             catalog_path: PathBuf::from(temp.path()),
-            output_path: PathBuf::from("output"),
+            output_path: PathBuf::from("."),
             purge: false,
             ignore: vec!["E100".into()], // Ignore E100 Finding
             no_pest: false,
@@ -775,7 +791,7 @@ sdv_service_bundle {
         let temp = setup_test_catalog();
         let cli = VsidlcCommonCli {
             catalog_path: PathBuf::from(temp.path()),
-            output_path: PathBuf::from("output"),
+            output_path: PathBuf::from(make_temp_path()),
             purge: false,
             ignore: vec!["".into()], // ignore invalid Finding
             no_pest: false,
@@ -813,7 +829,7 @@ sdv_service_bundle {
     #[test]
     fn test_execute_default_target_api() {
         // GIVEN a list of vsidlc command line argument without --target-api
-        let args = vec!["fakeCommand", "--catalog-path", "catalog", "--output-path", "output"];
+        let args = vec!["fakeCommand", "--catalog-path", ".", "--output-path", "."];
 
         // WHEN Cli is parsing those arguments
         let cli = Cli::parse_from(args);
@@ -824,20 +840,28 @@ sdv_service_bundle {
 
     #[test]
     fn test_execute() {
+        let catalog_path = make_temp_path();
+        let output_path = make_temp_path();
+        let dep_path1 = make_temp_path();
+        let dep_path2 = make_temp_path();
+        let catalog_path_str = catalog_path.display().to_string();
+        let output_path_str = output_path.display().to_string();
+        let dep_paths_arg = format!("{},{}", dep_path1.display(), dep_path2.display());
+
         // GIVEN a list of vsidlc command line argument
         let args = vec![
             "fakeCommand",
             "--catalog-path",
-            "catalog",
+            &catalog_path_str,
             "--output-path",
-            "output",
+            &output_path_str,
             "--purge",
             "--ignore",
             "E100",
             "--ignore",
             "E101",
             "--dependency-catalog-path",
-            "dep1,dep2",
+            &dep_paths_arg,
             "--rust-formatter",
             "pretty-please",
             "--android-bp-formatter",
@@ -858,11 +882,11 @@ sdv_service_bundle {
         let cli = Cli::parse_from(args);
 
         // THEN Cli is correctly initialized
-        assert_eq!(cli.catalog_path, Some(PathBuf::from("catalog")));
-        assert_eq!(cli.output_path, Some(PathBuf::from("output")));
+        assert_eq!(cli.catalog_path, Some(catalog_path.clone()));
+        assert_eq!(cli.output_path, Some(output_path.clone()));
         assert!(cli.purge);
         assert_eq!(cli.ignore, vec!["E100".to_string(), "E101".to_string()]);
-        assert_eq!(cli.dependency_catalog_path, vec![PathBuf::from("dep1"), PathBuf::from("dep2")]);
+        assert_eq!(cli.dependency_catalog_path, vec![dep_path1.clone(), dep_path2.clone()]);
         assert_eq!(cli.rust_formatter, Format::PrettyPlease);
         assert_eq!(cli.android_bp_formatter, AndroidBpFormat::None);
         assert_eq!(cli.textproto_formatter, TextprotoFormat::None);
@@ -878,14 +902,37 @@ sdv_service_bundle {
         let common_cli = VsidlcCommonCli::from(cli);
 
         // THEN VsidlcCommonCli is correctly initialized
-        assert_eq!(common_cli.catalog_path, PathBuf::from("catalog"));
-        assert_eq!(common_cli.output_path, PathBuf::from("output"));
+        assert_eq!(common_cli.catalog_path, catalog_path);
+        assert_eq!(common_cli.output_path, output_path);
         assert!(common_cli.purge);
         assert_eq!(common_cli.ignore, vec!["E100".to_string(), "E101".to_string()]);
-        assert_eq!(
-            common_cli.dependency_catalog_path,
-            vec![PathBuf::from("dep1"), PathBuf::from("dep2")]
-        );
+        assert_eq!(common_cli.dependency_catalog_path, vec![dep_path1, dep_path2]);
         assert!(!common_cli.genrule);
+    }
+
+    #[test]
+    fn test_verify_dir() {
+        let temp = TempDir::new().expect("Failed to create temp dir");
+
+        // Test existing directory
+        let dir_path = temp.path().to_path_buf();
+        assert_eq!(verify_dir(dir_path.clone()), Ok(dir_path));
+
+        // Test missing directory
+        let missing_path = temp.path().join("missing");
+        let result = verify_dir(missing_path.clone());
+        assert_eq!(
+            result,
+            Err(format!("'{}' is not a directory or does not exist", missing_path.display()))
+        );
+
+        // Test file path
+        let file_path = temp.path().join("file.txt");
+        File::create(&file_path).expect("Failed to create file");
+        let result = verify_dir(file_path.clone());
+        assert_eq!(
+            result,
+            Err(format!("'{}' is not a directory or does not exist", file_path.display()))
+        );
     }
 }

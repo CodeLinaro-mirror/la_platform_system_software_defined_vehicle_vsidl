@@ -263,6 +263,16 @@ fn run_compiler(mut cli: Cli) -> anyhow::Result<()> {
     generate(symbol_table, catalog, cli, filegroups)
 }
 
+fn verify_dir(dir_type: &str, p: std::path::PathBuf) -> anyhow::Result<std::path::PathBuf> {
+    anyhow::ensure!(
+        p.is_dir(),
+        "{} path '{}' is not a directory or does not exist",
+        dir_type,
+        p.display()
+    );
+    Ok(p)
+}
+
 fn recursive_execute(cli: Cli) -> anyhow::Result<()> {
     let raw_path = cli.recursive.as_ref().expect("recursive_execute called without recursive flag");
 
@@ -300,13 +310,22 @@ fn recursive_execute(cli: Cli) -> anyhow::Result<()> {
             if let Some(output_path) = &catalog_config.output_path {
                 let mut sub_cli = cli.clone();
                 sub_cli.recursive = None;
-                sub_cli.catalog_path = Some(catalog_root_path.to_path_buf());
-                sub_cli.output_path = Some(catalog_root_path.join(output_path));
+
+                let verified_catalog = verify_dir("Catalog", catalog_root_path.to_path_buf())?;
+                sub_cli.catalog_path = Some(verified_catalog);
+
+                let full_output_path = catalog_root_path.join(output_path);
+                let verified_output = verify_dir("Output", full_output_path)?;
+                sub_cli.output_path = Some(verified_output);
+
                 sub_cli.dependency_catalog_path = catalog_config
                     .dependency_catalog_paths
                     .iter()
-                    .map(|p| catalog_root_path.join(p))
-                    .collect();
+                    .map(|p| {
+                        let full_dep_path = catalog_root_path.join(p);
+                        verify_dir("Dependency", full_dep_path)
+                    })
+                    .collect::<Result<Vec<PathBuf>, anyhow::Error>>()?; // Fails early if any path is invalid
 
                 if let Some(args_str) = &catalog_config.vsidlc_gen_args {
                     apply_vsidlc_gen_args(&mut sub_cli, args_str)?;
@@ -492,12 +511,14 @@ mod tests {
         // Catalog 1
         let catalog1_path = root_path.join("catalog1");
         fs::create_dir(&catalog1_path)?;
+        fs::create_dir(catalog1_path.join("gen"))?;
         fs::write(catalog1_path.join("CATALOG_UPDATE"), "output_path: \"gen\"\n")?;
         fs::write(catalog1_path.join("test.vsidl"), "package: \"test1\"\n")?;
 
         // Catalog 2
         let catalog2_path = root_path.join("catalog2");
         fs::create_dir(&catalog2_path)?;
+        fs::create_dir(catalog2_path.join("gen"))?;
         fs::write(catalog2_path.join("CATALOG_UPDATE"), "output_path: \"gen\"\n")?;
         fs::write(catalog2_path.join("test.vsidl"), "package: \"test2\"\n")?;
 
@@ -542,6 +563,7 @@ mod tests {
         let sub_dir = root_path.join("sub");
         let catalog_path = sub_dir.join("mycatalog");
         fs::create_dir_all(&catalog_path)?;
+        fs::create_dir(catalog_path.join("gen"))?;
         fs::write(catalog_path.join("CATALOG_UPDATE"), "output_path: \"gen\"\n")?;
         fs::write(catalog_path.join("test.vsidl"), "package: \"test\"\n")?;
 
@@ -585,6 +607,7 @@ mod tests {
         // Catalog 1: Valid
         let catalog1_path = root_path.join("catalog1");
         fs::create_dir(&catalog1_path)?;
+        fs::create_dir(catalog1_path.join("gen"))?;
         fs::write(catalog1_path.join("CATALOG_UPDATE"), "output_path: \"gen\"\n")?;
         fs::write(catalog1_path.join("test.vsidl"), "package: \"test1\"\n")?;
 
@@ -596,6 +619,7 @@ mod tests {
         // Catalog 3: Valid
         let catalog3_path = root_path.join("catalog3");
         fs::create_dir(&catalog3_path)?;
+        fs::create_dir(catalog3_path.join("gen"))?;
         fs::write(catalog3_path.join("CATALOG_UPDATE"), "output_path: \"gen\"\n")?;
         fs::write(catalog3_path.join("test.vsidl"), "package: \"test3\"\n")?;
 

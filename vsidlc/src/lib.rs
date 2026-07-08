@@ -314,6 +314,11 @@ fn recursive_execute(cli: Cli) -> anyhow::Result<()> {
 
                 println!(">>> Regenerating catalog at {:?}", catalog_root_path);
                 run_compiler(sub_cli)?;
+            } else {
+                eprintln!(
+                    "Warning: Skipping catalog at {:?} because no output_path is defined in CATALOG_UPDATE.",
+                    catalog_root_path
+                );
             }
             Ok(())
         })();

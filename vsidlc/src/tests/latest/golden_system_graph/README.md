@@ -33,7 +33,7 @@ This output directory contains the following APEX packages:
 To regenerate the middleware, run:
 
 ```bash
-vsidlc -c catalogs/system_graph -o latest/output  --apex
+vsidlc -c catalogs/system_graph -o latest/output/generated  --apex
 ```
 
 ## Build
@@ -71,7 +71,7 @@ m
 To start a Cuttlefish device, run:
 
 ```bash
-sdv-cf create --instance_name=instance1
+cvd create --report_anonymous_usage_stats=y --config=sdv_core_instance1
 adb wait-for-device
 ```
 

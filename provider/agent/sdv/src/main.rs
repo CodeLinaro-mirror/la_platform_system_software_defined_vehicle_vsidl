@@ -330,7 +330,7 @@ async fn main() -> anyhow::Result<()> {
     dm.set_self_fqin(self_fqin.to_string());
 
     let vsidl_provider = Arc::new(vsidl_provider::new_for_vsidl_provider_agent());
-    dm.add_reporter("VSIDL Provider", &vsidl_provider);
+    dm.add_reporter("VSIDL Provider", Arc::downgrade(&vsidl_provider));
 
     // Sets up the RPC Server.
     let _server = match create_server(ctx, vsidl_provider).await {

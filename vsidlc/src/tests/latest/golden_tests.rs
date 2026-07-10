@@ -78,6 +78,8 @@ fn run_golden_test(
     let golden_dir = Path::new(".").join(golden_dir);
     let output_dir = Path::new(".").join(output_dir);
 
+    fs::create_dir_all(&output_dir)?;
+
     // Run vsidlc to generate code
     let mut cmd = vec![
         "fakeCommand",
@@ -614,7 +616,7 @@ mod test {
     }
 
     #[test]
-    fn test_double_execution_only_write_files_once() {
+    fn test_double_execution_only_write_files_once() -> Result<()> {
         // GIVEN a list of vsidlc command line argument
         let args = vec![
             "fakeCommand",
@@ -629,6 +631,7 @@ mod test {
             "latest",
             "--no-genrule",
         ];
+        fs::create_dir_all("./duplicate_write_test")?;
 
         // WHEN executing vsidlc
         let result = execute(Cli::parse_from(args.clone()));
@@ -667,5 +670,6 @@ mod test {
             .expect("Failed to get modified time");
         assert_eq!(initial_timestamp_android_bp, final_timestamp_android_bp);
         assert_eq!(initial_timestamp_rs, final_timestamp_rs);
+        Ok(())
     }
 }

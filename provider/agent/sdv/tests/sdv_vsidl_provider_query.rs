@@ -20,9 +20,9 @@ use clap::Parser;
 use clap::ValueEnum;
 use futures::StreamExt;
 use log::info;
+use sdv_comms::ContextRef;
 use sdv_comms::id::ServiceFqin;
 use sdv_comms::sd::UnitType;
-use sdv_comms::ContextRef;
 use sdv_config_provider::vsidl_provider_api::AvailabilityChangeEvent;
 use sdv_config_provider::{vsidl_provider, vsidl_provider_api::VsidlConfigProvider};
 use sdv_debug_utils::DebugBinderConnection;
@@ -171,7 +171,9 @@ async fn query_publication_descriptor(
     server_fqin: &ServiceFqin,
 ) -> Option<String> {
     let Some(unit_type) = get_unit_type(args) else {
-        info!("Unit type package, bundle and name are required when querying for a publication descriptor");
+        info!(
+            "Unit type package, bundle and name are required when querying for a publication descriptor"
+        );
         return None;
     };
 
@@ -331,7 +333,7 @@ async fn main() -> anyhow::Result<()> {
     // Using new_for_integration_test flavor of VSIDL Provider, since we want to test the calls to the agent in remote VMs
     // The new_for_integration_test only creates a remote RemoteProviderFromAgent
     let provider = Arc::new(vsidl_provider::new_for_integration_test(ctx));
-    dm.add_reporter("VSIDL Provider", &provider);
+    dm.add_reporter("VSIDL Provider", Arc::downgrade(&provider));
 
     let mut dumpsys_reporters = Vec::new();
     for _ in 0..args.num_loops.unwrap_or(1) {
@@ -358,7 +360,7 @@ async fn main() -> anyhow::Result<()> {
             }
         });
         dumpsys_reporters.push(query_tester.clone());
-        dm.add_reporter("VSIDL Provider Query Tester", &query_tester);
+        dm.add_reporter("VSIDL Provider Query Tester", Arc::downgrade(&query_tester));
 
         if let Some(loop_period) = args.loop_period {
             sleep(Duration::from_millis(loop_period)).await;
@@ -375,8 +377,8 @@ async fn main() -> anyhow::Result<()> {
 mod tests {
     use googletest::assert_that;
     use googletest::prelude::{eq, some};
-    use sdv_comms::id::ServiceFqin;
     use sdv_comms::ContextRef;
+    use sdv_comms::id::ServiceFqin;
     use sdv_config_provider::vsidl_provider::new_for_integration_test;
     use sdv_config_provider::vsidl_provider_api::AvailabilityChangeEvent;
     use sdv_config_provider::vsidl_provider_api::VsidlConfigProvider;

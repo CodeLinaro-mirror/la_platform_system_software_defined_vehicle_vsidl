@@ -841,7 +841,7 @@ impl LanguageConfig {
                 (
                     "service_bundle_manifest",
                     true,
-                    &["name", "service_bundle"],
+                    &["service_bundle"],
                     Some("Service bundle to include in the APEX"),
                     false,
                 ),

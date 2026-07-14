@@ -30,7 +30,6 @@ use vsidl_v1::span::Span;
 use vsidl_v1_parser::AstNode;
 use vsidl_v1_parser::converter::convert_to_vsidl_entry;
 use vsidl_v1_parser::file_provider::FileProvider;
-use vsidl_v1_parser::visitors::keyword_converter::KeywordConverter;
 use vsidl_v1_parser::visitors::visitor_mut::AstNodeMut;
 use vsidl_v1_parser::vsidl_parser::{Rule, format_pest_error};
 use vsidl_v1_parser::{
@@ -112,6 +111,9 @@ impl<'a> DiagnosticSession<'a> {
                 let source = self.map_to_source(&abs);
                 self.touched_files.insert(source);
             }
+
+            // 1.5. Apply AST Transformations
+            self.cli.apply_ast_transformations(&mut self.context.catalog);
 
             // 2. Prepare Symbols
             let creator = self.prepare_symbols(changed_path.as_deref(), incremental);
@@ -504,7 +506,6 @@ impl<'a> DiagnosticSession<'a> {
         let mut total_errors = 0;
 
         // 1. AST Check
-        KeywordConverter::traverse(&mut self.context.catalog);
         let _ = checker.check_ast(&self.context.catalog);
         total_errors += checker.error_count();
         let ast = checker.findings();
@@ -827,5 +828,66 @@ mod tests {
         // File outside main catalog
         let outside = "/tmp/outside.vsidl";
         assert!(!session.is_in_main_catalog(outside));
+    }
+
+    #[test]
+    fn test_implicit_service_bundle_manifest_name_resolved() {
+        let temp_dir = setup_test_catalog();
+
+        // Modify apex.vsidl to use an implicit manifest name
+        let apex_vsidl_path = temp_dir.path().join("apex.vsidl");
+        let mut apex_vsidl_file =
+            std::fs::File::create(&apex_vsidl_path).expect("Failed to create apex.vsidl");
+        let file_content = r##"package: "com.sdv"
+apex {
+  name: "tm"
+  service_bundle_manifest {
+    service_bundle: "com.sdv.tm.Manager"
+  }
+}
+"##;
+        use std::io::Write;
+        apex_vsidl_file.write_all(file_content.as_bytes()).expect("Failed to write to apex.vsidl");
+
+        let cli = setup_mock_cli(&temp_dir);
+
+        let document_store = Arc::new(Mutex::new(HashMap::new()));
+        let file_provider = LspFileProvider {
+            document_store: Arc::clone(&document_store),
+            file_hashes: Arc::new(Mutex::new(HashMap::new())),
+            disk_fallback: DiskFileProvider,
+        };
+
+        let mut symbol_table = SymbolTable::default();
+        match cli.target_api.as_str() {
+            "latest" => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Latest),
+            _ => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Pdk29),
+        }
+
+        let mut context = CatalogContext {
+            cli: cli.clone(),
+            symbol_table,
+            catalog: Catalog::new(),
+            last_valid_symbol_table: None,
+            active_findings: HashMap::new(),
+            shadow_workspace: None,
+            recovered_syntax_errors: HashMap::new(),
+        };
+
+        let (connection, _) = Connection::memory();
+        let mut session = DiagnosticSession::new(&mut context, &connection, &file_provider);
+
+        session.update_catalog(None).expect("Failed to update catalog");
+        let creator = session.prepare_symbols(None, false);
+        let findings = session.collect_findings(creator);
+
+        let linked_findings = findings.linked.unwrap_or_default();
+        let has_unresolved_error = linked_findings
+            .iter()
+            .any(|f| f.message.contains("Unresolved Service Bundle Manifest reference"));
+        assert!(
+            !has_unresolved_error,
+            "Expected no unresolved manifest reference errors for implicit names, but found one."
+        );
     }
 }

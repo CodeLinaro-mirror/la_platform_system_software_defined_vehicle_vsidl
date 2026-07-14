@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 use vsidl_v1_parser::{
     AndroidBpDanglingFiles, AndroidBpFile, Catalog, ConvertPdk29ToSOA, FindingId,
     HideChannelSyntax, HidePdk29Syntax, HideSomeIpV2Syntax, ImplicitServiceBundleManifestName,
-    SymbolTable, SymbolTableState, TargetApi,
+    KeywordConverter, SymbolTable, SymbolTableState, TargetApi,
 };
 
 const BOLD_RED: &str = "\x1b[1;31m";
@@ -504,7 +504,9 @@ impl VsidlcCommonCli {
         Ok((catalog, warnings))
     }
 
-    fn apply_ast_transformations(&self, catalog: &mut Catalog) {
+    /// Applies AST transformations to the parsed catalog.
+    pub fn apply_ast_transformations(&self, catalog: &mut Catalog) {
+        KeywordConverter::traverse(catalog);
         ImplicitServiceBundleManifestName::traverse(catalog);
 
         if !use_someip_syntax_v2() {

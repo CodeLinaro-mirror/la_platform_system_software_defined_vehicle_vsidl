@@ -39,11 +39,10 @@ rust_defaults {
     defaults: ["sdv@rust_defaults"],
     rustlibs: [
         "liblazy_static",
-        "libsdv_rs",
-        "libvsidl_v1_proto_rs",
+        "libsdv_comms_rs",
+        "libsdv_status_rs",
         "libprotobuf",
         "libvsidl_provider_agent_protos",
-        "libsdv_log_rust",
         "liblog_rust",
         "libsdv_vsidl_common",
     ],

@@ -23,7 +23,6 @@ use anyhow::{Ok, Result};
 use serde_derive::Serialize;
 use std::collections::BTreeSet;
 use std::fs;
-use vsidl_v1_parser::FindingId;
 use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
 
 #[derive(Serialize)]
@@ -148,38 +147,12 @@ impl GeneratorStepExecution for GenerateServices {
                 let formatted_content = rust_formatter.format(&main_rs_content)?;
 
                 let main_rs_path = service_dir.join("src/main.rs");
-                if main_rs_path.exists() {
-                    let existing_content = fs::read_to_string(&main_rs_path).unwrap_or_default();
-                    if existing_content != formatted_content {
-                        let gen_path = service_dir.join("src/main.rs.new");
-                        state.finding_collector.warn(
-                            FindingId::ExistingMainRsDetected,
-                            format!(
-                                "Warning: {path} already exists. To prevent data loss, the new version was saved to: {gen_path}.\n    \
-                                ACTION REQUIRED:\n    \
-                                Review and merge the changes by running:\n    \
-                                diff -u -p --minimal --color {path} {gen_path}",
-                                path = main_rs_path.display(),
-                                gen_path = gen_path.display()
-                            ),
-                            None,
-                            vec![],
-                        );
-                        write_bytes_to_file(
-                            &formatted_content,
-                            &gen_path,
-                            state.cli.android_bp_formatter,
-                            state.cli.textproto_formatter,
-                        )?;
-                    }
-                } else {
-                    write_bytes_to_file(
-                        &formatted_content,
-                        &main_rs_path,
-                        state.cli.android_bp_formatter,
-                        state.cli.textproto_formatter,
-                    )?;
-                }
+                write_bytes_to_file(
+                    &formatted_content,
+                    &main_rs_path,
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
             }
         }
 

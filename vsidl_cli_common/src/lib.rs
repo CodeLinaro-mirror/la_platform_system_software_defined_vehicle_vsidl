@@ -148,6 +148,10 @@ pub struct Cli {
     /// This flag is hidden because it is intended for internal testing only.
     #[arg(long, hide = true)]
     pub load_symbol_table: Option<PathBuf>,
+
+    /// Optional. Custom path to the handwritten code folder. Defaults to "hwc" in the parent directory of output_path.
+    #[arg(long)]
+    pub hwc: Option<PathBuf>,
 }
 
 /// A mirror of `Cli` where every field is optional. Used exclusively for
@@ -216,6 +220,9 @@ pub struct CatalogCli {
 
     #[arg(long, hide = true)]
     pub load_symbol_table: Option<PathBuf>,
+
+    #[arg(long)]
+    pub hwc: Option<PathBuf>,
 }
 
 impl CatalogCli {
@@ -281,6 +288,9 @@ impl CatalogCli {
         }
         if let Some(v) = self.load_symbol_table {
             cli.load_symbol_table = Some(v);
+        }
+        if let Some(v) = self.hwc {
+            cli.hwc = Some(v);
         }
     }
 }

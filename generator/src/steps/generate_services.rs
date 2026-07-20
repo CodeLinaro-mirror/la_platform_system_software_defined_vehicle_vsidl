@@ -48,10 +48,12 @@ impl GeneratorStepExecution for GenerateServices {
 
     fn action(&self, state: &mut GeneratorToolState) -> Result<()> {
         let output_path = state.cli.output_path.clone().unwrap_or_default();
-        let hwc_path = output_path
-            .parent()
-            .unwrap_or_else(|| std::path::Path::new(""))
-            .join(crate::generator::HWC_DIR);
+        let hwc_path = state.cli.hwc.clone().unwrap_or_else(|| {
+            output_path
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new(""))
+                .join(crate::generator::HWC_DIR)
+        });
         let hwc_exists = hwc_path.exists();
         if !hwc_exists {
             fs::create_dir_all(&hwc_path)?;

@@ -303,6 +303,11 @@ impl ContextConditionChecker {
 
     /// Enables CoCos for the latest version.
     pub fn enable_latest(&mut self) {
+        self.enable_26q2();
+    }
+
+    /// Enables CoCos for the 26Q2 version.
+    pub fn enable_26q2(&mut self) {
         self.add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(apex::ApexNameConvention::default()),

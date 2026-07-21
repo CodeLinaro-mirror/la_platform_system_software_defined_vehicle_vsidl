@@ -356,12 +356,17 @@ fn add_schemas_from_service_bundle(
     target_api: &str,
 ) {
     for publisher in &service_bundle.publishers(symbol_table) {
-        let (message_name, proto_file_name) = if target_api == "latest" {
-            let message = publisher.message(symbol_table);
-            (message.full_name(symbol_table), message.proto_metadata.filename.clone())
-        } else {
-            let publication = publisher.publication(symbol_table);
-            (publication.full_name(symbol_table), publication.proto_metadata.filename.clone())
+        let (message_name, proto_file_name) = match target_api {
+            "latest" | "26q2" => {
+                let message = publisher.message(symbol_table);
+                (message.full_name(symbol_table), message.proto_metadata.filename.clone())
+            }
+            "pdk29" => {
+                let publication = publisher.publication(symbol_table);
+                (publication.full_name(symbol_table), publication.proto_metadata.filename.clone())
+            }
+            // Handled in initialize_handlebars.rs
+            _ => unreachable!("Invalid target API {target_api}"),
         };
 
         add_fd_protos_from_publication(
@@ -373,12 +378,17 @@ fn add_schemas_from_service_bundle(
         );
     }
     for subscriber in &service_bundle.subscribers(symbol_table) {
-        let (message_name, proto_file_name) = if target_api == "latest" {
-            let message = subscriber.message(symbol_table);
-            (message.full_name(symbol_table), message.proto_metadata.filename.clone())
-        } else {
-            let publication = subscriber.publication(symbol_table);
-            (publication.full_name(symbol_table), publication.proto_metadata.filename.clone())
+        let (message_name, proto_file_name) = match target_api {
+            "latest" | "26q2" => {
+                let message = subscriber.message(symbol_table);
+                (message.full_name(symbol_table), message.proto_metadata.filename.clone())
+            }
+            "pdk29" => {
+                let publication = subscriber.publication(symbol_table);
+                (publication.full_name(symbol_table), publication.proto_metadata.filename.clone())
+            }
+            // Handled in initialize_handlebars.rs
+            _ => unreachable!("Invalid target API {target_api}"),
         };
         add_fd_protos_from_publication(
             message_name,
@@ -611,49 +621,66 @@ fn add_unit_types_from_service_bundle(
     target_api: &str,
 ) {
     for publisher in &service_bundle.publishers(symbol_table) {
-        if target_api == "latest" {
-            let message = publisher.message(symbol_table);
-            let unit_type = UnitType::from((message, symbol_table));
-            let msg_name = format!("{}.{}", &message.package(symbol_table), &unit_type.typename);
-            add_unit_type_from_message(
-                Some(publisher),
-                unit_type,
-                symbol_table,
-                unit_type_cache,
-                msg_name,
-                message.max_size.clone().expect("max_size should be set for latest api"),
-            );
-        } else {
-            let publication = publisher.publication(symbol_table);
-            let unit_type = UnitType::from((publication, symbol_table));
-            add_unit_type_from_publication(publisher, unit_type, symbol_table, unit_type_cache);
-        }
-    }
-    for subscriber in &service_bundle.subscribers(symbol_table) {
-        if target_api == "latest" {
-            let publisher = subscriber
-                .topic_symbols(symbol_table)
-                .iter()
-                .find_map(|topic_symbol| topic_symbol.publishers(symbol_table).first().cloned());
-            let message = subscriber.message(symbol_table);
-            let unit_type = UnitType::from((message, symbol_table));
-            let msg_name = format!("{}.{}", &message.package(symbol_table), &unit_type.typename);
-            add_unit_type_from_message(
-                publisher,
-                unit_type,
-                symbol_table,
-                unit_type_cache,
-                msg_name,
-                message.max_size.clone().expect("max_size should be set for latest api"),
-            );
-        } else {
-            let publisher =
-                subscriber.publication(symbol_table).publishers(symbol_table).first().cloned();
-            if let Some(publisher) = publisher {
+        match target_api {
+            "latest" | "26q2" => {
+                let message = publisher.message(symbol_table);
+                let unit_type = UnitType::from((message, symbol_table));
+                let msg_name =
+                    format!("{}.{}", &message.package(symbol_table), &unit_type.typename);
+                add_unit_type_from_message(
+                    Some(publisher),
+                    unit_type,
+                    symbol_table,
+                    unit_type_cache,
+                    msg_name,
+                    message.max_size.clone().expect("max_size should be set for non PDK29 api"),
+                );
+            }
+            "pdk29" => {
                 let publication = publisher.publication(symbol_table);
                 let unit_type = UnitType::from((publication, symbol_table));
                 add_unit_type_from_publication(publisher, unit_type, symbol_table, unit_type_cache);
             }
+            // Handled in initialize_handlebars.rs
+            _ => unreachable!("Invalid target API {target_api}"),
+        }
+    }
+    for subscriber in &service_bundle.subscribers(symbol_table) {
+        match target_api {
+            "latest" | "26q2" => {
+                let publisher =
+                    subscriber.topic_symbols(symbol_table).iter().find_map(|topic_symbol| {
+                        topic_symbol.publishers(symbol_table).first().cloned()
+                    });
+                let message = subscriber.message(symbol_table);
+                let unit_type = UnitType::from((message, symbol_table));
+                let msg_name =
+                    format!("{}.{}", &message.package(symbol_table), &unit_type.typename);
+                add_unit_type_from_message(
+                    publisher,
+                    unit_type,
+                    symbol_table,
+                    unit_type_cache,
+                    msg_name,
+                    message.max_size.clone().expect("max_size should be set for non PDK29 api"),
+                );
+            }
+            "pdk29" => {
+                let publisher =
+                    subscriber.publication(symbol_table).publishers(symbol_table).first().cloned();
+                if let Some(publisher) = publisher {
+                    let publication = publisher.publication(symbol_table);
+                    let unit_type = UnitType::from((publication, symbol_table));
+                    add_unit_type_from_publication(
+                        publisher,
+                        unit_type,
+                        symbol_table,
+                        unit_type_cache,
+                    );
+                }
+            }
+            // Handled in initialize_handlebars.rs
+            _ => unreachable!("Invalid target API {target_api}"),
         };
     }
     for server in &service_bundle.servers(symbol_table) {

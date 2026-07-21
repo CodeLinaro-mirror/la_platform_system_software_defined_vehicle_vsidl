@@ -126,6 +126,7 @@ macro_rules! define_common_templates {
 
 // Instantiate for each version to catch errors if common templates go missing
 define_common_templates!(COMMON_TEMPLATES_LATEST, "../templates/latest");
+define_common_templates!(COMMON_TEMPLATES_26Q2, "../templates/26q2");
 define_common_templates!(COMMON_TEMPLATES_PDK29, "../templates/pdk29");
 
 const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
@@ -211,6 +212,83 @@ const LATEST_ONLY_TEMPLATES: &[(&str, &str)] = &[
     ),
     ("readme", include_str!("../templates/latest/readme.hbs")),
     ("copyright_md", include_str!("../templates/latest/copyright_md.hbs")),
+];
+
+const ANDROID_26Q2_ONLY_TEMPLATES: &[(&str, &str)] = &[
+    /* Publisher Module Impls */
+    (
+        "service_bundles/publisher/impl_descriptors/impl",
+        include_str!("../templates/26q2/rust/service_bundles/publisher/impl_descriptors/impl.hbs"),
+    ),
+    (
+        "service_bundles/publisher/impl_descriptors/functions/get_message_metadata",
+        include_str!(
+            "../templates/26q2/rust/service_bundles/publisher/impl_descriptors/functions/get_message_metadata.hbs"
+        ),
+    ),
+    /* Subscriber Module Impls */
+    (
+        "service_bundles/subscriber/impl_descriptors/impl",
+        include_str!("../templates/26q2/rust/service_bundles/subscriber/impl_descriptors/impl.hbs"),
+    ),
+    /* Service Bundle Builder Functions */
+    (
+        "service_bundles/functions/service_bundle_builder",
+        include_str!("../templates/26q2/rust/service_bundles/functions/service_bundle_builder.hbs"),
+    ),
+    (
+        "service_bundles/service_bundle_builder/builder",
+        include_str!("../templates/26q2/rust/service_bundles/service_bundle_builder/builder.hbs"),
+    ),
+    (
+        "service_bundles/service_bundle_builder/functions/set_comms",
+        include_str!(
+            "../templates/26q2/rust/service_bundles/service_bundle_builder/functions/set_comms.hbs"
+        ),
+    ),
+    (
+        "service_bundles/service_bundle_builder/functions/set_server",
+        include_str!(
+            "../templates/26q2/rust/service_bundles/service_bundle_builder/functions/set_server.hbs"
+        ),
+    ),
+    (
+        "service_bundles/service_bundle_builder/functions/build",
+        include_str!(
+            "../templates/26q2/rust/service_bundles/service_bundle_builder/functions/build.hbs"
+        ),
+    ),
+    /* RPC Client Functions */
+    (
+        "service_bundles/rpc_client/client",
+        include_str!("../templates/26q2/rust/service_bundles/rpc_client/client.hbs"),
+    ),
+    (
+        "service_bundles/rpc_client/impl_descriptor/impl",
+        include_str!("../templates/26q2/rust/service_bundles/rpc_client/impl_descriptor/impl.hbs"),
+    ),
+    (
+        "service_bundle_configs_android_bp",
+        include_str!("../templates/26q2/apex/service_bundle/Android.bp.hbs"),
+    ),
+    (
+        "service_bundle_permissions",
+        include_str!("../templates/26q2/apex/service_bundle/permissions.textproto.hbs"),
+    ),
+    (
+        "service_bundle_health_config",
+        include_str!("../templates/26q2/apex/service_bundle/health.textproto.hbs"),
+    ),
+    (
+        "service_bundle_orchestration_config",
+        include_str!("../templates/26q2/apex/service_bundle/orchestrator.textproto.hbs"),
+    ),
+    (
+        "vm_orchestration_config",
+        include_str!("../templates/26q2/vm/orchestration_config.textproto.hbs"),
+    ),
+    ("readme", include_str!("../templates/26q2/readme.hbs")),
+    ("copyright_md", include_str!("../templates/26q2/copyright_md.hbs")),
 ];
 
 const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
@@ -318,10 +396,11 @@ const PDK29_ONLY_TEMPLATES: &[(&str, &str)] = &[
 fn register_templates(handlebars: &mut Handlebars, target_api: &str) -> Result<()> {
     let common_templates = match target_api {
         "latest" => COMMON_TEMPLATES_LATEST,
+        "26q2" => COMMON_TEMPLATES_26Q2,
         "pdk29" => COMMON_TEMPLATES_PDK29,
         _ => {
             return Err(anyhow::anyhow!(
-                "Unsupported target_api: {}. Supported values: 'latest', 'pdk29'.",
+                "Unsupported target_api: {}. Supported values: 'latest', '26q2', 'pdk29'.",
                 target_api
             ));
         }
@@ -334,6 +413,11 @@ fn register_templates(handlebars: &mut Handlebars, target_api: &str) -> Result<(
     match target_api {
         "latest" => {
             for (name, template) in LATEST_ONLY_TEMPLATES {
+                handlebars.register_template_string(name, template)?;
+            }
+        }
+        "26q2" => {
+            for (name, template) in ANDROID_26Q2_ONLY_TEMPLATES {
                 handlebars.register_template_string(name, template)?;
             }
         }

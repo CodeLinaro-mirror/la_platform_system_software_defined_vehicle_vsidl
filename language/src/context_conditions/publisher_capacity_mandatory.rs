@@ -32,8 +32,11 @@ impl VsidlVisitor for PublisherCapacityMandatory {
         if node.capacity == 0 && node.capacity_span.is_none() {
             self.finding_collector.error(
                 FindingId::PublisherCapacityMandatory,
-                "Publisher capacity is mandatory in latest VSIDL syntax. Please specify 'capacity: <even_number_ge_2>'",
-                Some("Capacity is mandatory. Please specify 'capacity: <even_number_ge_2>'".to_string()),
+                "Publisher capacity is mandatory. Please specify 'capacity: <even_number_ge_2>'",
+                Some(
+                    "Capacity is mandatory. Please specify 'capacity: <even_number_ge_2>'"
+                        .to_string(),
+                ),
                 vec![node.span.clone().into_option()],
             );
         }
@@ -57,10 +60,9 @@ mod tests {
         check.start_visit_publisher(&publisher);
 
         // THEN it should be an error
-        assert!(check.any_finding_contains(
-            FindingSeverity::Error,
-            "Publisher capacity is mandatory in latest VSIDL syntax"
-        ));
+        assert!(
+            check.any_finding_contains(FindingSeverity::Error, "Publisher capacity is mandatory")
+        );
         assert!(check.is_err());
     }
 

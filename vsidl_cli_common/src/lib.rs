@@ -517,6 +517,10 @@ impl VsidlcCommonCli {
                 ConvertPdk29ToSOA::traverse(catalog);
                 HideChannelSyntax::traverse(catalog);
             }
+            "26q2" => {
+                ConvertPdk29ToSOA::traverse(catalog);
+                HidePdk29Syntax::traverse(catalog);
+            }
             "latest" => {
                 ConvertPdk29ToSOA::traverse(catalog);
                 HidePdk29Syntax::traverse(catalog);
@@ -548,11 +552,20 @@ impl VsidlcCommonCli {
         if !self.no_warn {
             coco_checker.enable_warnings();
         }
-        match self.target_api.as_str() {
-            "pdk29" => coco_checker.enable_pdk29(),
-            "latest" => coco_checker.enable_latest(),
-            _ => {}
-        }
+        let target_api = match self.target_api.as_str() {
+            "pdk29" => {
+                coco_checker.enable_pdk29();
+                TargetApi::Pdk29
+            }
+            "26q2" => {
+                coco_checker.enable_26q2();
+                TargetApi::Android26Q2
+            }
+            _ => {
+                coco_checker.enable_latest();
+                TargetApi::Latest
+            }
+        };
         if self.genrule {
             coco_checker.add_context_condition(
                 SymbolTableState::NotCreated,
@@ -567,11 +580,6 @@ impl VsidlcCommonCli {
             );
             coco_checker.disable_finding_id(finding_id);
         }
-
-        let target_api = match self.target_api.as_str() {
-            "latest" => TargetApi::Latest,
-            _ => TargetApi::Pdk29,
-        };
 
         vsidl_v1_parser::create_symbol_table(catalog, coco_checker, target_api)
     }

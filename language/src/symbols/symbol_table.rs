@@ -66,6 +66,8 @@ pub enum TargetApi {
     /// Target PDK29.
     #[default]
     Pdk29,
+    /// Target 26Q2.
+    Android26Q2,
     /// Target the latest API version.
     Latest,
 }

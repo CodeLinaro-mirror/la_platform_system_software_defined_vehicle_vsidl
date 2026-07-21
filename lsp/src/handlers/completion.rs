@@ -2446,7 +2446,8 @@ host {
 }"#;
         std::fs::write(&vsidl_path, catalog_content).expect("Failed to write catalog");
 
-        let cli = setup_mock_cli(&temp_dir);
+        let mut cli = setup_mock_cli(&temp_dir);
+        cli.target_api = "latest".to_string();
         let common_cli = VsidlcCommonCli::from(cli.clone());
         let symbol_table = common_cli
             .create_symbol_table(Some(".".into()))

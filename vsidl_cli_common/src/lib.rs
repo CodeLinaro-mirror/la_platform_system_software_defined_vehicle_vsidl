@@ -23,6 +23,7 @@ use clap::{Parser, ValueEnum};
 use formatter::Format;
 use sdv_vsidl_flags::use_someip_syntax_v2;
 use std::path::{Path, PathBuf};
+use vsidl_v1_parser::visitors::HideSystemGraphSyntax;
 
 use vsidl_v1_parser::{
     AndroidBpDanglingFiles, AndroidBpFile, Catalog, ConvertPdk29ToSOA, FindingId,
@@ -509,21 +510,25 @@ impl VsidlcCommonCli {
         KeywordConverter::traverse(catalog);
         ImplicitServiceBundleManifestName::traverse(catalog);
 
-        if !use_someip_syntax_v2() {
-            HideSomeIpV2Syntax::traverse(catalog);
-        }
         match self.target_api.as_str() {
             "pdk29" => {
                 ConvertPdk29ToSOA::traverse(catalog);
                 HideChannelSyntax::traverse(catalog);
+                HideSomeIpV2Syntax::traverse(catalog);
+                HideSystemGraphSyntax::traverse(catalog);
             }
             "26q2" => {
                 ConvertPdk29ToSOA::traverse(catalog);
                 HidePdk29Syntax::traverse(catalog);
+                HideSomeIpV2Syntax::traverse(catalog);
+                HideSystemGraphSyntax::traverse(catalog);
             }
             "latest" => {
                 ConvertPdk29ToSOA::traverse(catalog);
                 HidePdk29Syntax::traverse(catalog);
+                if !use_someip_syntax_v2() {
+                    HideSomeIpV2Syntax::traverse(catalog);
+                }
             }
             _ => {}
         }

@@ -304,10 +304,8 @@ impl ContextConditionChecker {
     /// Enables CoCos for the latest version.
     pub fn enable_latest(&mut self) {
         self.enable_26q2();
-    }
 
-    /// Enables CoCos for the 26Q2 version.
-    pub fn enable_26q2(&mut self) {
+        // System graph
         self.add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(apex::ApexNameConvention::default()),
@@ -319,6 +317,11 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(apex::PrebuiltEtcNaming::default()),
+        )
+        .add_context_condition(SymbolTableState::NotCreated, Box::new(health::QosValid::default()))
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(health::HealthNumPeriodsPositive::default()),
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
@@ -344,14 +347,13 @@ impl ContextConditionChecker {
             SymbolTableState::NotCreated,
             Box::new(health::HealthPeriodPositive::default()),
         )
-        .add_context_condition(SymbolTableState::NotCreated, Box::new(health::QosValid::default()))
-        .add_context_condition(
-            SymbolTableState::NotCreated,
-            Box::new(health::HealthNumPeriodsPositive::default()),
-        )
         .add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(orchestration::ConditionParenthesesValid::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(orchestration::ConditionTypos::default()),
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
@@ -367,9 +369,118 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
+            Box::new(orchestration::OrchestrationRetriesPositive::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
             Box::new(orchestration::OrchestrationStatesNotEmpty::default()),
         )
         .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(apex::ApexNameUnique::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(host::HostNameUnique::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(host::VmNameUniquePerHost::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(host::InstanceGroupInSameVm::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(host::InstanceServiceBundleManifestReferenceValid::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(orchestration::GroupNameUniquePerVm::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(orchestration::OrchestrationStatesReferenceValid::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(service_bundle_manifest::OneManifestPerBundle::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::CreatedNotLinked,
+            Box::new(service_bundle_manifest::ServiceBundleManifestReferenceValid::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(apex::ServiceBundleInApex::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(health::MonitoredBundleQosPublisherExists::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(health::MonitoredBundleHealthPublisherExists::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(host::InstanceNameUniquePerBundle::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(orchestration::CustomModeAuthorized::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(orchestration::NoOrchestrationGroupCycles::default()),
+        )
+        // SOME/IP v2
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpMappingTypeConflict::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpEventCapacity::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpEventTopicCapacityMandatory::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpIdentifierLimits::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::NotCreated,
+            Box::new(SomeIpServiceInstanceUnique::default()),
+        )
+        .add_context_condition(
+            SymbolTableState::Linked,
+            Box::new(SomeIpInvalidMessageMapping::default()),
+        );
+
+        // Warnings - only add if print_warnings is true
+        if self.print_warnings {
+            self.add_context_condition(
+                SymbolTableState::Linked,
+                Box::new(orchestration::OrchestrationInstanceNoGroupNoOrch::default()),
+            )
+            .add_context_condition(
+                SymbolTableState::Linked,
+                Box::new(orchestration::OrchestrationInstanceNeverStarted::default()),
+            )
+            .add_context_condition(
+                SymbolTableState::Linked,
+                Box::new(orchestration::OrchestrationGroupEmpty::default()),
+            );
+        }
+    }
+
+    /// Enables CoCos for the 26Q2 version.
+    pub fn enable_26q2(&mut self) {
+        self.add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(DeprecatedExtension::default()),
         )
@@ -394,63 +505,11 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
-            Box::new(orchestration::OrchestrationRetriesPositive::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::NotCreated,
-            Box::new(orchestration::ConditionTypos::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::NotCreated,
             Box::new(ServiceUnitNameTooLong::default()),
         )
         .add_context_condition(
             SymbolTableState::NotCreated,
             Box::new(UserDefinedNamesOnlyOneTopic::default()), // Checks user_defined_name usage
-        )
-        .add_context_condition(
-            SymbolTableState::NotCreated,
-            Box::new(SomeIpMappingTypeConflict::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::NotCreated,
-            Box::new(SomeIpEventCapacity::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::NotCreated,
-            Box::new(SomeIpEventTopicCapacityMandatory::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
-            Box::new(apex::ApexNameUnique::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
-            Box::new(host::HostNameUnique::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
-            Box::new(host::VmNameUniquePerHost::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
-            Box::new(host::InstanceGroupInSameVm::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(host::InstanceNameUniquePerBundle::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
-            Box::new(host::InstanceServiceBundleManifestReferenceValid::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
-            Box::new(orchestration::GroupNameUniquePerVm::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
-            Box::new(orchestration::OrchestrationStatesReferenceValid::default()),
         )
         .add_context_condition(
             SymbolTableState::CreatedNotLinked,
@@ -466,23 +525,7 @@ impl ContextConditionChecker {
         )
         .add_context_condition(
             SymbolTableState::CreatedNotLinked,
-            Box::new(service_bundle_manifest::OneManifestPerBundle::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
-            Box::new(service_bundle_manifest::ServiceBundleManifestReferenceValid::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::CreatedNotLinked,
             Box::new(SubscriberType::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(orchestration::CustomModeAuthorized::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(orchestration::NoOrchestrationGroupCycles::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,
@@ -495,18 +538,6 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(ProtoMessageRequireAnnotationType::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(apex::ServiceBundleInApex::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(health::MonitoredBundleQosPublisherExists::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(health::MonitoredBundleHealthPublisherExists::default()),
         )
         .add_context_condition(
             SymbolTableState::Linked,
@@ -527,18 +558,6 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(UniqueUserDefinedServiceUnitNamesPerType::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::NotCreated,
-            Box::new(SomeIpIdentifierLimits::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::NotCreated,
-            Box::new(SomeIpServiceInstanceUnique::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(SomeIpInvalidMessageMapping::default()),
         );
 
         // Warnings - only add if print_warnings is true
@@ -546,18 +565,6 @@ impl ContextConditionChecker {
             self.add_context_condition(
                 SymbolTableState::Linked,
                 Box::new(RpcClientChannelRequiresServerChannel::default()),
-            )
-            .add_context_condition(
-                SymbolTableState::Linked,
-                Box::new(orchestration::OrchestrationInstanceNoGroupNoOrch::default()),
-            )
-            .add_context_condition(
-                SymbolTableState::Linked,
-                Box::new(orchestration::OrchestrationInstanceNeverStarted::default()),
-            )
-            .add_context_condition(
-                SymbolTableState::Linked,
-                Box::new(orchestration::OrchestrationGroupEmpty::default()),
             );
         }
     }

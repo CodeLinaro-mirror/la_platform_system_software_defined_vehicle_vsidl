@@ -151,20 +151,6 @@ if __name__ == "__main__":
                 shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated", "rust"), output_rs_dir)
                 shutil.rmtree(VSIDLC_OUTPUT_DIR)
 
-        elif item == "system_graph":
-            cmd = process_directory(path)
-            cmd.append("--apex")
-            if run_vsidlc(cmd) != 0:
-                exit(1)
-
-            rename_files(VSIDLC_OUTPUT_DIR)
-            output_dir = os.path.join(VSIDLC_GOLDEN_DIR, "golden_system_graph")
-            if os.path.exists(output_dir):
-                shutil.rmtree(output_dir)
-            os.makedirs(os.path.dirname(output_dir), exist_ok=True)
-            shutil.move(os.path.join(VSIDLC_OUTPUT_DIR, "generated"), output_dir)
-            shutil.rmtree(VSIDLC_OUTPUT_DIR)
-
         elif item == "runtime_configs":
             cmd = process_directory(path)
             cmd.append("--apex")

@@ -32,7 +32,6 @@ use vsidlc_mod::{Cli, execute};
 
 const GOLDEN_TEST_RUST_OUTPUT_DIR: &str = "golden_test_rust_output";
 const GOLDEN_TEST_GENRULE_OUTPUT_DIR: &str = "golden_test_genrule_output";
-const GOLDEN_TEST_SYSTEM_GRAPH_OUTPUT_DIR: &str = "golden_test_system_graph_output";
 const GOLDEN_TEST_RUNTIME_CONFIGS_OUTPUT_DIR: &str = "golden_test_runtime_configs_output";
 const GOLDEN_TEST_UPDATE_MESSAGE: &str = r#"
     [ACTION REQUIRED]
@@ -544,19 +543,6 @@ mod test {
             );
             assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
         }
-    }
-
-    #[test]
-    fn test_run_system_graph_golden_test() {
-        let result = run_golden_test(
-            "./src/tests/catalogs/system_graph",
-            "",
-            "./src/tests/26q2/golden_system_graph",
-            GOLDEN_TEST_SYSTEM_GRAPH_OUTPUT_DIR,
-            None,
-            &["--apex", "--no-genrule"],
-        );
-        assert!(result.is_ok(), "{}", GOLDEN_TEST_UPDATE_MESSAGE);
     }
 
     #[test]

@@ -34,6 +34,7 @@ struct ServicesTemplateData {
     proto_imports: Vec<String>,
     genrule: bool,
     catalog_module_name: String,
+    generate_defaults: bool,
     module_suffix: String,
     modification_warning: bool,
     rel_main_rs_path: String,
@@ -148,6 +149,7 @@ impl GeneratorStepExecution for GenerateServices {
                 proto_imports: proto_imports_set.into_iter().collect(),
                 genrule: state.cli.genrule(),
                 catalog_module_name: state.main_genrule_name.clone().unwrap_or_default(),
+                generate_defaults: true,
                 module_suffix: "_gen".to_string(),
                 modification_warning: true,
                 rel_main_rs_path: rel_main_rs_path.to_string_lossy().into_owned(),
@@ -179,6 +181,7 @@ impl GeneratorStepExecution for GenerateServices {
 
             if !hwc_exists {
                 data.module_suffix = "".to_string();
+                data.generate_defaults = false;
                 // Handwritten code never uses genrules because it needs to be modifiable
                 data.genrule = false;
                 data.modification_warning = false;

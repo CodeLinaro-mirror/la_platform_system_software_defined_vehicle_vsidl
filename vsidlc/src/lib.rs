@@ -140,6 +140,12 @@ fn is_less_available() -> bool {
 /// *   `Err(anyhow::Error)` - If an error occurs during any of the steps, such
 ///     as catalog parsing, symbol table creation, or middleware generation.
 pub fn execute(cli: Cli) -> anyhow::Result<()> {
+    if cli.target_api == "pdk29" {
+        eprintln!(
+            "PDK29 is deprecated. Please migrate to '--target-api 26q2' or '--target-api latest"
+        );
+    }
+
     if let Some(code) = &cli.explain {
         return explain(code);
     }

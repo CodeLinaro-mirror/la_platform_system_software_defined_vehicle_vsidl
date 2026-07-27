@@ -1,0 +1,276 @@
+{{!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+--}}
+{{> copyright}}
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.orchestration.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.orchestration.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.orchestration.filename}}",
+}
+{{/if}}
+
+// Orchestration configuration for {{sb.name}} service bundle.
+prebuilt_etc {
+    name: "{{sb.resources.orchestration.target_name}}",
+    {{#if genrule}}
+    src: ":{{sb.resources.orchestration.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.orchestration.filename}}",
+    {{/if}}
+    {{#if sb.resources.orchestration.sub_dir}}
+    relative_install_path: "{{sb.resources.orchestration.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.orchestration.filename}}",
+    installable: false,
+}
+
+{{#if sb.health}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.health.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.health.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.health.filename}}",
+}
+{{/if}}
+
+// Health configuration for {{sb.name}} service bundle.
+prebuilt_etc {
+    name: "{{sb.resources.health.target_name}}",
+    {{#if genrule}}
+    src: ":{{sb.resources.health.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.health.filename}}",
+    {{/if}}
+    filename: "{{sb.resources.health.filename}}",
+    {{#if sb.resources.health.sub_dir}}
+    relative_install_path: "{{sb.resources.health.sub_dir}}",
+    {{/if}}
+    installable: false,
+}
+{{/if}}
+
+{{#if use_permissions}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.authz.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.authz.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.authz.filename}}",
+}
+{{/if}}
+
+// Permissions policy for {{sb.name}} service bundle.
+prebuilt_etc {
+    name: "{{sb.resources.authz.target_name}}",
+    {{#if sb.resources.authz.sub_dir}}
+    relative_install_path: "{{sb.resources.authz.sub_dir}}",
+    {{/if}}
+    {{#if genrule}}
+    src: ":{{sb.resources.authz.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.authz.filename}}",
+    {{/if}}
+    filename: "{{sb.resources.authz.filename}}",
+    installable: false,
+}
+{{else}}
+{{#if sb.resources.authz.src}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.authz.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.authz.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.authz.filename}}",
+}
+{{/if}}
+
+// Permissions policy for {{sb.name}} service bundle (override).
+prebuilt_etc {
+    name: "{{sb.resources.authz.target_name}}",
+    {{#if sb.resources.authz.sub_dir}}
+    relative_install_path: "{{sb.resources.authz.sub_dir}}",
+    {{/if}}
+    {{#if genrule}}
+    src: ":{{sb.resources.authz.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.authz.filename}}",
+    {{/if}}
+    filename: "{{sb.resources.authz.filename}}",
+    installable: false,
+}
+{{/if}}
+{{/if}}
+
+{{#if sb.resources.concal.src}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.concal.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.concal.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.concal.filename}}",
+}
+{{/if}}
+prebuilt_etc {
+    name: "{{sb.resources.concal.target_name}}",
+    {{#if genrule}}
+    src: ":{{sb.resources.concal.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.concal.filename}}",
+    {{/if}}
+    {{#if sb.resources.concal.sub_dir}}
+    relative_install_path: "{{sb.resources.concal.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.concal.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.preferences.src}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.preferences.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.preferences.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.preferences.filename}}",
+}
+{{/if}}
+prebuilt_etc {
+    name: "{{sb.resources.preferences.target_name}}",
+    {{#if genrule}}
+    src: ":{{sb.resources.preferences.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.preferences.filename}}",
+    {{/if}}
+    {{#if sb.resources.preferences.sub_dir}}
+    relative_install_path: "{{sb.resources.preferences.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.preferences.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.diagnostics.filename}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.diagnostics.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.diagnostics.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.diagnostics.filename}}",
+}
+{{/if}}
+prebuilt_etc {
+    name: "{{sb.resources.diagnostics.target_name}}",
+    {{#if genrule}}
+    src: ":{{sb.resources.diagnostics.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.diagnostics.filename}}",
+    {{/if}}
+    {{#if sb.resources.diagnostics.sub_dir}}
+    relative_install_path: "{{sb.resources.diagnostics.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.diagnostics.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.someip.filename}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.someip.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.someip.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.someip.filename}}",
+}
+{{/if}}
+prebuilt_etc {
+    name: "{{sb.resources.someip.target_name}}",
+    {{#if genrule}}
+    src: ":{{sb.resources.someip.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.someip.filename}}",
+    {{/if}}
+    {{#if sb.resources.someip.sub_dir}}
+    relative_install_path: "{{sb.resources.someip.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.someip.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.vsidl_schema.filename}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.vsidl_schema.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.vsidl_schema.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.vsidl_schema.filename}}",
+}
+{{/if}}
+prebuilt_etc {
+    name: "{{sb.resources.vsidl_schema.target_name}}",
+    {{#if genrule}}
+    src: ":{{sb.resources.vsidl_schema.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.vsidl_schema.filename}}",
+    {{/if}}
+    {{#if sb.resources.vsidl_schema.sub_dir}}
+    relative_install_path: "{{sb.resources.vsidl_schema.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.vsidl_schema.filename}}",
+    installable: false,
+}
+{{/if}}
+
+{{#if sb.resources.scheduling.src}}
+{{#if genrule}}
+genrule {
+    name: "{{sb.resources.scheduling.target_name}}_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{sb.resources.scheduling.filename}}"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{apex_name}}/{{sb.name}}/{{sb.resources.scheduling.filename}}",
+}
+{{/if}}
+prebuilt_etc {
+    name: "{{sb.resources.scheduling.target_name}}",
+    {{#if genrule}}
+    src: ":{{sb.resources.scheduling.target_name}}_gen",
+    {{else}}
+    src: "{{sb.resources.scheduling.filename}}",
+    {{/if}}
+    {{#if sb.resources.scheduling.sub_dir}}
+    relative_install_path: "{{sb.resources.scheduling.sub_dir}}",
+    {{/if}}
+    filename: "{{sb.resources.scheduling.filename}}",
+    installable: false,
+}
+{{/if}}

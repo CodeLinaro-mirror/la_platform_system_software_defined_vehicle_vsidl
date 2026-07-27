@@ -18,6 +18,7 @@
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 # Ensure ANDROID_BUILD_TOP is set and resolve its absolute path.

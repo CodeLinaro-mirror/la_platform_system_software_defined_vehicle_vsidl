@@ -18,6 +18,7 @@
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 # Ensure ANDROID_BUILD_TOP is set and resolve its absolute path.
@@ -81,7 +82,7 @@ def process_directory(catalog_path, dependencies=None, output_dir=VSIDLC_OUTPUT_
     cmd = [
         "vsidlc", "--catalog-path", catalog_path, "--output-path", output_dir,
         "--rust-formatter", "pretty-please", "--android-bp-formatter", "none",
-        "--textproto-formatter", "none", "--purge", "--target-api", "pdk29"
+        "--textproto-formatter", "none", "--purge", "--no-warn", "--target-api", "pdk29"
     ]
 
     if dependencies:

@@ -36,7 +36,8 @@ impl DefaultSynthesizer {
         }
 
         let package_name = service_bundles_symbols[0].package(symbol_table);
-        let use_permissions = state.cli.target_api.to_lowercase() == "latest";
+        let use_permissions =
+            matches!(state.cli.target_api.to_lowercase().as_str(), "latest" | "26q2");
 
         let mut service_bundles = Vec::new();
         let apex_collector = ApexCollector;

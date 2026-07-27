@@ -35,6 +35,9 @@
       "name": "sdv_core_vsidl_unit_vsidlc_golden_test_rs"
     },
     {
+      "name": "sdv_core_vsidl_unit_vsidlc_26q2_golden_test_rs"
+    },
+    {
       "name": "sdv_core_vsidl_unit_vsidlc_pdk29_golden_test_rs"
     },
     {

@@ -1,0 +1,80 @@
+{{!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+--}}
+# Copyright (C) {{year}} The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# proto-file: //system/software_defined_vehicle/service_bundles_registry/proto/sdv_service_bundles_manifest.proto
+# proto-message: SdvServiceBundleManifestEntry
+
+{{#each service_bundles}}
+sdv_service_bundle_metadata {
+  name: "{{this.name}}"
+  version_number: {{this.version_number}}
+  version_name: "{{this.version_name}}"
+  {{#if this.log_tag}}
+  log_tag: "{{this.log_tag}}"
+  {{/if}}
+  {{#if ../use_permissions}}
+  authorization_policy_path: "etc/{{#if this.resources.authz.sub_dir}}{{this.resources.authz.sub_dir}}/{{/if}}{{this.resources.authz.filename}}"
+  {{else}}
+  {{#if this.resources.authz.src}}
+  authorization_policy_path: "etc/{{#if this.resources.authz.sub_dir}}{{this.resources.authz.sub_dir}}/{{/if}}{{this.resources.authz.filename}}"
+  {{else}}
+  authorization_policy_path: "etc/acls/{{../name}}.textproto"
+  {{/if}}
+  {{/if}}
+  orchestration_config_path: "etc/{{#if this.resources.orchestration.sub_dir}}{{this.resources.orchestration.sub_dir}}/{{/if}}{{this.resources.orchestration.filename}}"
+  native_library_path: "{{this.native_library_path}}"
+  {{#if this.resources.concal.src}}
+  concal_config_path: "etc/{{#if this.resources.concal.sub_dir}}{{this.resources.concal.sub_dir}}/{{/if}}{{this.resources.concal.filename}}"
+  {{/if}}
+  {{#if this.resources.preferences.src}}
+  preferences_config_path: "etc/{{#if this.resources.preferences.sub_dir}}{{this.resources.preferences.sub_dir}}/{{/if}}{{this.resources.preferences.filename}}"
+  {{/if}}
+  {{#if this.health}}
+  health_config_path: "etc/{{#if this.resources.health.sub_dir}}{{this.resources.health.sub_dir}}/{{/if}}{{this.resources.health.filename}}"
+  {{/if}}
+  {{#if this.resources.diagnostics.filename}}
+  diagnostics_config_path: "etc/{{#if this.resources.diagnostics.sub_dir}}{{this.resources.diagnostics.sub_dir}}/{{/if}}{{this.resources.diagnostics.filename}}"
+  {{/if}}
+  {{#if this.resources.someip.filename}}
+  someip_config_path: "etc/{{#if this.resources.someip.sub_dir}}{{this.resources.someip.sub_dir}}/{{/if}}{{this.resources.someip.filename}}"
+  {{/if}}
+  {{#if this.resources.vsidl_schema.filename}}
+  vsidl_schemas_path: "etc/{{#if this.resources.vsidl_schema.sub_dir}}{{this.resources.vsidl_schema.sub_dir}}/{{/if}}{{this.resources.vsidl_schema.filename}}"
+  {{/if}}
+  {{#if this.resources.scheduling.src}}
+  scheduling_config_path: "etc/{{#if this.resources.scheduling.sub_dir}}{{this.resources.scheduling.sub_dir}}/{{/if}}{{this.resources.scheduling.filename}}"
+  {{/if}}
+  {{#each this.metadata}}
+  custom_metadata {
+    key: "{{this.key}}"
+    value: "{{this.value}}"
+  }
+  {{/each}}
+}
+{{/each}}

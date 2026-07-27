@@ -59,7 +59,7 @@ struct ReadmeCli {
 
 impl GeneratorStepExecution for GenerateReadme {
     fn should_run(&self, state: &GeneratorToolState) -> bool {
-        state.cli.apex && state.cli.target_api.to_lowercase() == "latest"
+        state.cli.apex && matches!(state.cli.target_api.to_lowercase().as_str(), "latest" | "26q2")
     }
 
     fn action(&self, state: &mut GeneratorToolState) -> Result<()> {

@@ -40,7 +40,8 @@ impl ApexCollector {
     ) -> Result<ApexData> {
         let symbol_table = &state.symbol_table;
         let package_name = apex_symbol.full_name(symbol_table);
-        let use_permissions = state.cli.target_api.to_lowercase() == "latest";
+        let use_permissions =
+            matches!(state.cli.target_api.to_lowercase().as_str(), "latest" | "26q2");
 
         let manifest_symbols = apex_symbol.service_bundle_manifests(symbol_table);
         let mut service_bundles = Vec::new();

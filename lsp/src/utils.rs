@@ -45,6 +45,7 @@ pub(crate) fn get_symbol_table_for_file<'a>(
         let mut symbol_table = SymbolTable::default();
         match context_cli.target_api.as_str() {
             "latest" => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Latest),
+            "26q2" => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Android26Q2),
             _ => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Pdk29),
         }
         CatalogContext {
@@ -111,6 +112,7 @@ pub(crate) fn location_from_span<F: FileProvider>(
 pub(crate) fn resolve_context(path: &Path, default_cli: &Cli) -> (PathBuf, Cli) {
     let default_target_api = match default_cli.target_api.as_str() {
         "latest" => TargetApi::Latest,
+        "26q2" => TargetApi::Android26Q2,
         _ => TargetApi::Pdk29,
     };
 
@@ -142,8 +144,11 @@ pub(crate) fn resolve_context(path: &Path, default_cli: &Cli) -> (PathBuf, Cli) 
     let mut c = default_cli.clone();
     c.catalog_path = Some(root.clone());
     c.dependency_catalog_path = deps;
-    c.target_api =
-        if target_api == TargetApi::Latest { "latest".to_string() } else { "pdk29".to_string() };
+    c.target_api = match target_api {
+        TargetApi::Latest => "latest".to_string(),
+        TargetApi::Android26Q2 => "26q2".to_string(),
+        _ => "pdk29".to_string(),
+    };
     (root, c)
 }
 
@@ -170,6 +175,8 @@ fn find_catalog_configuration(
     // Clippy requires this to be outside the loop
     let latest_re =
         regex::Regex::new(r#"--target-api[\s=]+latest($|[\s"'])"#).expect("Regex should be valid");
+    let a26q2_re =
+        regex::Regex::new(r#"--target-api[\s=]+26q2($|[\s"'])"#).expect("Regex should be valid");
     let pdk29_re =
         regex::Regex::new(r#"--target-api[\s=]+pdk29($|[\s"'])"#).expect("Regex should be valid");
 
@@ -198,6 +205,8 @@ fn find_catalog_configuration(
             let target_api = if let Some(args) = catalog_update.vsidlc_gen_args.as_deref() {
                 if latest_re.is_match(args) {
                     Some(TargetApi::Latest)
+                } else if a26q2_re.is_match(args) {
+                    Some(TargetApi::Android26Q2)
                 } else if pdk29_re.is_match(args) {
                     Some(TargetApi::Pdk29)
                 } else {

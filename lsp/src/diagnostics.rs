@@ -471,6 +471,7 @@ impl<'a> DiagnosticSession<'a> {
             );
             creator.set_target_api(match self.cli.target_api.as_str() {
                 "latest" => vsidl_v1_parser::TargetApi::Latest,
+                "26q2" => vsidl_v1_parser::TargetApi::Android26Q2,
                 _ => vsidl_v1_parser::TargetApi::Pdk29,
             });
             creator.restrict_to_file(path_to_use);
@@ -481,6 +482,7 @@ impl<'a> DiagnosticSession<'a> {
             let mut creator = SymbolTableCreator::with_file_provider(self.provider);
             creator.set_target_api(match self.cli.target_api.as_str() {
                 "latest" => vsidl_v1_parser::TargetApi::Latest,
+                "26q2" => vsidl_v1_parser::TargetApi::Android26Q2,
                 _ => vsidl_v1_parser::TargetApi::Pdk29,
             });
             self.context.catalog.accept(&mut creator);
@@ -500,6 +502,7 @@ impl<'a> DiagnosticSession<'a> {
 
         match self.cli.target_api.as_str() {
             "latest" => checker.enable_latest(),
+            "26q2" => checker.enable_26q2(),
             _ => checker.enable_pdk29(),
         };
 
@@ -801,6 +804,7 @@ mod tests {
         let mut symbol_table = SymbolTable::default();
         match cli.target_api.as_str() {
             "latest" => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Latest),
+            "26q2" => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Android26Q2),
             _ => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Pdk29),
         }
 
@@ -861,6 +865,7 @@ apex {
         let mut symbol_table = SymbolTable::default();
         match cli.target_api.as_str() {
             "latest" => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Latest),
+            "26q2" => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Android26Q2),
             _ => symbol_table.set_target_api(vsidl_v1_parser::TargetApi::Pdk29),
         }
 

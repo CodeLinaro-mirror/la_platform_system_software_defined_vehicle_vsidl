@@ -39,5 +39,5 @@ genrule {
         "'$(locations :vsidl_golden_test_catalog)' " +
         "$(genDir) " +
         "$(out)" +
-        " -- --target-api pdk29",
+        " -- --no-warn --target-api pdk29",
 }

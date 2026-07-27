@@ -1,0 +1,90 @@
+{{!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+--}}
+# Copyright (C) {{year}} The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# proto-file: system/software_defined_vehicle/orchestration/distributed_config/src/protos/service_bundle_config.proto
+# proto-message: ServiceBundleConfig
+
+# Service bundle FQIN with instance.
+package_name: "{{package_name}}"
+{{#if instance}}
+service_bundle_name: "{{instance.service_bundle}}"
+
+{{#each instance.instance_names}}
+instance: "{{this}}"
+{{/each}}
+
+{{#each instance.groups}}
+group_mapping {
+    group: "{{this.name}}"
+    {{#each this.instance_names}}
+    instance: "{{this}}"
+    {{/each}}
+}
+{{/each}}
+
+{{#if instance.states}}
+{{#each instance.states}}
+state {
+    {{#if this.condition}}
+    condition {
+        {{condition this.condition}}
+    }
+    {{/if}}
+    instances_states {
+        {{#each this.created}}created: "{{this}}"{{/each}}
+        {{#each this.started}}started: "{{this}}"{{/each}}
+        {{#each this.destroyed}}destroyed: "{{this}}"{{/each}}
+    }
+}
+{{/each}}
+{{/if}}
+
+{{#if instance.retries}}
+retry_mapping {
+    {{#each instance.instance_names}}
+    instance: "{{this}}"
+    {{/each}}
+    retry_config { max_retries: {{instance.retries}} }
+}
+{{/if}}
+
+{{#each instance.custom_modes}}
+custom_mode: "{{this}}"
+{{/each}}
+
+{{else}}
+service_bundle_name: "{{service_bundle_name}}"
+instance: "instance"
+
+## Group of service bundles to be started on "VM {{snake_case vm_name}}" on boot.
+group_mapping {
+    group: "vm_{{snake_case vm_name}}_auto_start"
+    instance: "instance"
+}
+{{/if}}

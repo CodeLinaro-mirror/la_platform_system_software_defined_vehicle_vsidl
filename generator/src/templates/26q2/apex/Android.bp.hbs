@@ -1,0 +1,228 @@
+{{!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+--}}
+{{> copyright}}
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Apex to store the {{name}} sample.
+apex {
+    name: "{{name}}",
+    native_shared_libs: [
+        {{#each service_bundles}}
+        "{{this.native_library}}",
+        {{/each}}
+    ],
+    // Security contexts to files in the APEX.
+    {{#if genrule}}file_contexts: ":{{name}}_file_contexts_gen",{{else}}file_contexts: "file_contexts",{{/if}}
+    // Json manifest file describing meta info of this APEX bundle.
+    // The 'name' filed from this json is used for mounting point.
+    {{#if genrule}}manifest: ":{{name}}_apex_manifest_gen",{{else}}manifest: "apex_manifest.json",{{/if}}
+    // Control whether this module compiles for 32-bit, 64-bit, or both.
+    compile_multilib: "both",
+    prebuilts: [
+        // SDV service bundles manifest file.
+        "{{name}}.manifest",
+        // Linker configuration to enable loading library from apex.
+        "{{name}}.linker-config",
+        // Authorization policy files.
+        {{#if use_permissions}}
+        {{#each service_bundles}}
+        "{{this.resources.authz.target_name}}",
+        {{/each}}
+        {{else}}
+        {{#each service_bundles}}
+        {{#if this.resources.authz.src}}
+        "{{this.resources.authz.target_name}}",
+        {{/if}}
+        {{/each}}
+        "{{name}}.acls.config",
+        {{/if}}
+        // Orchestration configuration.
+        {{#if vms}}
+        {{#each vms}}
+        "vm_{{snake_case this.name}}_orchestration_configurations",
+        {{/each}}
+        {{else}}
+        "vm_{{snake_case default_vm_name}}_orchestration_configurations",
+        {{/if}}
+        {{#if vms}}
+        {{#each vms}}
+        {{#each this.instances}}
+        "{{this.orchestration.target_name}}",
+        {{/each}}
+        {{/each}}
+        {{else}}
+        {{#each service_bundles}}
+        "{{this.resources.orchestration.target_name}}",
+        {{/each}}
+        {{/if}}
+        {{#each service_bundles}}
+        {{#if this.health}}
+        // Health configuration.
+        "{{this.resources.health.target_name}}",
+        {{/if}}
+        {{/each}}
+        {{#if has_vsidl_config}}
+        // APEX-level VSIDL configuration.
+        "{{name}}.vsidl_config",
+        {{/if}}
+        {{~#each service_bundles}}
+        {{~#if this.resources.concal.src}}"{{this.resources.concal.target_name}}",{{/if}}
+        {{~#if this.resources.preferences.src}}"{{this.resources.preferences.target_name}}",{{/if}}
+        {{~#if this.resources.diagnostics.filename}}"{{this.resources.diagnostics.target_name}}",{{/if}}
+        {{~#if this.resources.someip.filename}}"{{this.resources.someip.target_name}}",{{/if}}
+        {{~#if this.resources.vsidl_schema.filename}}"{{this.resources.vsidl_schema.target_name}}",{{/if}}
+        {{~#if this.resources.scheduling.src}}"{{this.resources.scheduling.target_name}}",{{/if}}
+        {{/each}}
+        {{#each prebuilt_etc}}
+        "{{this}}",
+        {{/each}}
+    ],
+    // Name of the apex_key module that provides the private key to sign the APEX bundle.
+    key: "{{name}}.apex_key",
+    updatable: true,
+    min_sdk_version: "35",
+    product_specific: true,
+}
+
+// The key for signing the apex.
+apex_key {
+    name: "{{name}}.apex_key",
+    {{#if genrule}}
+    public_key: ":{{name}}_avbpubkey_gen",
+    private_key: ":{{name}}_pem_gen",
+    {{else}}
+    public_key: "{{name}}.avbpubkey",
+    private_key: "{{name}}.pem",
+    {{/if}}
+}
+
+// SDV manifest file with the metadata information about service bundles stored in the apex.
+prebuilt_etc {
+    name: "{{name}}.manifest",
+    // The source name of the manifest file.
+    {{#if genrule}}src: ":{{name}}_service_bundles_manifest_gen",{{else}}src: "sdv_service_bundles_manifest.textproto",{{/if}}
+    // The name of the installed file shall be `sdv_service_bundles_manifest.textproto`.
+    filename: "sdv_service_bundles_manifest.textproto",
+    // Disable direct installation of the manifest to one of the partitions.
+    // The manifest will be used only inside of service bundles registry apexes.
+    installable: false,
+}
+
+// The linker config to allow libraries for the apex to be linkable.
+linker_config {
+    name: "{{name}}.linker-config",
+    {{#if genrule}}src: ":{{name}}_linker_config_gen",{{else}}src: "linker.config.json",{{/if}}
+    // Disable direct installation of the linker config to one of the partitions.
+    // The linker configuration will be used only inside of service bundles registry apexes.
+    installable: false,
+}
+
+{{#unless use_permissions}}
+// ACLs policy for {{name}} sample.
+prebuilt_etc {
+    name: "{{name}}.acls.config",
+    {{#if genrule}}src: ":{{name}}_acls_config_gen",{{else}}src: "{{name}}_acls.textproto",{{/if}}
+    // Filename is used in sdv service bundle metadata manifest.
+    filename: "{{name}}.textproto",
+    // Disable direct installation of the manifest to one of the partitions.
+    // The manifest will be used only inside of service bundles registry apexes.
+    installable: false,
+}
+{{/unless}}
+
+{{#if has_vsidl_config}}
+// APEX-level VSIDL configuration.
+prebuilt_etc {
+    name: "{{name}}.vsidl_config",
+    {{#if genrule}}src: ":{{name}}_vsidl_config_gen",{{else}}src: "vsidl-config.binpb",{{/if}}
+    filename: "vsidl-config.binpb",
+    installable: false,
+}
+{{/if}}
+
+
+{{#if genrule~}}
+genrule {
+    name: "{{name}}_file_contexts_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["file_contexts"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/file_contexts",
+}
+
+genrule {
+    name: "{{name}}_apex_manifest_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["apex_manifest.json"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/apex_manifest.json",
+}
+
+genrule {
+    name: "{{name}}_avbpubkey_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{name}}.avbpubkey"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/{{name}}.avbpubkey",
+}
+
+genrule {
+    name: "{{name}}_pem_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{name}}.pem"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/{{name}}.pem",
+}
+
+genrule {
+    name: "{{name}}_service_bundles_manifest_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["sdv_service_bundles_manifest.textproto"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/sdv_service_bundles_manifest.textproto",
+}
+
+genrule {
+    name: "{{name}}_linker_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["linker.config.json"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/linker.config.json",
+}
+
+{{#unless use_permissions}}
+genrule {
+    name: "{{name}}_acls_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["{{name}}_acls.textproto"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/{{name}}_acls.textproto",
+}
+{{/unless}}
+
+{{#if has_vsidl_config}}
+genrule {
+    name: "{{name}}_vsidl_config_gen",
+    tools: ["extract_catalog_zip"],
+    srcs: [":vsidlc_{{catalog_module_name}}"],
+    out: ["vsidl-config.binpb"],
+    cmd: "$(location extract_catalog_zip) $(in) --config apex/{{name}}/vsidl-config.binpb",
+}
+{{/if}}
+{{/if}}

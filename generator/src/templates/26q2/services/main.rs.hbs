@@ -1,0 +1,271 @@
+{{!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+--}}
+{{#with context}}
+{{> copyright}}
+{{> do_not_edit_warning}}
+
+//! Shared library implementing '{{service_bundle_name}}' service bundle logic.
+
+#![allow(unused_imports)]
+
+use log::{debug, error, info, warn};
+use sdv::mw::SdvComms;
+use sdv::mw::RpcClient;
+use sdv::status::SdvResult;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::time::sleep;
+use tokio_util::sync::CancellationToken;
+use futures::Stream;
+use futures_util::stream::StreamExt;
+use sdv::mw::{clientlib, Availability, SubscribeOptions, Communicate};
+use std::fmt::Debug;
+
+{{#each @root.proto_imports}}
+{{this}}
+{{/each}}
+
+sdv::lifecycle::register_service_bundle!({{service_bundle_name}}ServiceBundle);
+
+struct {{service_bundle_name}}ServiceBundle {
+    cancellation_token: Option<CancellationToken>,
+    context: ContextRef,
+}
+
+impl ServiceBundle for {{service_bundle_name}}ServiceBundle {
+    fn new(context: ContextRef) -> Self {
+        if let Err(err) = sdv::tracing::try_init_tracing() {
+            warn!("Failed to init service bundles tracing: {err}");
+        }
+        Self { cancellation_token: None, context }
+    }
+
+    fn on_start(&mut self) {
+        debug!("on_start called for service bundle...");
+        let context = self.context;
+        let cancellation_token = CancellationToken::new();
+        self.cancellation_token = Some(cancellation_token.clone());
+        let Ok(runtime) =
+            tokio::runtime::Builder::new_current_thread().enable_time().enable_io().build()
+        else {
+            panic!("Failed to start the runtime!");
+        };
+        debug!("spawning thread for service bundle...");
+        let _ = std::thread::spawn(move || {
+            runtime.block_on(async move {
+                let comms = Arc::new(SdvComms{context});
+                debug!("Calling sdv_main...");
+                let res = tokio::select! {
+                    res = sdv_main(comms) => res,
+                    () = cancellation_token.cancelled() => Err(sdv::status::SdvStatus::new(sdv::status::SdvStatusCode::Cancelled)),
+                };
+                error!("Service bundle loop stopped: {res:?}.");
+            });
+            drop(runtime);
+        });
+    }
+
+    fn on_stop(&mut self) {
+        self.cancellation_token.as_mut().expect("Must have been created on_start").cancel();
+        self.cancellation_token = None;
+    }
+}
+
+
+async fn sdv_main(
+    comms: Arc<dyn Communicate>,
+) -> sdv::status::SdvResult<()> {
+    info!("Starting service bundle '{{service_bundle_name}}'");
+
+    debug!("Creating service bundle...");
+    let {{#if is_publisher}}mut{{/if}} _service_bundle =
+        match sdv_mw_rs_{{snake_case @root.package_name}}_{{snake_case service_bundle_name}}::{{service_bundle_name}}::builder()
+            .set_comms(comms.clone())
+            {{#each rpc_servers}}
+            {{#if channel}}
+            .set_server_{{snake_case channel}}(Arc::new({{#if has_user_defined_name}}{{camel_case user_defined_name}}{{else}}{{unit_type.proto_type_name}}{{/if}}RpcImpl::new()))
+            {{else}}
+            .set_server_{{snake_case user_defined_name}}(Arc::new({{#if has_user_defined_name}}{{camel_case user_defined_name}}{{else}}{{unit_type.proto_type_name}}{{/if}}RpcImpl::new()))
+            {{/if}}
+            {{/each}}
+            .build()
+            .await {
+            Ok(service) => service,
+            Err(e) => {
+                error!("Failed to build service bundle: {e}");
+                return Err(sdv::status::SdvStatus::with_message(sdv::status::SdvStatusCode::Internal, e.to_string()));
+            }
+        };
+
+    {{#if has_tasks_in_join_set}}
+    let mut futures_join_set = tokio::task::JoinSet::new();
+    {{/if}}
+
+    {{#each publications}}
+    {{#each this.1}}
+    if let Ok(publisher) = clientlib::create_publisher(comms.as_ref(), sdv_mw_rs_{{snake_case @root.package_name}}_{{snake_case ../../service_bundle_name}}::PublisherDescriptors::<{{../this.0.unit_type.proto_type_name}}>::{{upper_snake_case this.channel_name}}).await {
+        futures_join_set.spawn(handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case this.channel_name}}_publisher(publisher));
+    } else {
+        error!("Failed to create publisher {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}");
+    }
+    {{/each}}
+    {{/each}}
+
+    {{#each subscriptions}}
+    {{#each this.1}}
+    let descriptor = sdv_mw_rs_{{snake_case @root.package_name}}_{{snake_case ../../service_bundle_name}}::SubscriberDescriptors::<{{../this.0.unit_type.proto_type_name}}>::{{upper_snake_case this.channel_name}};
+    if let Ok(observer) = clientlib::create_observer(comms.as_ref(), descriptor, &sdv::mw::SubscribeOptions::default()).await {
+        futures_join_set.spawn(handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case this.channel_name}}_observer(observer));
+    } else {
+        error!("Failed to create observer {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}");
+    }
+    {{/each}}
+    {{/each}}
+
+    {{#each rpc_clients}}
+    if let Some(client) = create_{{snake_case unit_type.proto_type_name}}_{{snake_case this.channel}}_rpc_client_with_retry(comms.as_ref()).await {
+        futures_join_set.spawn(handle_{{snake_case unit_type.proto_type_name}}_{{snake_case this.channel}}_client(client));
+    }
+    {{/each}}
+
+    {{#if has_tasks_in_join_set}}
+    while let Some(e) = futures_join_set.join_next().await {
+        error!("Future joined with result: {e:?}");
+    }
+    {{else}}
+    {{#unless is_empty}}
+    std::future::pending::<()>().await;
+    {{/unless}}
+    {{/if}}
+
+    Ok(())
+}
+
+{{#each publications}}
+{{#each this.1}}
+async fn handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case this.channel_name}}_publisher(publisher: sdv::mw::Publisher<{{../this.0.unit_type.proto_type_name}}>) {
+    loop {
+        // TODO: Modify the frequency of publishing messages here.
+        sleep(Duration::from_secs(1)).await;
+        // TODO: Modify the message content here.
+        let message = {{../this.0.unit_type.proto_type_name}}::default();
+        info!("Publishing on {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}");
+        if let Err(e) = publisher.publish(&message) {
+            error!("Failed to publish on {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}: {e:?}");
+        }
+    }
+}
+{{/each}}
+{{/each}}
+
+{{#each subscriptions}}
+{{#each this.1}}
+async fn handle_{{snake_case ../this.0.unit_type.proto_type_name}}_{{snake_case this.channel_name}}_observer(mut observer: Pin<Box<dyn Stream<Item = SdvResult<Vec<{{../this.0.unit_type.proto_type_name}}>>> + Send>>) {
+    while let Some(message) = observer.next().await {
+        // TODO: Implement your logic to handle received messages here.
+        match message {
+            Ok(msg) => info!("Received message on {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}: {:?}", msg),
+            Err(e) => error!("Error receiving message on {{../this.0.unit_type.proto_type_name}}#{{this.channel_name}}: {e:?}"),
+        }
+    }
+}
+{{/each}}
+{{/each}}
+
+{{#each rpc_clients}}
+async fn create_{{snake_case unit_type.proto_type_name}}_{{snake_case this.channel}}_rpc_client_with_retry(comms: &dyn sdv::mw::Communicate) -> Option<{{this.unit_type.crate_name}}::Client> {
+    let descriptor = sdv_mw_rs_{{snake_case @root.package_name}}_{{snake_case ../service_bundle_name}}::ClientDescriptors::<{{this.unit_type.crate_name}}::Client>::{{upper_snake_case this.channel}};
+
+    info!("Waiting for {{this.channel}} to be available...");
+    let Ok(mut event_stream) = clientlib::create_server_registration_event_stream(
+        comms,
+        descriptor,
+    )
+    .await
+    else {
+        error!("Failed to create registration event stream for {{this.channel}}");
+        return None;
+    };
+
+    while let Some(event) = event_stream.next().await {
+        if event == Availability::Available {
+            info!("{{this.channel}} is available.");
+            break;
+        }
+    }
+
+    info!("Creating client for {{this.channel}}");
+    match clientlib::create_rpc_client(
+        comms,
+        descriptor,
+        sdv::mw::ClientOptions::default(),
+    )
+    .await {
+        Ok(client) => Some(client),
+        Err(e) => {
+            error!("Failed to create client for {{this.channel}}: {e:?}");
+            None
+        }
+    }
+}
+
+async fn handle_{{snake_case unit_type.proto_type_name}}_{{snake_case this.channel}}_client(client: {{this.unit_type.crate_name}}::Client) {
+    loop {
+        // TODO: Modify the frequency of sending requests here.
+        sleep(Duration::from_secs(1)).await;
+        {{#if this.unit_type.methods}}
+        {{#with (lookup this.unit_type.methods 0)}}
+        // TODO: Modify the request content here.
+        let request = {{this.request.message_name}}::default();
+        info!("Sending request on {{../../service_bundle_name}}/{{../this.unit_type.proto_type_name}}");
+        // TODO: Implement your logic to handle the response here.
+        match client.{{this.name}}(&request).await {
+            Ok(response) => info!("Received response on {{../../service_bundle_name}}/{{../this.unit_type.proto_type_name}}: {:?}", response),
+            Err(e) => error!("Failed to send request on {{../../service_bundle_name}}/{{../this.unit_type.proto_type_name}}: {e:?}"),
+        }
+        {{/with}}
+        {{/if}}
+    }
+}
+{{/each}}
+
+{{#each rpc_servers}}
+struct {{#if has_user_defined_name}}{{camel_case user_defined_name}}{{else}}{{unit_type.proto_type_name}}{{/if}}RpcImpl {}
+
+impl {{#if has_user_defined_name}}{{camel_case user_defined_name}}{{else}}{{unit_type.proto_type_name}}{{/if}}RpcImpl {
+    fn new() -> Self {
+        Self {}
+    }
+}
+
+#[async_trait::async_trait]
+impl {{unit_type.crate_name}}::Interface for {{#if has_user_defined_name}}{{camel_case user_defined_name}}{{else}}{{unit_type.proto_type_name}}{{/if}}RpcImpl {
+    {{#each unit_type.methods}}
+    async fn {{this.name}}(
+        &self,
+        _caller_id: sdv::comms::id::ServiceFqin,
+        request: &{{this.request.message_name}},
+    ) -> sdv::status::SdvResult<{{this.response.message_name}}> {
+        info!("Received request on {{../../service_bundle_name}}/{{#if has_user_defined_name}}{{../user_defined_name}}{{else}}{{../unit_type.proto_type_name}}{{/if}}: {:?}", request);
+        // TODO: Implement your RPC logic here.
+        let response = {{this.response.message_name}}::default();
+        Ok(response)
+    }
+    {{/each}}
+}
+{{/each}}
+{{/with}}

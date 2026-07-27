@@ -1772,7 +1772,7 @@ impl<'a> CompletionSession<'a> {
             SymbolCompletionType::PubSubChannel => {
                 if !table.uses_pdk29() {
                     // Channels are not available after PDK29
-                    eprintln!("Using Latest, ignoring request to complete PubSub channels");
+                    eprintln!("Not using PDK29, ignoring request to complete PubSub channels");
                     return;
                 }
                 if let Some(name) = type_context {
@@ -2446,7 +2446,8 @@ host {
 }"#;
         std::fs::write(&vsidl_path, catalog_content).expect("Failed to write catalog");
 
-        let cli = setup_mock_cli(&temp_dir);
+        let mut cli = setup_mock_cli(&temp_dir);
+        cli.target_api = "latest".to_string();
         let common_cli = VsidlcCommonCli::from(cli.clone());
         let symbol_table = common_cli
             .create_symbol_table(Some(".".into()))

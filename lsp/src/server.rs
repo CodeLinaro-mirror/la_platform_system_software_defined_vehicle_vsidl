@@ -445,6 +445,7 @@ fn process_document_internal(
         let mut symbol_table = SymbolTable::default();
         match cli_template.target_api.as_str() {
             "latest" => symbol_table.set_target_api(TargetApi::Latest),
+            "26q2" => symbol_table.set_target_api(TargetApi::Android26Q2),
             _ => symbol_table.set_target_api(TargetApi::Pdk29),
         }
         CatalogContext {

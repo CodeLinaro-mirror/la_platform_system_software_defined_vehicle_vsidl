@@ -23,7 +23,6 @@ use anyhow::{Ok, Result};
 use serde_derive::Serialize;
 use std::collections::BTreeSet;
 use std::fs;
-use vsidl_v1_parser::FindingId;
 use vsidl_v1_parser::service_bundle_symbol::ServiceBundleSource;
 
 #[derive(Serialize)]
@@ -35,6 +34,10 @@ struct ServicesTemplateData {
     proto_imports: Vec<String>,
     genrule: bool,
     catalog_module_name: String,
+    generate_defaults: bool,
+    module_suffix: String,
+    modification_warning: bool,
+    rel_main_rs_path: String,
 }
 
 pub struct GenerateServices;
@@ -45,7 +48,18 @@ impl GeneratorStepExecution for GenerateServices {
     }
 
     fn action(&self, state: &mut GeneratorToolState) -> Result<()> {
-        let output_path = &state.cli.output_path.clone().unwrap_or_default();
+        let output_path = state.cli.output_path.clone().unwrap_or_default();
+        let hwc_path = state.cli.hwc.clone().unwrap_or_else(|| {
+            output_path
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new(""))
+                .join(crate::generator::HWC_DIR)
+        });
+        let hwc_exists = hwc_path.exists();
+        if !hwc_exists {
+            fs::create_dir_all(&hwc_path)?;
+        }
+
         let symbol_table = &state.symbol_table;
         let format = &state.cli.rust_formatter;
         let cli = &state.cli;
@@ -112,7 +126,13 @@ impl GeneratorStepExecution for GenerateServices {
                 ));
             }
 
-            let data = ServicesTemplateData {
+            let rel_service_dir = context
+                .full_name
+                .split('.')
+                .fold(std::path::PathBuf::from(SERVICES_DIR), |acc, part| acc.join(part));
+            let rel_main_rs_path = rel_service_dir.join("src/main.rs");
+
+            let mut data = ServicesTemplateData {
                 context,
                 crate_name: android_bp::Context::get_crate_and_library_name_from_service_bundle(
                     (*service_bundle).clone(),
@@ -129,10 +149,13 @@ impl GeneratorStepExecution for GenerateServices {
                 proto_imports: proto_imports_set.into_iter().collect(),
                 genrule: state.cli.genrule(),
                 catalog_module_name: state.main_genrule_name.clone().unwrap_or_default(),
+                generate_defaults: true,
+                module_suffix: "_gen".to_string(),
+                modification_warning: true,
+                rel_main_rs_path: rel_main_rs_path.to_string_lossy().into_owned(),
             };
 
-            let service_dir =
-                output_path.join(SERVICES_DIR).join(&data.context.service_bundle_name);
+            let service_dir = output_path.join(&rel_service_dir);
             fs::create_dir_all(service_dir.join("src"))?;
 
             let bp_content = handlebars.render("services_android_bp", &data)?;
@@ -143,43 +166,46 @@ impl GeneratorStepExecution for GenerateServices {
                 state.cli.textproto_formatter,
             )?;
 
-            if !state.cli.genrule() {
-                let main_rs_content = handlebars.render("services_main_rs", &data)?;
-                let formatted_content = rust_formatter.format(&main_rs_content)?;
+            let main_rs_content = handlebars.render("services_main_rs", &data)?;
+            let formatted_content = rust_formatter.format(&main_rs_content)?;
 
-                let main_rs_path = service_dir.join("src/main.rs");
-                if main_rs_path.exists() {
-                    let existing_content = fs::read_to_string(&main_rs_path).unwrap_or_default();
-                    if existing_content != formatted_content {
-                        let gen_path = service_dir.join("src/main.rs.new");
-                        state.finding_collector.warn(
-                            FindingId::ExistingMainRsDetected,
-                            format!(
-                                "Warning: {path} already exists. To prevent data loss, the new version was saved to: {gen_path}.\n    \
-                                ACTION REQUIRED:\n    \
-                                Review and merge the changes by running:\n    \
-                                diff -u -p --minimal --color {path} {gen_path}",
-                                path = main_rs_path.display(),
-                                gen_path = gen_path.display()
-                            ),
-                            None,
-                            vec![],
-                        );
-                        write_bytes_to_file(
-                            &formatted_content,
-                            &gen_path,
-                            state.cli.android_bp_formatter,
-                            state.cli.textproto_formatter,
-                        )?;
-                    }
-                } else {
-                    write_bytes_to_file(
-                        &formatted_content,
-                        &main_rs_path,
-                        state.cli.android_bp_formatter,
-                        state.cli.textproto_formatter,
-                    )?;
-                }
+            if !state.cli.genrule() {
+                let main_rs_path = output_path.join(&rel_main_rs_path);
+                write_bytes_to_file(
+                    &formatted_content,
+                    &main_rs_path,
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
+            }
+
+            if !hwc_exists {
+                data.module_suffix = "".to_string();
+                data.generate_defaults = false;
+                // Handwritten code never uses genrules because it needs to be modifiable
+                data.genrule = false;
+                data.modification_warning = false;
+
+                let hwc_service_dir = hwc_path.join(&rel_service_dir);
+                fs::create_dir_all(hwc_service_dir.join("src"))?;
+
+                let hwc_bp_content = handlebars.render("services_android_bp", &data)?;
+                write_bytes_to_file(
+                    &hwc_bp_content,
+                    &hwc_service_dir.join("Android.bp"),
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
+
+                let hwc_main_rs_content = handlebars.render("services_main_rs", &data)?;
+                let formatted_content = rust_formatter.format(&hwc_main_rs_content)?;
+                let hwc_main_rs_path = hwc_path.join(&rel_main_rs_path);
+                write_bytes_to_file(
+                    &formatted_content,
+                    &hwc_main_rs_path,
+                    state.cli.android_bp_formatter,
+                    state.cli.textproto_formatter,
+                )?;
             }
         }
 

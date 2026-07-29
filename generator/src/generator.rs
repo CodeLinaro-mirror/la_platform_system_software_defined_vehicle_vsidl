@@ -44,6 +44,8 @@ pub const SERVICE_BUNDLES_DIR: &str = "service_bundles";
 pub const RPC_DIR: &str = "rpc";
 /// Directory name for generated APEX metadata.
 pub const APEX_DIR: &str = "apex";
+/// Directory name handwritten code.
+pub const HWC_DIR: &str = "hwc";
 /// Directory name for generated VM configuration files.
 pub const VM_DIR: &str = "vm";
 /// Directory name for generated service main files.

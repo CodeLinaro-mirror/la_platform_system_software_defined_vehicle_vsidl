@@ -22,25 +22,20 @@ package {
 
 {{#if genrule}}
 genrule {
-    name: "sdv_lm_{{snake_case context.full_name}}_main_rs_gen",
+    name: "sdv_lm_{{snake_case context.full_name}}_main_rs{{module_suffix}}_gen",
     tools: ["extract_catalog_zip"],
     srcs: [":vsidlc_{{catalog_module_name}}"],
     out: ["main.rs"],
-    cmd: "$(location extract_catalog_zip) $(in) --config services/{{context.service_bundle_name}}/src/main.rs",
+    cmd: "$(location extract_catalog_zip) $(in) --config {{rel_main_rs_path}}",
 }
 {{/if}}
 
-rust_ffi_shared {
-    name: "libsdv_lm_{{snake_case context.full_name}}",
-    {{#if genrule}}
-    srcs: [":sdv_lm_{{snake_case context.full_name}}_main_rs_gen"],
-    {{else}}
-    srcs: ["src/main.rs"],
-    {{/if}}
+{{#if generate_defaults}}
+rust_defaults {
+    name: "libsdv_lm_{{snake_case context.full_name}}@defaults",
     defaults: [
         "sdv_tracing@rust_defaults",
     ],
-    crate_name: "sdv_lm_{{snake_case context.full_name}}",
     product_specific: true,
     rustlibs: [
         "libtokio",
@@ -66,4 +61,18 @@ rust_ffi_shared {
         "//apex_available:anyapex",
     ],
     min_sdk_version: "35",
+}
+{{/if}}
+
+rust_ffi_shared {
+    name: "libsdv_lm_{{snake_case context.full_name}}{{module_suffix}}",
+    crate_name: "sdv_lm_{{snake_case context.full_name}}{{module_suffix}}",
+    defaults: [
+        "libsdv_lm_{{snake_case context.full_name}}@defaults",
+    ],
+    {{#if genrule}}
+    srcs: [":sdv_lm_{{snake_case context.full_name}}_main_rs{{module_suffix}}_gen"],
+    {{else}}
+    srcs: ["src/main.rs"],
+    {{/if}}
 }

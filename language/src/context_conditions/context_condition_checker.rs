@@ -554,10 +554,6 @@ impl ContextConditionChecker {
         .add_context_condition(
             SymbolTableState::Linked,
             Box::new(SubscriberRequiresPublisher::default()),
-        )
-        .add_context_condition(
-            SymbolTableState::Linked,
-            Box::new(UniqueUserDefinedServiceUnitNamesPerType::default()),
         );
 
         // Warnings - only add if print_warnings is true

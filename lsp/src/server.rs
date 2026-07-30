@@ -29,7 +29,7 @@ use crate::shadow_workspace::ShadowWorkspace;
 use crate::token_builder::TOKEN_TYPES;
 use crate::utils::{get_symbol_table_for_file, resolve_context};
 use anyhow::{Result, anyhow};
-use lsp_server::{Connection, Message, Request, Response, ResponseError};
+use lsp_server::{Connection, Message, Request, Response};
 use lsp_types::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -200,31 +200,21 @@ async fn handle_request(state: Arc<ServerState>, req: Request) {
 
     let resp = match result {
         // Method found and executed successfully
-        Ok(Some(Ok(maybe_result))) => Response {
-            id,
-            result: Some(maybe_result.unwrap_or(serde_json::Value::Null)),
-            error: None,
-        },
+        Ok(Some(Ok(maybe_result))) => {
+            Response::new_ok(id, maybe_result.unwrap_or(serde_json::Value::Null))
+        }
         // Method found but handler returned an error
-        Ok(Some(Err(error))) => Response {
-            id,
-            result: None,
-            error: Some(ResponseError { code: 0, message: format!("{}", error), data: None }),
-        },
+        Ok(Some(Err(error))) => Response::new_err(id, 0, format!("{}", error)),
         // Method not found
-        Ok(None) => Response {
+        Ok(None) => Response::new_err(
             id,
-            result: None,
-            error: Some(ResponseError {
-                code: lsp_server::ErrorCode::MethodNotFound as i32,
-                message: format!("Method not found: {}", method),
-                data: None,
-            }),
-        },
+            lsp_server::ErrorCode::MethodNotFound as i32,
+            format!("Method not found: {}", method),
+        ),
         // Panic in handler (or during method matching)
         Err(_) => {
             eprintln!("Panic while handling request {}: {:?}", method, id);
-            Response { id, result: Some(serde_json::Value::Null), error: None }
+            Response::new_ok(id, serde_json::Value::Null)
         }
     };
 

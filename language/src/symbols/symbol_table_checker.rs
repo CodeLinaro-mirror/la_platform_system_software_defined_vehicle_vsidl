@@ -54,14 +54,14 @@ pub trait SymbolTableChecker: AsDynChecker {
 
     /// Checks a specific [TopicSymbol].
     ///
-    /// This method is called for each channel symbol found during the traversal
+    /// This method is called for each topic symbol found during the traversal
     /// of the symbol table.
     ///
     /// # Parameters
     ///
     /// * `_symbol_table` - The symbol table containing the symbol.
-    /// * `_channel` - The channel symbol to check.
-    fn check_channel(&mut self, _symbol_table: &SymbolTable, _channel: &TopicSymbol) {}
+    /// * `_topic` - The topic symbol to check.
+    fn check_topic(&mut self, _symbol_table: &SymbolTable, _topic: &TopicSymbol) {}
 
     /// Checks a specific [ServiceBundleSymbol].
     ///

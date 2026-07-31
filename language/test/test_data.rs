@@ -235,9 +235,19 @@ vsidl_file!(
     "build_target_test_names.vsidl"
 );
 vsidl_file!(
+    VSIDL_SERVICE_UNIT_NAME_PUBSUB_VALID_DIFFERENT_BUNDLES,
+    "tests_vsidl_v1/service_unit_name_conflict_within_service_bundle",
+    "test_pubsub_same_name_different_bundle_valid.vsidl"
+);
+vsidl_file!(
     VSIDL_SERVICE_UNIT_NAME_PUBSUB_CONFLICT_WITHIN_BUNDLE,
     "tests_vsidl_v1/service_unit_name_conflict_within_service_bundle",
     "test_pubsub_pubsub_service.vsidl"
+);
+vsidl_file!(
+    VSIDL_SERVICE_UNIT_NAME_PUBSUB_CONFLICT_WITHIN_BUNDLE_TOPIC,
+    "tests_vsidl_v1/service_unit_name_conflict_within_service_bundle",
+    "test_pubsub_pubsub_service_topic.vsidl"
 );
 vsidl_file!(
     VSIDL_SERVICE_UNIT_NAME_RPC_PUBSUB_CONFLICT_WITHIN_BUNDLE,
@@ -248,6 +258,11 @@ vsidl_file!(
     VSIDL_SERVICE_UNIT_NAME_GENERATED_AND_MANUAL_CONFLICT_WITHIN_BUNDLE,
     "tests_vsidl_v1/service_unit_name_conflict_within_service_bundle",
     "test_generated_and_manual_pubsub.vsidl"
+);
+vsidl_file!(
+    VSIDL_SERVICE_UNIT_NAME_GENERATED_AND_MANUAL_CONFLICT_WITHIN_BUNDLE_TOPIC,
+    "tests_vsidl_v1/service_unit_name_conflict_within_service_bundle",
+    "test_generated_and_manual_pubsub_topic.vsidl"
 );
 vsidl_file!(
     VSIDL_SERVICE_UNIT_NAME_MANUAL_CONFLICT_WITH_ONE_IN_DIAGNOSTICS,

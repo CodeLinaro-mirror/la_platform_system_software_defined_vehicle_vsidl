@@ -23,17 +23,13 @@ use vsidl_v1_common::visitors::visitor::VsidlVisitor;
 use vsidl_v1_symbols::specific_symbols::proto_message_symbol::ProtoMessageSymbol;
 use vsidl_v1_symbols::symbol_table_checker::SymbolTableChecker;
 
-const IS_PUBLISHER: bool = true;
-
 /// Checks that the name of a service unit (both generated and user-defined) is not used multiple times in
-/// a service bundle or globally for publishers
+/// a service bundle
 #[derive(Debug, Default)]
 pub struct ServiceUnitNameDuplicate {
     finding_collector: FindingCollector,
     /// maps service bundle fully-qualified names to the service unit names found in the bundle
     seen_service_unit_names_in_bundle: HashMap<String, HashSet<String>>,
-    /// publisher names found in the full catalog
-    seen_service_unit_names_overall: HashSet<String>,
 }
 impl_context_condition_symtab!(ServiceUnitNameDuplicate);
 impl VsidlVisitor for ServiceUnitNameDuplicate {}
@@ -44,7 +40,6 @@ impl ServiceUnitNameDuplicate {
         &mut self,
         service_unit_name: String,
         service_bundle_name: String,
-        is_publisher: bool,
         span: Option<Span>,
     ) {
         if !self
@@ -60,14 +55,6 @@ impl ServiceUnitNameDuplicate {
                 ),
                 Some("Used multiple times in this service bundle".to_string()),
                 vec![span.clone()],
-            );
-        }
-        if is_publisher && !self.seen_service_unit_names_overall.insert(service_unit_name.clone()) {
-            self.finding_collector.error(
-                FindingId::ServiceUnitNameDuplicate,
-                format!("Service unit name '{service_unit_name}' is used by multiple publishers"),
-                Some("Used by multiple publishers".to_string()),
-                vec![span],
             );
         }
     }
@@ -94,7 +81,6 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
             self.check(
                 service_unit_name,
                 service_bundle.full_name(symbol_table),
-                !IS_PUBLISHER,
                 service_bundle.span.clone().into_option(),
             );
         }
@@ -119,24 +105,21 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
             self.check(
                 publisher.service_unit_name.clone(),
                 service_bundle_name.clone(),
-                IS_PUBLISHER,
                 publisher.ast_node.service_unit_name_span.clone().into_option(),
             );
             return;
         }
 
         // Generated service unit names
-        let channels = publisher.channel.clone();
+        let topics = publisher.topic.clone();
 
         // Validate generated name
         let fqn = proto_message_symbol.full_name(symbol_table);
-        for channel in channels {
-            let service_unit_name =
-                format!("{}-{}", fqn.replace('.', "-"), channel).to_kebab_case();
+        for topic in topics {
+            let service_unit_name = format!("{}-{}", fqn.replace('.', "-"), topic).to_kebab_case();
             self.check(
                 service_unit_name,
                 service_bundle_name.clone(),
-                IS_PUBLISHER,
                 publisher.ast_node.message_span.clone().into_option(),
             );
         }
@@ -156,7 +139,6 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
             self.check(
                 rpc_server.channel.clone(),
                 service_bundle_name,
-                !IS_PUBLISHER,
                 rpc_server.ast_node.channel_span.clone().into_option(),
             );
         } else {
@@ -169,7 +151,6 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
                 self.check(
                     name,
                     service_bundle_name.clone(),
-                    !IS_PUBLISHER,
                     rpc_server.ast_node.service_span.clone().into_option(),
                 );
                 return;
@@ -180,7 +161,6 @@ impl SymbolTableChecker for ServiceUnitNameDuplicate {
             self.check(
                 service_unit_name.clone(),
                 service_bundle_name.clone(),
-                !IS_PUBLISHER,
                 rpc_server.ast_node.service_unit_name_span.clone().into_option(),
             );
         }
@@ -206,7 +186,7 @@ mod tests {
             .proto_descriptors
             .extend([vsidl_v1_test_data::DESCRIPTOR_PUBSUB_PUBSUB_CHANNEL_CONFLICT_PROTO.clone()]);
         catalog.catalog_vsidl_files.push(
-            vsidl_v1_test_data::VSIDL_SERVICE_UNIT_NAME_PUBSUB_CONFLICT_WITHIN_BUNDLE.clone(),
+            vsidl_v1_test_data::VSIDL_SERVICE_UNIT_NAME_PUBSUB_CONFLICT_WITHIN_BUNDLE_TOPIC.clone(),
         );
         let mut creator = SymbolTableCreator::new();
         catalog.accept(&mut creator);
@@ -234,7 +214,7 @@ mod tests {
             vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone(),
         ]);
         catalog.catalog_vsidl_files.push(
-            vsidl_v1_test_data::VSIDL_SERVICE_UNIT_NAME_GENERATED_AND_MANUAL_CONFLICT_WITHIN_BUNDLE
+            vsidl_v1_test_data::VSIDL_SERVICE_UNIT_NAME_GENERATED_AND_MANUAL_CONFLICT_WITHIN_BUNDLE_TOPIC
                 .clone(),
         );
         let mut creator = SymbolTableCreator::new();
@@ -294,34 +274,6 @@ mod tests {
         ]);
         catalog.catalog_vsidl_files.push(
             vsidl_v1_test_data::VSIDL_GENERATED_SERVICE_UNIT_NAME_CONFLICT_WITH_USER_DEFINED_DIAGNOSTIC
-                .clone(),
-        );
-        let mut creator = SymbolTableCreator::new();
-        catalog.accept(&mut creator);
-        let mut linker = SymbolTableLinker::from(creator);
-        linker.execute();
-
-        // WHEN Executing context condition
-        let mut check = ServiceUnitNameDuplicate::default();
-        check.check_linked_symbol_table(linker.symbol_table());
-
-        // THEN Should have found an error
-        assert!(check.any_finding_contains(
-            FindingSeverity::Error,
-            "sdv-test-service-bundle-conflict-tire-pressure-front-left"
-        ));
-        assert!(check.is_err());
-    }
-
-    #[test]
-    fn test_service_unit_name_conflict_single_pub_generated_and_user_defined() {
-        // GIVEN a Catalog and SymbolTable with a name conflict
-        let mut catalog = Catalog::new();
-        catalog
-            .proto_descriptors
-            .extend([vsidl_v1_test_data::DESCRIPTOR_RPC_PUBSUB_CHANNEL_CONFLICT_PROTO.clone()]);
-        catalog.catalog_vsidl_files.push(
-            vsidl_v1_test_data::VSIDL_GENERATED_SINGLE_PUB_SERVICE_UNIT_NAME_CONFLICT_WITH_USER_DEFINED_BY_TYPE
                 .clone(),
         );
         let mut creator = SymbolTableCreator::new();
@@ -537,6 +489,28 @@ mod tests {
             .catalog_vsidl_files
             .push(vsidl_v1_test_data::VSIDL_PUBLISHER_WITH_IMPLICIT_UNIQUE_CHANNEL.clone());
         let mut creator = SymbolTableCreator::new();
+        catalog.accept(&mut creator);
+        let mut linker = SymbolTableLinker::from(creator);
+        linker.execute();
+
+        // When: Executing CoCo
+        let mut check = ServiceUnitNameDuplicate::default();
+        check.check_symbol_table(linker.symbol_table());
+
+        // Then: Should not find errors
+        assert!(check.is_ok());
+    }
+
+    #[test]
+    fn test_same_service_unit_name_different_bundle() {
+        // Given: A valid catalog
+        let mut catalog = Catalog::new();
+        catalog.proto_descriptors.extend([vsidl_v1_test_data::DESCRIPTOR_MESSAGE_PROTO.clone()]);
+        catalog.catalog_vsidl_files.push(
+            vsidl_v1_test_data::VSIDL_SERVICE_UNIT_NAME_PUBSUB_VALID_DIFFERENT_BUNDLES.clone(),
+        );
+        let mut creator = SymbolTableCreator::new();
+        creator.set_target_api(TargetApi::Latest);
         catalog.accept(&mut creator);
         let mut linker = SymbolTableLinker::from(creator);
         linker.execute();

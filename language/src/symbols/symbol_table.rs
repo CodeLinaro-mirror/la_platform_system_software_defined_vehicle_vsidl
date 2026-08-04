@@ -1308,7 +1308,7 @@ impl SymbolTable {
             match symbol {
                 SymbolKind::PlaceholderForTests(_) => { /* Intentionally skip checks for test placeholders */
                 }
-                SymbolKind::Topic(channel) => checker.check_channel(self, channel),
+                SymbolKind::Topic(channel) => checker.check_topic(self, channel),
                 SymbolKind::ServiceBundle(service_bundle) => {
                     checker.check_service_bundle(self, service_bundle)
                 }

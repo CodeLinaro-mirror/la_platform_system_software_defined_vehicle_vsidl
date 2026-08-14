@@ -1553,7 +1553,7 @@ impl<F: FileProvider> VsidlVisitor for SymbolTableCreator<F> {
         // Add symbol for publisher
         let symbol = SomeIpPublisherSymbol {
             ast_node: node.clone(),
-            capacity: node.capacity as u32,
+            capacity: node.capacity,
             ..Default::default()
         };
         let symbol_id = self.symbol_table.create_symbol(

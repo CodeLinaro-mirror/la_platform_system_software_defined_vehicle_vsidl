@@ -43,7 +43,7 @@ impl GeneratorStepExecution for GenerateSomeipConfig {
         };
 
         let someip_config = self.generate_some_ip_mapping(catalog)?;
-        if someip_config.some_ip_mapping.is_empty() {
+        if someip_config == SomeipRuntimeConfig::default() {
             return Ok(());
         }
 
@@ -90,12 +90,24 @@ impl GenerateSomeipConfig {
         let mut someip_config = SomeipRuntimeConfig::new();
         for (_, vsidl_entry) in &catalog.catalog_vsidl_files {
             for someip_mapping in &vsidl_entry.some_ip_mapping {
-                someip_config.some_ip_mapping.push(someip_mapping.clone())
+                someip_config.some_ip_mapping.push(someip_mapping.clone());
+            }
+            for someip_to_sdv in &vsidl_entry.someip_to_sdv {
+                someip_config.someip_to_sdv.push(someip_to_sdv.clone());
+            }
+            for sdv_to_someip in &vsidl_entry.sdv_to_someip {
+                someip_config.sdv_to_someip.push(sdv_to_someip.clone());
             }
         }
         for vsidl_entry in &catalog.dependencies_vsidl_files {
             for someip_mapping in &vsidl_entry.some_ip_mapping {
-                someip_config.some_ip_mapping.push(someip_mapping.clone())
+                someip_config.some_ip_mapping.push(someip_mapping.clone());
+            }
+            for someip_to_sdv in &vsidl_entry.someip_to_sdv {
+                someip_config.someip_to_sdv.push(someip_to_sdv.clone());
+            }
+            for sdv_to_someip in &vsidl_entry.sdv_to_someip {
+                someip_config.sdv_to_someip.push(sdv_to_someip.clone());
             }
         }
         Ok(someip_config)
@@ -252,7 +264,43 @@ impl GenerateSomeipConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vsidl_generator_test_utils::{build_catalog, build_catalog_soa};
+    use crate::steps::apex_data::{ApexData, ResourceData, ServiceBundleApexData};
+    use clap::Parser;
+    use std::path::PathBuf;
+    use tempfile::tempdir;
+    use vsidl_generator_test_utils::{build_catalog, build_catalog_soa, form_bundles};
+    use vsidl_v1::id_mapping::sdv_to_some_ip::{ChannelToSomeIpMapping, TopicToSomeIpMapping};
+    use vsidl_v1::id_mapping::some_ip_to_sdv::{
+        EventMapping, Publisher as SomeIpPublisher, RpcMapping, SplittableEvent,
+    };
+    use vsidl_v1::id_mapping::{MethodMapping, SdvToSomeIp, SomeIpToSdv};
+    use vsidlc_cli::{AndroidBpFileGroups, Cli};
+
+    #[test]
+    fn test_should_run_reflects_cli_genrule() {
+        let c = tempdir().expect("Failed to create temp dir").into_path().display().to_string();
+        let o = tempdir().expect("Failed to create temp dir").into_path().display().to_string();
+
+        let mut cli = Cli::parse_from(["vsidlc", "-c", &c, "-o", &o]);
+        cli.no_genrule = true;
+        let state = GeneratorToolState::new(
+            SymbolTable::default(),
+            Catalog::new(),
+            cli,
+            AndroidBpFileGroups { catalog: vec![], dependencies: vec![], upper_folder: vec![] },
+        );
+        assert!(GenerateSomeipConfig.should_run(&state));
+
+        let mut cli_genrule = Cli::parse_from(["vsidlc", "-c", &c, "-o", &o]);
+        cli_genrule.no_genrule = false;
+        let state_genrule = GeneratorToolState::new(
+            SymbolTable::default(),
+            Catalog::new(),
+            cli_genrule,
+            AndroidBpFileGroups { catalog: vec![], dependencies: vec![], upper_folder: vec![] },
+        );
+        assert!(!GenerateSomeipConfig.should_run(&state_genrule));
+    }
 
     #[test]
     fn test_generate_vsidl_runtime_config_generates_expected_someip_mappings() {
@@ -340,14 +388,244 @@ mod tests {
     }
 
     #[test]
-    fn test_resolve_someip_v2_fqns() {
-        use vsidl_generator_test_utils::{build_catalog, form_bundles};
-        use vsidl_v1::id_mapping::sdv_to_some_ip::{ChannelToSomeIpMapping, TopicToSomeIpMapping};
-        use vsidl_v1::id_mapping::some_ip_to_sdv::{
-            EventMapping, Publisher as SomeIpPublisher, RpcMapping, SplittableEvent,
-        };
-        use vsidl_v1::id_mapping::{SdvToSomeIp, SomeIpToSdv};
+    fn test_generate_some_ip_mapping_collects_v2_blocks_from_catalog_and_dependencies() {
+        let mut catalog = Catalog::new();
 
+        // 1. Entry in catalog_vsidl_files
+        let mut catalog_entry = VsidlEntry::new();
+        let mut cat_someip_to_sdv = SomeIpToSdv::new();
+        cat_someip_to_sdv.service_id = 0x3200;
+        cat_someip_to_sdv.instance_id = 0x1000;
+        let mut event_mapping = EventMapping::new();
+        let mut publisher = SomeIpPublisher::new();
+        publisher.message = "CatalogPressure".to_string();
+        publisher.topic = "catalog_pressure_topic".to_string();
+        event_mapping.publisher = protobuf::MessageField::some(publisher);
+        cat_someip_to_sdv.event.push(event_mapping);
+        catalog_entry.someip_to_sdv.push(cat_someip_to_sdv);
+
+        let mut cat_sdv_to_someip = SdvToSomeIp::new();
+        let mut topic_mapping = TopicToSomeIpMapping::new();
+        topic_mapping.message = "CatalogPressure".to_string();
+        topic_mapping.topic = "catalog_pressure_topic".to_string();
+        cat_sdv_to_someip.subscriber.push(topic_mapping);
+        catalog_entry.sdv_to_someip.push(cat_sdv_to_someip);
+
+        catalog.catalog_vsidl_files.push((PathBuf::from("catalog.vsidl"), catalog_entry));
+
+        // 2. Entry in dependencies_vsidl_files
+        let mut dep_entry = VsidlEntry::new();
+        let mut dep_someip_to_sdv = SomeIpToSdv::new();
+        dep_someip_to_sdv.service_id = 0x4200;
+        dep_someip_to_sdv.instance_id = 0x2000;
+        dep_entry.someip_to_sdv.push(dep_someip_to_sdv);
+
+        let mut dep_sdv_to_someip = SdvToSomeIp::new();
+        let mut dep_topic_mapping = TopicToSomeIpMapping::new();
+        dep_topic_mapping.message = "DepPressure".to_string();
+        dep_sdv_to_someip.subscriber.push(dep_topic_mapping);
+        dep_entry.sdv_to_someip.push(dep_sdv_to_someip);
+
+        catalog.dependencies_vsidl_files.push(dep_entry);
+
+        // WHEN
+        let config = GenerateSomeipConfig
+            .generate_some_ip_mapping(&catalog)
+            .expect("Failed to generate SOME/IP mapping");
+
+        // THEN
+        assert_eq!(config.some_ip_mapping.len(), 0);
+        assert_eq!(config.someip_to_sdv.len(), 2);
+        assert_eq!(config.sdv_to_someip.len(), 2);
+
+        // Verify catalog_vsidl_files item
+        assert_eq!(config.someip_to_sdv[0].service_id, 0x3200);
+        assert_eq!(config.someip_to_sdv[0].instance_id, 0x1000);
+        assert_eq!(
+            config.someip_to_sdv[0].event[0].publisher.as_ref().unwrap().message,
+            "CatalogPressure"
+        );
+        assert_eq!(config.sdv_to_someip[0].subscriber[0].message, "CatalogPressure");
+
+        // Verify dependencies_vsidl_files item
+        assert_eq!(config.someip_to_sdv[1].service_id, 0x4200);
+        assert_eq!(config.someip_to_sdv[1].instance_id, 0x2000);
+        assert_eq!(config.sdv_to_someip[1].subscriber[0].message, "DepPressure");
+    }
+
+    #[test]
+    fn test_action_early_returns_when_all_mappings_empty() {
+        let dir = tempdir().expect("Failed to create temp dir");
+        let output_path = dir.path().to_path_buf();
+        let c = tempdir().expect("Failed to create temp dir").into_path().display().to_string();
+        let o = tempdir().expect("Failed to create temp dir").into_path().display().to_string();
+
+        let cli = Cli {
+            catalog_path: Some(PathBuf::from("catalog")),
+            output_path: Some(output_path.clone()),
+            ..Cli::parse_from(["vsidlc", "-c", &c, "-o", &o])
+        };
+
+        let mut state = GeneratorToolState::new(
+            SymbolTable::default(),
+            Catalog::new(),
+            cli,
+            AndroidBpFileGroups { catalog: vec![], dependencies: vec![], upper_folder: vec![] },
+        );
+
+        let mut sb_apex_data = ServiceBundleApexData {
+            name: "TireManager".to_string(),
+            full_name: "sdv.test.TireManager".to_string(),
+            ..Default::default()
+        };
+        sb_apex_data.resources.insert(
+            "someip".to_string(),
+            ResourceData { filename: "someip-config.binpb".to_string(), ..Default::default() },
+        );
+        state.apex_data.push(ApexData {
+            name: "test_apex".to_string(),
+            service_bundles: vec![sb_apex_data],
+            ..Default::default()
+        });
+
+        // WHEN
+        GenerateSomeipConfig.action(&mut state).expect("Action failed");
+
+        // THEN: no file should be generated because all mappings are empty
+        let output_file = output_path
+            .join(APEX_DIR)
+            .join("test_apex")
+            .join("TireManager")
+            .join("someip-config.binpb");
+        assert!(!output_file.exists());
+    }
+
+    #[test]
+    fn test_action_generates_someip_v2_config_file_for_service_bundle() {
+        let base_catalog = build_catalog();
+        let (_, symbol_table) = form_bundles(&base_catalog);
+
+        let mut catalog = Catalog::new();
+        let mut entry = VsidlEntry::new();
+        entry.package = "someip.rpc".to_string();
+
+        let mut someip_to_sdv = SomeIpToSdv::new();
+        someip_to_sdv.service_id = 0x3200;
+        someip_to_sdv.instance_id = 0x1000;
+        let mut event_mapping = EventMapping::new();
+        let mut publisher = SomeIpPublisher::new();
+        publisher.message = "someip.rpc.HelloMessageRequest".to_string();
+        publisher.topic = "request_topic".to_string();
+        event_mapping.publisher = protobuf::MessageField::some(publisher);
+        someip_to_sdv.event.push(event_mapping);
+        entry.someip_to_sdv.push(someip_to_sdv);
+
+        let mut sdv_to_someip = SdvToSomeIp::new();
+        let mut topic_mapping = TopicToSomeIpMapping::new();
+        topic_mapping.message = "someip.rpc.HelloMessageRequest".to_string();
+        topic_mapping.topic = "request_topic".to_string();
+        sdv_to_someip.subscriber.push(topic_mapping);
+        entry.sdv_to_someip.push(sdv_to_someip);
+
+        catalog.catalog_vsidl_files.push((PathBuf::from("test.vsidl"), entry));
+
+        let dir = tempdir().expect("Failed to create temp dir");
+        let output_path = dir.path().to_path_buf();
+        let c = tempdir().expect("Failed to create temp dir").into_path().display().to_string();
+        let o = tempdir().expect("Failed to create temp dir").into_path().display().to_string();
+
+        let cli = Cli {
+            catalog_path: Some(PathBuf::from("catalog")),
+            output_path: Some(output_path.clone()),
+            ..Cli::parse_from(["vsidlc", "-c", &c, "-o", &o])
+        };
+
+        let mut state = GeneratorToolState::new(
+            symbol_table,
+            catalog,
+            cli,
+            AndroidBpFileGroups { catalog: vec![], dependencies: vec![], upper_folder: vec![] },
+        );
+
+        let mut sb_apex_data = ServiceBundleApexData {
+            name: "HelloService".to_string(),
+            full_name: "someip.rpc.HelloService".to_string(),
+            ..Default::default()
+        };
+        sb_apex_data.resources.insert(
+            "someip".to_string(),
+            ResourceData { filename: "someip-config.binpb".to_string(), ..Default::default() },
+        );
+        state.apex_data.push(ApexData {
+            name: "test_apex".to_string(),
+            service_bundles: vec![sb_apex_data],
+            ..Default::default()
+        });
+
+        // WHEN
+        GenerateSomeipConfig.action(&mut state).expect("Action failed");
+
+        // THEN: file should be generated and contain valid SomeipRuntimeConfig
+        let output_file = output_path
+            .join(APEX_DIR)
+            .join("test_apex")
+            .join("HelloService")
+            .join("someip-config.binpb");
+        assert!(output_file.exists());
+
+        let bytes = std::fs::read(&output_file).expect("Failed to read output file");
+        let parsed_config = SomeipRuntimeConfig::parse_from_bytes(&bytes)
+            .expect("Failed to parse SomeipRuntimeConfig");
+
+        assert_eq!(parsed_config.some_ip_mapping.len(), 0);
+        assert_eq!(parsed_config.someip_to_sdv.len(), 1);
+        assert_eq!(parsed_config.sdv_to_someip.len(), 1);
+
+        assert_eq!(parsed_config.someip_to_sdv[0].service_id, 0x3200);
+        assert_eq!(parsed_config.someip_to_sdv[0].instance_id, 0x1000);
+        assert_eq!(
+            parsed_config.someip_to_sdv[0].event[0].publisher.as_ref().unwrap().message,
+            "someip.rpc.HelloMessageRequest"
+        );
+        assert_eq!(
+            parsed_config.sdv_to_someip[0].subscriber[0].message,
+            "someip.rpc.HelloMessageRequest"
+        );
+    }
+
+    #[test]
+    fn test_write_if_changed_operations() {
+        let dir = tempdir().expect("Failed to create temp dir");
+        let file_path = dir.path().join("config.binpb");
+
+        // 1. Initial write
+        GenerateSomeipConfig
+            .write_if_changed(b"initial content", &file_path)
+            .expect("Failed initial write");
+        assert_eq!(std::fs::read(&file_path).unwrap(), b"initial content");
+
+        // 2. Unchanged write (skips writing)
+        GenerateSomeipConfig
+            .write_if_changed(b"initial content", &file_path)
+            .expect("Failed unchanged write");
+        assert_eq!(std::fs::read(&file_path).unwrap(), b"initial content");
+
+        // 3. Changed write (overwrites)
+        GenerateSomeipConfig
+            .write_if_changed(b"updated content", &file_path)
+            .expect("Failed updated write");
+        assert_eq!(std::fs::read(&file_path).unwrap(), b"updated content");
+    }
+
+    #[test]
+    fn test_write_if_changed_fails_for_directory() {
+        let dir = tempdir().expect("Failed to create temp dir");
+        let result = GenerateSomeipConfig.write_if_changed(b"content", dir.path());
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_resolve_someip_v2_fqns() {
         let base_catalog = build_catalog();
         let (_, symbol_table) = form_bundles(&base_catalog);
 

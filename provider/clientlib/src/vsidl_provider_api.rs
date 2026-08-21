@@ -30,6 +30,7 @@ use std::marker::{Send, Sync};
 use std::pin::Pin;
 use std::sync::Arc;
 use vsidl_v1::diagnostics_syntax::DiagnosticsDeclaration;
+pub use vsidl_v1::id_mapping::{SdvToSomeIp, SomeIpToSdv};
 use vsidl_v1::someip::SomeIpMapping;
 
 /// Trait for VSIDL config provider.
@@ -133,9 +134,22 @@ pub trait VsidlConfigProvider: Sync + Send + Display {
         message_name: &str,
     ) -> SdvResult<MessageDescriptor>;
 
+    #[deprecated(note = "Use get_someip_to_sdv_mappings and get_sdv_to_someip_mappings instead.")]
     /// Returns a list of SOME/IP mappings available on a local VM, provided by source [ServiceFqin].
     async fn get_someip_mappings(&self, source_fqin: &ServiceFqin)
     -> SdvResult<Vec<SomeIpMapping>>;
+
+    /// Returns a list of SOME/IP to SDV mappings available on a local VM, provided by source [ServiceFqin].
+    async fn get_someip_to_sdv_mappings(
+        &self,
+        source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SomeIpToSdv>>;
+
+    /// Returns a list of SDV to SOME/IP mappings available on a local VM, provided by source [ServiceFqin].
+    async fn get_sdv_to_someip_mappings(
+        &self,
+        source_fqin: &ServiceFqin,
+    ) -> SdvResult<Vec<SdvToSomeIp>>;
 
     /// Returns [DiagnosticsDeclaration] for the provided [ServiceFqin].
     async fn get_diagnostics_declaration(
@@ -300,6 +314,18 @@ mock! {
 
         /// Returns a list of SOME/IP mappings available on a local VM, provided by source [ServiceFqin].
         async fn get_someip_mappings(&self, source_fqin: &ServiceFqin) -> SdvResult<Vec<SomeIpMapping>>;
+
+        /// Returns a list of SOME/IP to SDV mappings available on a local VM, provided by source [ServiceFqin].
+        async fn get_someip_to_sdv_mappings(
+            &self,
+            source_fqin: &ServiceFqin,
+        ) -> SdvResult<Vec<SomeIpToSdv>>;
+
+        /// Returns a list of SDV to SOME/IP mappings available on a local VM, provided by source [ServiceFqin].
+        async fn get_sdv_to_someip_mappings(
+            &self,
+            source_fqin: &ServiceFqin,
+        ) -> SdvResult<Vec<SdvToSomeIp>>;
 
         /// Returns [DiagnosticsDeclaration] for the provided [ServiceFqin].
         async fn get_diagnostics_declaration(
